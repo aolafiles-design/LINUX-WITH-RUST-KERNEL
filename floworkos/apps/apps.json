@@ -1,0 +1,37 @@
+{
+  "apps": [
+    {
+      "author": "anefzaoui & Flowork OS",
+      "category": "System, Network & Utilities",
+      "category_id": "CAT-001",
+      "description": "High-Speed Multi-Segmented Download Accelerator & BitTorrent Client in Pure Rust with MCP AI Agent control.",
+      "entry": {
+        "cli": "bin/misterdownloadmanager-cli",
+        "gui": "bin/misterdownloadmanager",
+        "mcp": "bin/misterdownloadmanager-mcp"
+      },
+      "hash": "df100floworkrs",
+      "icon": "⚡",
+      "id": "downflow",
+      "name": "DownFlow",
+      "source_path": "apps/downflow",
+      "version": "1.0.0"
+    },
+    {
+      "id": "flowork-profile",
+      "name": "Flowork Profile",
+      "description": "Flowork Sovereign User Profile & Identity Manager",
+      "category": "Settings",
+      "version": "1.0.0",
+      "icon": "👤",
+      "entry": {
+        "runner": "/opt/floworkos/bin/flowork-profile",
+        "gui": "engine/flowork_profile/ui/index.html"
+      }
+    }
+  ],
+  "plugins": [],
+  "repo": "flowork-os/apps",
+  "updated_at": "2026-11-29T15:00:00Z",
+  "version": "2.1.0"
+}

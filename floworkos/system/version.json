@@ -1,0 +1,14 @@
+{
+  "name": "Flowork OS",
+  "version": "1.0.0",
+  "commit": "6a9b5de3eef55fb6d1a10c2746e59eeb4e4e375e",
+  "branch": "main",
+  "remote_url": "https://github.com/flowork-os/AI-Operating-System-AI-OS-.git",
+  "last_updated": "2026-12-17T23:39:29Z",
+  "channel": "stable",
+  "manifest_id": "622d0b7eda75100c522c6f687a03bbd0124d2094653a3d025f8a12a4d9f6fffb",
+  "git_commit": "75d1fba2",
+  "last_push": "2026-11-28T16:20:15+0700",
+  "timestamp": 1795857615,
+  "release": "RILIS V.1.0.0"
+}

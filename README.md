@@ -2,6 +2,12 @@
 
 Tema shell desktop spasial `2560x1080` murni **Rust + Slint DSL (`.slint`)** tanpa HTML/JS/WebView dan tanpa GTK/GTK3 (`slint = "=1.19.1"` dengan `backend-winit` + `renderer-femtovg` / opsi `backend-linuxkms`, dan `slint-build = "=1.19.1"`).
 
+## Full Flowork OS source
+
+The `floworkos/` directory contains the wider Flowork OS source tree, including its ISO builder, kernel configuration and patches, system services, apps, and themes. See [floworkos/BUILDING.md](floworkos/BUILDING.md) for the build workflow and its host requirements.
+
+This source snapshot intentionally excludes local credentials, runtime/model downloads, and generated executables. The complete upstream Linux kernel source is not vendored; the repository contains Flowork's kernel configuration, build tooling, and patches.
+
 ## Build dan jalankan di Linux
 
 ```bash

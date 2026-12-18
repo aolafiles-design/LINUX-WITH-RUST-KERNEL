@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Flowork OS ACPI Backlight Event Handler
+ACTION="${1:-up}"
+
+# Debounce lock to prevent duplicate triggering if multiple buses report within 120ms
+LOCKFILE="/tmp/.flowork_acpi_brightness.lock"
+if [ -f "$LOCKFILE" ]; then
+    last_run=$(cat "$LOCKFILE" 2>/dev/null || echo 0)
+    now=$(date +%s%3N)
+    diff=$((now - last_run))
+    if [ "$diff" -lt 120 ]; then
+        exit 0
+    fi
+fi
+date +%s%3N > "$LOCKFILE" 2>/dev/null
+
+export DISPLAY=":0"
+export XAUTHORITY="/home/mrflow/.Xauthority"
+export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/1001/bus"
+
+/opt/floworkos/bin/flowork-brightness "$ACTION" >/dev/null 2>&1

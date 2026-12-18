@@ -1,0 +1,33 @@
+[package]
+name = "mr-flow-shell"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+description = "MR. FLOW 2560x1080 spatial Linux desktop theme built with Slint 1.19.1 and Rust"
+
+[dependencies]
+# Exact pinned Slint 1.19.1 runtime — Pure Rust (winit Wayland/X11 + FemtoVG/Software, zero GTK/Qt/WebView)
+slint = { version = "=1.19.1", default-features = false, features = [
+    "compat-1-2",
+    "backend-winit",
+    "renderer-femtovg",
+    "renderer-software",
+    "std",
+] }
+
+# Optional: For bare-metal Linux KMS / DRM shell without Wayland/X11, swap features to:
+# slint = { version = "=1.19.1", default-features = false, features = [
+#     "compat-1-2",
+#     "backend-linuxkms",
+#     "renderer-femtovg",
+#     "std",
+# ] }
+
+[build-dependencies]
+slint-build = "=1.19.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

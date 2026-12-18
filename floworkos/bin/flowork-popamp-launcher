@@ -1,0 +1,102 @@
+#!/bin/bash
+# ==============================================================================
+# FLOWORK OS — POPAMP SOVEREIGN AUDIO ENGINE LAUNCHER & TOGGLE
+# ==============================================================================
+# Invariant: Popamp must always dock at the Right Cyber Wing of Orbital Reactor:
+#   Main Window:     (X=1660, Y=298) [275x116]
+#   Equalizer:       (X=1660, Y=414) [275x116]
+#   Playlist Editor: (X=1660, Y=530) [275x232]
+# ==============================================================================
+export DISPLAY="${DISPLAY:-:0}"
+BIN="/opt/floworkos/bin/popamp"
+
+if [ ! -x "$BIN" ]; then
+    echo "Error: $BIN not found or not executable." >&2
+    exit 1
+fi
+
+snap_popamp_position() {
+    # Resolve display dimensions dynamically
+    local screen_res
+    screen_res=$(xrandr --current 2>/dev/null | grep '\*' | uniq | awk '{print $1}' | head -n 1)
+    local sw=2560
+    local sh=1080
+    if [ -n "$screen_res" ]; then
+        sw=$(echo "$screen_res" | cut -d'x' -f1)
+        sh=$(echo "$screen_res" | cut -d'x' -f2)
+    fi
+
+    local target_x=1660
+    local target_y=298
+    if [ "$sw" -ne 2560 ]; then
+        target_x=$(( (sw / 2) + 380 ))
+        target_y=$(( (sh - 464) / 2 ))
+    fi
+
+    local eq_y=$(( target_y + 116 ))
+    local pe_y=$(( target_y + 232 ))
+
+    local main_id eq_id pe_id
+    main_id=$(xdotool search --name "^Popamp$" 2>/dev/null | head -n 1)
+    eq_id=$(xdotool search --name "^Popamp Equalizer$" 2>/dev/null | head -n 1)
+    pe_id=$(xdotool search --name "^Popamp Playlist Editor$" 2>/dev/null | head -n 1)
+
+    if [ -n "$main_id" ]; then
+        xdotool windowmove "$main_id" "$target_x" "$target_y" 2>/dev/null || true
+    fi
+    if [ -n "$eq_id" ]; then
+        xdotool windowmove "$eq_id" "$target_x" "$eq_y" 2>/dev/null || true
+    fi
+    if [ -n "$pe_id" ]; then
+        xdotool windowmove "$pe_id" "$target_x" "$pe_y" 2>/dev/null || true
+    fi
+}
+
+poll_and_snap() {
+    for _ in $(seq 1 20); do
+        local m
+        m=$(xdotool search --name "^Popamp$" 2>/dev/null | head -n 1)
+        if [ -n "$m" ]; then
+            snap_popamp_position
+            break
+        fi
+        sleep 0.1
+    done
+}
+
+POPAMP_WINS=$(wmctrl -lx 2>/dev/null | grep -i "Popamp.popamp" | awk '{print $1}')
+
+if [ -n "$POPAMP_WINS" ]; then
+    ACTIVE_DEC=$(xdotool getactivewindow 2>/dev/null || echo 0)
+
+    # If any popamp window is currently active, minimize all windows (toggle off)
+    IS_ACTIVE=0
+    for w in $POPAMP_WINS; do
+        if [ "$((w))" -eq "$ACTIVE_DEC" ]; then
+            IS_ACTIVE=1
+            break
+        fi
+    done
+
+    if [ "$IS_ACTIVE" -eq 1 ]; then
+        for w in $POPAMP_WINS; do
+            xdotool windowminimize "$w" 2>/dev/null || true
+        done
+    else
+        # Raise, activate, and lock to canonical docking position
+        for w in $POPAMP_WINS; do
+            xdotool windowactivate "$w" 2>/dev/null || true
+        done
+        snap_popamp_position
+    fi
+else
+    # Launch Popamp and snap to position once windows appear
+    MUSIC_DIR="${HOME}/Music"
+    if [ -d "$MUSIC_DIR" ]; then
+        nohup "$BIN" "$MUSIC_DIR" >/dev/null 2>&1 &
+    else
+        nohup "$BIN" >/dev/null 2>&1 &
+    fi
+    (poll_and_snap) &
+fi
+exit 0

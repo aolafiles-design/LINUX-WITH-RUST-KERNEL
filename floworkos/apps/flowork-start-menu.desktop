@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Flowork Start Menu (Preview)
+GenericName=Native Start Menu Prototype
+Comment=Preview the Slint-based Flowork Wayland shell
+Exec=/opt/floworkos/bin/flowork-start-menu
+Icon=flowork-emblem
+Terminal=false
+StartupNotify=true
+Categories=System;
+Keywords=Flowork;Start;Menu;Wayland;Preview;

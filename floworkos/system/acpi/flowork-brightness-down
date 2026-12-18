@@ -1,0 +1,2 @@
+event=video/brightnessdown.*
+action=/usr/local/bin/flowork-brightness-acpi down

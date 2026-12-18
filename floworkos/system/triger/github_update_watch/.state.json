@@ -1,0 +1,172 @@
+{
+  "etag": "W/\"4f0919381a74bb5eb37d5e0c04d99ac8d7f75962b6dd106ead82c0457d4e548a\"",
+  "last_remote_meta": {
+    "ok": true,
+    "http_status": 304,
+    "source_channel": "github_api_cached_etag",
+    "etag": "W/\"4f0919381a74bb5eb37d5e0c04d99ac8d7f75962b6dd106ead82c0457d4e548a\"",
+    "sha": "6a9b5de3eef55fb6d1a10c2746e59eeb4e4e375e",
+    "message": "fix(hardware): laptop backlight hotkeys, asus-wmi conflict resolution, and sovereign hotkeyd",
+    "author": "Flowork OS",
+    "date": "2026-12-14T15:08:13Z",
+    "html_url": "https://github.com/flowork-os/AI-Operating-System-AI-OS-/commit/6a9b5de3eef55fb6d1a10c2746e59eeb4e4e375e",
+    "head_files_count": 29,
+    "head_files_sample": [
+      {
+        "filename": "core/README.md",
+        "status": "modified",
+        "additions": 249,
+        "deletions": 115
+      },
+      {
+        "filename": "core/bin/flowork-nitro-purge",
+        "status": "added",
+        "additions": 17,
+        "deletions": 0
+      },
+      {
+        "filename": "core/bin/flowork-upload",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 8
+      },
+      {
+        "filename": "core/bin/flowork_sync_policy.py",
+        "status": "modified",
+        "additions": 0,
+        "deletions": 1
+      },
+      {
+        "filename": "core/connector/config/models.json",
+        "status": "modified",
+        "additions": 98,
+        "deletions": 18
+      },
+      {
+        "filename": "core/engine/digital_clock/digital_clock_hud.py",
+        "status": "modified",
+        "additions": 23,
+        "deletions": 1
+      },
+      {
+        "filename": "core/engine/gold_analytics/gold_analytics.py",
+        "status": "added",
+        "additions": 326,
+        "deletions": 0
+      },
+      {
+        "filename": "core/engine/gold_analytics/latest_analysis.json",
+        "status": "added",
+        "additions": 67,
+        "deletions": 0
+      },
+      {
+        "filename": "core/iso-builder/release-iso.sh",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 3
+      },
+      {
+        "filename": "core/manifest.json",
+        "status": "added",
+        "additions": 4109,
+        "deletions": 0
+      },
+      {
+        "filename": "core/manifest.json.gz",
+        "status": "added",
+        "additions": 0,
+        "deletions": 0
+      },
+      {
+        "filename": "core/session/flowork-session.sh",
+        "status": "modified",
+        "additions": 13,
+        "deletions": 1
+      },
+      {
+        "filename": "core/system/system_promp/promps/triggers/ghost_unit_shim_recovery.md",
+        "status": "added",
+        "additions": 41,
+        "deletions": 0
+      },
+      {
+        "filename": "core/system/version.json",
+        "status": "added",
+        "additions": 12,
+        "deletions": 0
+      },
+      {
+        "filename": "core/theme/current-theme.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1
+      },
+      {
+        "filename": "core/theme/current-wallpaper.path",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1
+      },
+      {
+        "filename": "core/theme/motion-config.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1
+      },
+      {
+        "filename": "iso-builder/release-iso.sh",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 3
+      },
+      {
+        "filename": "manifest.json",
+        "status": "modified",
+        "additions": 98708,
+        "deletions": 98608
+      },
+      {
+        "filename": "manifest.json.gz",
+        "status": "modified",
+        "additions": 0,
+        "deletions": 0
+      },
+      {
+        "filename": "skel/.config/systemd/user/default.target.wants/flowork-ambient-wings.service",
+        "status": "removed",
+        "additions": 0,
+        "deletions": 1
+      },
+      {
+        "filename": "skel/.config/systemd/user/flowork-ambient-wings.service",
+        "status": "removed",
+        "additions": 0,
+        "deletions": 15
+      },
+      {
+        "filename": "skel/.config/systemd/user/graphical-session.target.wants/flowork-ambient-wings.service",
+        "status": "removed",
+        "additions": 0,
+        "deletions": 1
+      },
+      {
+        "filename": "skel/.config/xfce4/panel/whiskermenu-1.rc",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1
+      },
+      {
+        "filename": "system/bin/flowork-brightness",
+        "status": "removed",
+        "additions": 0,
+        "deletions": 154
+      }
+    ]
+  },
+  "last_checked_at": 1797617022,
+  "cached_no_update_for_local": "6a9b5de3eef55fb6d1a10c2746e59eeb4e4e375e",
+  "cached_local_commit": "6a9b5de3eef55fb6d1a10c2746e59eeb4e4e375e",
+  "last_comparison_status": "identical",
+  "pending_wakeup_commit": null
+}

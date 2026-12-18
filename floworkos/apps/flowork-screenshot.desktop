@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Flowork Screenshot
+GenericName=Area Screenshot
+Comment=Drag to select and capture a screen area
+Exec=/opt/floworkos/bin/flowork-screenshot --area
+Icon=flowork-screenshot
+Terminal=false
+StartupNotify=false
+Categories=Utility;
+Keywords=screenshot;snipping;capture;

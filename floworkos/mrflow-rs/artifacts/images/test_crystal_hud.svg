@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a0f18"/>
+      <stop offset="100%" stop-color="#05080c"/>
+    </linearGradient>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00ff66"/>
+      <stop offset="100%" stop-color="#006622"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bgGrad)"/>
+  <rect x="40" y="40" width="1200" height="640" rx="24" fill="#0d1620" stroke="url(#borderGrad)" stroke-width="2"/>
+  <rect x="64" y="64" width="220" height="36" rx="18" fill="#142634" stroke="#00ff66" stroke-width="1"/>
+  <text x="174" y="87" fill="#00ff66" font-family="monospace" font-size="14" font-weight="bold" text-anchor="middle">FLOWORK OS // HUD</text>
+  <text x="64" y="160" fill="#ffffff" font-family="sans-serif" font-size="32" font-weight="bold">test_crystal_hud</text>
+  <text x="64" y="210" fill="#88aa99" font-family="monospace" font-size="16">Ratio: 16:9 | Dimensions: 1280x720</text>
+  <foreignObject x="64" y="250" width="1152" height="380">
+    <div xmlns="http://www.w3.org/1999/xhtml" style="color: #c0ded0; font-family: sans-serif; font-size: 18px; line-height: 1.5; word-wrap: break-word;">
+      Crystal Glass HUD Dashboard with #00ff66 Matrix Accent
+    </div>
+  </foreignObject>
+  <rect x="40" y="630" width="1200" height="48" rx="12" fill="#091118"/>
+  <text x="64" y="660" fill="#00ff66" font-family="monospace" font-size="13">PURE OPTICAL CRYSTAL GLASS HUD - #00FF66 SPECULAR MATRIX</text>
+</svg>

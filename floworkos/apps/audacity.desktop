@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Audacity
+GenericName=Audio Editor
+Comment=Record and edit audio
+Exec=/opt/floworkos/apps/audacity-3.7.9-x64-22.04.AppImage --appimage-extract-and-run %F
+Icon=/opt/floworkos/icons/audacity.png
+Terminal=false
+Categories=AudioVideo;Audio;
+MimeType=application/x-audacity-project;audio/basic;audio/flac;audio/mpeg;audio/ogg;audio/wav;
+StartupNotify=true
+Keywords=audio;recording;editing;music;

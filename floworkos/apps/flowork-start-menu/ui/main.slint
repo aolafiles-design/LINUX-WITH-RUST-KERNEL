@@ -1,0 +1,569 @@
+import { FloworkTheme } from "../../../theme/Flowork-OS/slint/theme.slint";
+
+export struct AppEntry {
+    name: string,
+    detail: string,
+    category: string,
+    launcher-path: string,
+    icon: image,
+}
+
+export struct AppRow {
+    heading: string,
+    first: AppEntry,
+    second: AppEntry,
+    third: AppEntry,
+    fourth: AppEntry,
+    count: int,
+    height: int,
+}
+
+component NavigationTab inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    callback activated(string);
+
+    height: 32px;
+    border-radius: 16px;
+    background: selected ? FloworkTheme.glass-surface-selected : #ffffff00;
+    border-width: selected ? 1px : 0px;
+    border-color: FloworkTheme.glass-highlight;
+
+    Text {
+        text: root.label;
+        color: root.selected ? FloworkTheme.accent-primary-bright : FloworkTheme.text-secondary;
+        font-size: 12px;
+        font-weight: root.selected ? 650 : 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        clicked => { root.activated(root.label); }
+    }
+}
+
+component CategoryChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    callback activated(string);
+
+    height: 28px;
+    border-radius: 14px;
+    background: selected ? FloworkTheme.accent-primary-alpha-22 : FloworkTheme.glass-surface-hover;
+    border-width: selected ? 1px : 0px;
+    border-color: FloworkTheme.glass-border-subtle;
+
+    Text {
+        text: root.label;
+        color: FloworkTheme.text-primary;
+        font-size: 11px;
+        font-weight: root.selected ? 650 : 450;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        clicked => { root.activated(root.label); }
+    }
+}
+
+component ApplicationChip inherits Rectangle {
+    in property <AppEntry> app;
+    callback activated(string);
+
+    height: 46px;
+    border-radius: 13px;
+    background: FloworkTheme.glass-surface-hover;
+    border-width: 1px;
+    border-color: FloworkTheme.glass-border-subtle;
+
+    Image {
+        x: 9px;
+        y: 7px;
+        width: 32px;
+        height: 32px;
+        source: root.app.icon;
+        image-fit: contain;
+    }
+
+    Text {
+        x: 49px;
+        y: 0px;
+        width: parent.width - 56px;
+        height: parent.height;
+        text: root.app.name;
+        color: FloworkTheme.text-primary;
+        font-size: 11px;
+        font-weight: 600;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    TouchArea {
+        clicked => { root.activated(root.app.launcher-path); }
+    }
+}
+
+component FavoriteTile inherits Rectangle {
+    in property <AppEntry> app;
+    callback activated(string);
+
+    width: 76px;
+    height: 82px;
+    border-radius: 15px;
+    background: FloworkTheme.glass-surface-deep;
+
+    Image {
+        x: (parent.width - 42px) / 2;
+        y: 7px;
+        width: 42px;
+        height: 42px;
+        source: root.app.icon;
+        image-fit: contain;
+    }
+
+    Text {
+        x: 4px;
+        y: 52px;
+        width: parent.width - 8px;
+        height: 22px;
+        text: root.app.name;
+        color: FloworkTheme.text-primary;
+        font-size: 10px;
+        font-weight: 550;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    TouchArea {
+        clicked => { root.activated(root.app.launcher-path); }
+    }
+}
+
+component RecentTile inherits Rectangle {
+    in property <AppEntry> app;
+    callback activated(string);
+
+    width: 104px;
+    height: 112px;
+    border-radius: 15px;
+    background: FloworkTheme.surface-card-top;
+    border-width: 1px;
+    border-color: FloworkTheme.glass-border-subtle;
+
+    Image {
+        x: (parent.width - 42px) / 2;
+        y: 12px;
+        width: 42px;
+        height: 42px;
+        source: root.app.icon;
+        image-fit: contain;
+    }
+
+    Text {
+        x: 7px;
+        y: 61px;
+        width: parent.width - 14px;
+        height: 25px;
+        text: root.app.name;
+        color: FloworkTheme.text-primary;
+        font-size: 10px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    Text {
+        x: 7px;
+        y: 87px;
+        width: parent.width - 14px;
+        height: 16px;
+        text: root.app.category;
+        color: FloworkTheme.text-muted;
+        font-size: 9px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    TouchArea {
+        clicked => { root.activated(root.app.launcher-path); }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "Flowork Start Menu Preview";
+    width: 940px;
+    height: 680px;
+    background: transparent;
+    no-frame: true;
+
+    in-out property <string> selected-tab: "All Applications";
+    in-out property <string> selected-category: "All";
+    in-out property <string> search-query: "";
+    in-out property <string> status-message: "Applications refresh automatically";
+    in-out property <string> apps-count: "";
+    in-out property <int> favorite-count: 0;
+    in-out property <int> app-list-height: 0;
+    in-out property <[AppRow]> app-rows;
+    in-out property <[AppRow]> favorite-rows;
+    in-out property <[AppEntry]> recent-apps;
+    callback search-changed(string);
+    callback tab-selected(string);
+    callback category-selected(string);
+    callback launch-requested(string);
+
+    Rectangle {
+        x: 10px;
+        y: 10px;
+        width: parent.width - 20px;
+        height: parent.height - 20px;
+        border-radius: 38px;
+        background: FloworkTheme.desktop-bg;
+        border-width: 1px;
+        border-color: FloworkTheme.glass-border-subtle;
+
+        VerticalLayout {
+            padding: 22px;
+            spacing: 11px;
+
+            HorizontalLayout {
+                height: 40px;
+                spacing: 10px;
+
+                Image {
+                    width: 34px;
+                    height: 34px;
+                    source: @image-url("../../../theme/Flowork-OS/flowork/menu-symbolic.svg");
+                    image-fit: contain;
+                }
+
+                VerticalLayout {
+                    Text {
+                        text: "Flowork";
+                        color: FloworkTheme.text-primary;
+                        font-size: 15px;
+                        font-weight: 700;
+                        height: 22px;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        text: "Spatial desktop";
+                        color: FloworkTheme.text-muted;
+                        font-size: 10px;
+                        height: 16px;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                    background: transparent;
+                }
+
+                Text {
+                    text: "MENU";
+                    color: FloworkTheme.accent-secondary;
+                    font-size: 10px;
+                    font-weight: 650;
+                    vertical-alignment: center;
+                }
+            }
+
+            Rectangle {
+                height: 54px;
+                border-radius: FloworkTheme.radius-search;
+                background: FloworkTheme.top-panel-bg;
+                border-width: 1px;
+                border-color: FloworkTheme.top-panel-border;
+
+                Text {
+                    x: 19px;
+                    y: 0px;
+                    width: 28px;
+                    height: parent.height;
+                    text: "⌕";
+                    color: FloworkTheme.text-muted;
+                    font-size: 22px;
+                    vertical-alignment: center;
+                }
+
+                search-input := TextInput {
+                    text <=> root.search-query;
+                    x: 50px;
+                    y: 0px;
+                    width: parent.width - 110px;
+                    height: parent.height;
+                    color: FloworkTheme.text-primary;
+                    selection-foreground-color: FloworkTheme.desktop-bg;
+                    selection-background-color: FloworkTheme.accent-primary;
+                    font-size: 14px;
+                    vertical-alignment: center;
+                    edited => { root.search-changed(self.text); }
+                }
+
+                if root.search-query == "": Text {
+                    text: "Search installed apps...";
+                    color: FloworkTheme.text-muted;
+                    font-size: 14px;
+                    x: 50px;
+                    y: 0px;
+                    width: parent.width - 110px;
+                    height: parent.height;
+                    vertical-alignment: center;
+                }
+
+                Text {
+                    text: "Ctrl  K";
+                    color: FloworkTheme.text-muted;
+                    font-size: 10px;
+                    x: parent.width - 68px;
+                    y: 0px;
+                    width: 48px;
+                    height: parent.height;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            HorizontalLayout {
+                height: 34px;
+                spacing: 7px;
+
+                for tab in ["All Applications", "Pinned Apps", "Categories", "Recent", "System Tools"]: NavigationTab {
+                    label: tab;
+                    selected: root.selected-tab == tab;
+                    width: tab == "All Applications" ? 144px : (tab == "System Tools" ? 102px : 100px);
+                    activated(value) => { root.tab-selected(value); }
+                }
+            }
+
+            if root.selected-tab == "Categories": HorizontalLayout {
+                height: 30px;
+                spacing: 7px;
+
+                for category in ["All", "Internet", "Productivity", "Media", "System", "Other"]: CategoryChip {
+                    label: category;
+                    selected: root.selected-category == category;
+                    width: category == "Productivity" ? 102px : 78px;
+                    activated(value) => { root.category-selected(value); }
+                }
+            }
+
+            HorizontalLayout {
+                vertical-stretch: 1;
+                width: parent.width - 44px;
+                spacing: 16px;
+
+                VerticalLayout {
+                    width: parent.width - 386px;
+                    spacing: 8px;
+
+                    HorizontalLayout {
+                        height: 27px;
+
+                        Text {
+                            text: "Applications";
+                            color: FloworkTheme.text-primary;
+                            font-size: 16px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            background: transparent;
+                        }
+
+                        Text {
+                            text: root.apps-count;
+                            color: FloworkTheme.text-muted;
+                            font-size: 10px;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    app-scroller := Flickable {
+                        vertical-stretch: 1;
+                        width: parent.width;
+                        viewport-height: max(self.height, root.app-list-height * 1px);
+
+                        app-list := VerticalLayout {
+                            spacing: 0px;
+                            height: root.app-list-height * 1px;
+
+                            for row in root.app-rows: VerticalLayout {
+                                height: row.height * 1px;
+                                spacing: 2px;
+
+                                if row.heading != "": Text {
+                                    text: row.heading;
+                                    color: FloworkTheme.text-secondary;
+                                    font-size: 11px;
+                                    font-weight: 650;
+                                    height: 18px;
+                                    vertical-alignment: center;
+                                }
+
+                                HorizontalLayout {
+                                    height: 46px;
+                                    spacing: 8px;
+
+                                    if row.count > 0: ApplicationChip {
+                                        horizontal-stretch: 1;
+                                        app: row.first;
+                                        activated(path) => { root.launch-requested(path); }
+                                    }
+                                    if row.count > 1: ApplicationChip {
+                                        horizontal-stretch: 1;
+                                        app: row.second;
+                                        activated(path) => { root.launch-requested(path); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    width: 370px;
+                    spacing: 12px;
+
+                    Rectangle {
+                        height: 238px;
+                        border-radius: 25px;
+                        background: FloworkTheme.glass-surface;
+                        border-width: 1px;
+                        border-color: FloworkTheme.glass-border-subtle;
+
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 9px;
+
+                            Text {
+                                text: "Pinned & Favorites";
+                                color: FloworkTheme.text-primary;
+                                font-size: 14px;
+                                font-weight: 700;
+                                height: 22px;
+                            }
+
+                            for row in root.favorite-rows: HorizontalLayout {
+                                height: 82px;
+                                spacing: 6px;
+
+                                if row.count > 0: FavoriteTile {
+                                    app: row.first;
+                                    activated(path) => { root.launch-requested(path); }
+                                }
+                                if row.count > 1: FavoriteTile {
+                                    app: row.second;
+                                    activated(path) => { root.launch-requested(path); }
+                                }
+                                if row.count > 2: FavoriteTile {
+                                    app: row.third;
+                                    activated(path) => { root.launch-requested(path); }
+                                }
+                                if row.count > 3: FavoriteTile {
+                                    app: row.fourth;
+                                    activated(path) => { root.launch-requested(path); }
+                                }
+                            }
+
+                            if root.favorite-count == 0: Text {
+                                text: "Pin apps by marking them as favorites.";
+                                color: FloworkTheme.text-muted;
+                                font-size: 11px;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        vertical-stretch: 1;
+                        border-radius: 25px;
+                        background: FloworkTheme.glass-surface;
+                        border-width: 1px;
+                        border-color: FloworkTheme.glass-border-subtle;
+
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 10px;
+
+                            HorizontalLayout {
+                                height: 22px;
+
+                                Text {
+                                    text: "Recently Added";
+                                    color: FloworkTheme.text-primary;
+                                    font-size: 14px;
+                                    font-weight: 700;
+                                    vertical-alignment: center;
+                                }
+
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    background: transparent;
+                                }
+
+                                Text {
+                                    text: "Apps";
+                                    color: FloworkTheme.text-muted;
+                                    font-size: 10px;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                vertical-stretch: 1;
+                                spacing: 8px;
+
+                                for app in root.recent-apps: RecentTile {
+                                    horizontal-stretch: 1;
+                                    app: app;
+                                    activated(path) => { root.launch-requested(path); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                height: 29px;
+                spacing: 10px;
+
+                Rectangle {
+                    width: 7px;
+                    height: 7px;
+                    border-radius: 4px;
+                    background: FloworkTheme.accent-primary;
+                }
+
+                Text {
+                    text: "Flowork OS";
+                    color: FloworkTheme.text-primary;
+                    font-size: 11px;
+                    font-weight: 650;
+                    vertical-alignment: center;
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                    background: transparent;
+                }
+
+                Text {
+                    text: root.status-message;
+                    color: FloworkTheme.text-muted;
+                    font-size: 10px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}

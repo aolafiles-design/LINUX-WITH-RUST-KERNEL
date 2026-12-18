@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+# Flowork OS Sovereign Screen Brightness Controller & OSD
+# Supports sysfs hardware backlight, brightnessctl, and robust xrandr fallback
+# Strictly enforces LC_ALL=C to prevent decimal comma formatting bugs in non-English locales
+
+export LC_ALL=C
+export LC_NUMERIC=C
+
+MIN_PERCENT=10
+MAX_PERCENT=100
+DEFAULT_STEP=10
+
+# Detect active graphical session environment
+if [ -z "$DISPLAY" ]; then
+    export DISPLAY=":0"
+fi
+
+if [ -z "$XAUTHORITY" ] && [ -f "/home/mrflow/.Xauthority" ]; then
+    export XAUTHORITY="/home/mrflow/.Xauthority"
+fi
+
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
+    if [ -S "/run/user/1001/bus" ]; then
+        export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/1001/bus"
+    elif [ -S "/run/user/1000/bus" ]; then
+        export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/1000/bus"
+    fi
+fi
+
+# Detect backlight hardware
+has_backlight=0
+backlight_dev=""
+
+# Check if there is a real, non-empty sysfs backlight device
+if [ -d /sys/class/backlight ]; then
+    for dev in /sys/class/backlight/*; do
+        if [ -d "$dev" ] && [ "$(basename "$dev")" != "*" ]; then
+            dev_name="$(basename "$dev")"
+            # Exclude known broken phantom drivers if actual_brightness is 0 while brightness > 0
+            if [ -f "$dev/actual_brightness" ] && [ -f "$dev/brightness" ]; then
+                has_backlight=1
+                backlight_dev="$dev_name"
+                break
+            fi
+        fi
+    done
+fi
+
+get_percent() {
+    if [ "$has_backlight" -eq 1 ] && command -v brightnessctl >/dev/null 2>&1; then
+        local max cur
+        max=$(brightnessctl -d "$backlight_dev" max 2>/dev/null)
+        cur=$(brightnessctl -d "$backlight_dev" get 2>/dev/null)
+        if [ -n "$max" ] && [ "$max" -gt 0 ] && [ -n "$cur" ]; then
+            awk "BEGIN {printf \"%.0f\", ($cur / $max) * 100}"
+            return
+        fi
+    fi
+
+    # Fallback to xrandr
+    local mon bright
+    mon=$(xrandr --current 2>/dev/null | grep " connected" | awk '{print $1}' | head -n1)
+    if [ -n "$mon" ]; then
+        bright=$(xrandr --verbose 2>/dev/null | grep -m1 -A8 "$mon connected" | grep -i "Brightness:" | awk '{print $2}')
+        if [ -n "$bright" ]; then
+            awk "BEGIN {printf \"%.0f\", $bright * 100}"
+            return
+        fi
+    fi
+
+    echo 50
+}
+
+show_osd() {
+    local pct="$1"
+    local icon="display-brightness-symbolic"
+    if [ "$pct" -le 25 ]; then
+        icon="display-brightness-low-symbolic"
+    elif [ "$pct" -le 70 ]; then
+        icon="display-brightness-medium-symbolic"
+    else
+        icon="display-brightness-high-symbolic"
+    fi
+
+    # Dispatch notify-send to active desktop user
+    local target_user="mrflow"
+    local uid="1001"
+    if id "$target_user" >/dev/null 2>&1; then
+        sudo -u "$target_user" DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+            notify-send -h string:x-canonical-private-synchronous:flowork-brightness \
+                        -h int:value:"$pct" \
+                        -u low \
+                        -t 1500 \
+                        -i "$icon" \
+                        "Kecerahan Layar" "${pct}%" 2>/dev/null || true
+    fi
+}
+
+set_brightness() {
+    local target_pct="$1"
+    if [ "$target_pct" -lt "$MIN_PERCENT" ]; then
+        target_pct="$MIN_PERCENT"
+    fi
+    if [ "$target_pct" -gt "$MAX_PERCENT" ]; then
+        target_pct="$MAX_PERCENT"
+    fi
+
+    if [ "$has_backlight" -eq 1 ] && command -v brightnessctl >/dev/null 2>&1; then
+        brightnessctl -q -d "$backlight_dev" set "${target_pct}%" 2>/dev/null
+    else
+        local mon val
+        mon=$(xrandr --current 2>/dev/null | grep " connected" | awk '{print $1}' | head -n1)
+        if [ -n "$mon" ]; then
+            val=$(awk "BEGIN {printf \"%.2f\", $target_pct / 100}")
+            xrandr --output "$mon" --brightness "$val" 2>/dev/null
+        fi
+    fi
+
+    show_osd "$target_pct"
+    echo "${target_pct}%"
+}
+
+action="${1:-get}"
+step="${2:-$DEFAULT_STEP}"
+step_val="${step%%%}"
+
+case "$action" in
+    up)
+        cur=$(get_percent)
+        new_pct=$((cur + step_val))
+        set_brightness "$new_pct"
+        ;;
+    down)
+        cur=$(get_percent)
+        new_pct=$((cur - step_val))
+        set_brightness "$new_pct"
+        ;;
+    set)
+        val="${2:-50%}"
+        val_clean="${val%%%}"
+        set_brightness "$val_clean"
+        ;;
+    get)
+        get_percent
+        ;;
+    osd)
+        cur=$(get_percent)
+        show_osd "$cur"
+        ;;
+    *)
+        echo "Usage: flowork-brightness {up|down|set|get|osd} [step%]"
+        exit 1
+        ;;
+esac

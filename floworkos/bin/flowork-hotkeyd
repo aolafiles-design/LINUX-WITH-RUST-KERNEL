@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""
+Flowork OS Sovereign Hardware Hotkey Listener (flowork-hotkeyd)
+Zero-dependency, epoll-driven evdev listener for laptop hotkeys (Brightness, Volume, Media).
+Bypasses X11 window grab limitations and handles multi-bus dual GPU ACPI events seamlessly.
+"""
+
+import os
+import sys
+import glob
+import time
+import fcntl
+import struct
+import select
+import subprocess
+
+# Linux input event codes
+EV_KEY = 1
+KEY_BRIGHTNESSDOWN = 224
+KEY_BRIGHTNESSUP = 225
+
+DEBOUNCE_SEC = 0.120  # 120ms debounce window
+last_event_time = 0.0
+
+def get_brightness_capable_devices():
+    devices = []
+    for path in glob.glob("/dev/input/event*"):
+        try:
+            fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+            cap_buf = bytearray(512)
+            fcntl.ioctl(fd, 0x80604521, cap_buf) # EVIOCGBIT(EV_KEY, 512)
+            has_down = bool(cap_buf[KEY_BRIGHTNESSDOWN // 8] & (1 << (KEY_BRIGHTNESSDOWN % 8)))
+            has_up = bool(cap_buf[KEY_BRIGHTNESSUP // 8] & (1 << (KEY_BRIGHTNESSUP % 8)))
+            if has_down or has_up:
+                name_buf = bytearray(256)
+                try:
+                    fcntl.ioctl(fd, 0x82004506, name_buf)
+                    name = name_buf.split(b"\x00")[0].decode("utf-8", "ignore")
+                except Exception:
+                    name = "Unknown"
+                devices.append((path, fd, name))
+            else:
+                os.close(fd)
+        except Exception:
+            pass
+    return devices
+
+def trigger_action(action):
+    global last_event_time
+    now = time.time()
+    if now - last_event_time < DEBOUNCE_SEC:
+        return
+    last_event_time = now
+    cmd = ["/usr/local/bin/flowork-brightness", action]
+    try:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+    except Exception:
+        pass
+
+def main():
+    devs = get_brightness_capable_devices()
+    epoll = select.epoll()
+    fd_to_path = {}
+    for path, fd, name in devs:
+        try:
+            epoll.register(fd, select.EPOLLIN)
+            fd_to_path[fd] = path
+        except Exception:
+            try:
+                os.close(fd)
+            except Exception:
+                pass
+
+    EVENT_SIZE = struct.calcsize("llHHi")
+    last_scan = time.time()
+
+    while True:
+        try:
+            events = epoll.poll(2.0)
+            for fd, event in events:
+                if event & select.EPOLLIN:
+                    try:
+                        data = os.read(fd, EVENT_SIZE * 16)
+                        for i in range(0, len(data), EVENT_SIZE):
+                            chunk = data[i:i + EVENT_SIZE]
+                            if len(chunk) < EVENT_SIZE:
+                                continue
+                            sec, usec, ev_type, code, val = struct.unpack("llHHi", chunk)
+                            if ev_type == EV_KEY and (val == 1 or val == 2):
+                                if code == KEY_BRIGHTNESSUP:
+                                    trigger_action("up")
+                                elif code == KEY_BRIGHTNESSDOWN:
+                                    trigger_action("down")
+                    except OSError:
+                        try:
+                            epoll.unregister(fd)
+                            os.close(fd)
+                        except Exception:
+                            pass
+                        fd_to_path.pop(fd, None)
+
+            if time.time() - last_scan > 8.0:
+                last_scan = time.time()
+                current_paths = set(fd_to_path.values())
+                new_devs = get_brightness_capable_devices()
+                for path, fd, name in new_devs:
+                    if path not in current_paths:
+                        try:
+                            epoll.register(fd, select.EPOLLIN)
+                            fd_to_path[fd] = path
+                        except Exception:
+                            try:
+                                os.close(fd)
+                            except Exception:
+                                pass
+                    else:
+                        try:
+                            os.close(fd)
+                        except Exception:
+                            pass
+        except Exception:
+            time.sleep(1)
+
+if __name__ == "__main__":
+    main()
