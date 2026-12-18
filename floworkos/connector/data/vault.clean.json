@@ -1,0 +1,35 @@
+{
+  "active_provider": "google_cloudcode",
+  "active_account_id": "",
+  "rotation_mode": "failover",
+  "flowork_token": "",
+  "flowork_user": null,
+  "is_logged_out": true,
+  "accounts": [],
+  "providers": {
+    "9router": {
+      "api_key_env": "ROUTER_API_KEY",
+      "endpoint": "https://api.9router.com/v1",
+      "model": "auto",
+      "type": "openai_compatible"
+    },
+    "google_cloudcode": {
+      "cooldown_seconds": 60,
+      "failover_target": "9router",
+      "fallback_model": "gemini-3.8-flash-high",
+      "max_retries": 3,
+      "model": "gemini-3.8-flash-high",
+      "type": "google_oauth_pool"
+    },
+    "ollama": {
+      "default_model": "qwen2.5-coder:7b",
+      "endpoint": "http://127.0.0.1:11434",
+      "model": "qwen2.5-coder:7b",
+      "offline_mode": true,
+      "timeout_ms": 60000,
+      "type": "local_engine"
+    }
+  },
+  "session_tickets": {},
+  "pending_oauth_sessions": {}
+}

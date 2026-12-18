@@ -23,6 +23,31 @@ BUILDER_DIR="${FLOWORK_ROOT}/iso-builder"
 INSTALLER_DIR="${FLOWORK_ROOT}/installer/calamares"
 OUTPUT_DIR="${REAL_HOME}/Downloads/flowork-iso-build"
 ISO_NAME="${ISO_NAME:-FloworkOS-1.0.0-x86_64-Sovereign-Rust.iso}"
+PROFILE_BACKUP_DIR=""
+PROFILE_BACKUP_SKEL=0
+PROFILE_BACKUP_FLOWORK=0
+
+restore_host_profiles() {
+    local original_status=$?
+    trap - EXIT INT TERM HUP
+
+    if [ -z "$PROFILE_BACKUP_DIR" ]; then
+        return "$original_status"
+    fi
+
+    if [ "$PROFILE_BACKUP_SKEL" -eq 1 ]; then
+        sudo rm -rf /etc/skel
+        sudo mv "${PROFILE_BACKUP_DIR}/skel" /etc/skel
+    fi
+
+    sudo rm -rf /home/flowork
+    if [ "$PROFILE_BACKUP_FLOWORK" -eq 1 ]; then
+        sudo mv "${PROFILE_BACKUP_DIR}/flowork" /home/flowork
+    fi
+
+    PROFILE_BACKUP_DIR=""
+    return "$original_status"
+}
 
 resolve_latest_kernel_and_initrd() {
     LATEST_VMLINUZ=$(find /boot -name "vmlinuz-*" ! -name "*.old" 2>/dev/null | sort -V | tail -n 1 || echo "")
@@ -945,19 +970,31 @@ build_iso() {
     local SQUASHFS_FILE="${ISO_ROOT}/live/filesystem.squashfs"
     local FINAL_ISO="${OUTPUT_DIR}/${ISO_NAME}"
 
-    # 0. F-Cleaner Automated Pre-Build Hygiene Sweep (Auto-Trigger)
-    echo "→ Invoking F-Cleaner Sentinel for automated pre-build hygiene sweep..."
-    if [ -x "/opt/floworkos/bin/f-cleaner" ]; then
+    # Keep host caches and user data unless the operator explicitly opts in.
+    if [ "${FLOWORK_ISO_RUN_PREBUILD_CLEANER:-0}" = "1" ] && [ -x "/opt/floworkos/bin/f-cleaner" ]; then
+        echo "→ Running the explicitly requested F-Cleaner pre-build sweep..."
         /opt/floworkos/bin/f-cleaner --clean-prebuild
     fi
 
     sudo rm -rf "${WORK_DIR}"
-    if [ ! -e "${FLOWORK_ROOT}/apps/recordly" ] && { [ -e "/usr/share/applications/recordly.desktop" ] || [ -L "/usr/local/bin/recordly" ] || [ -e "/usr/share/pixmaps/recordly.png" ]; }; then
-        sudo rm -f /usr/local/bin/recordly /usr/share/applications/recordly.desktop /usr/share/pixmaps/recordly.png
-    fi
     mkdir -p "${OUTPUT_DIR}" "${WORK_DIR}" "${ISO_ROOT}/live" "${ISO_ROOT}/boot/grub"
 
-    # Synchronize host desktop state directly to /etc/skel and /home/flowork
+    PROFILE_BACKUP_DIR="${WORK_DIR}/.host-profile-backup"
+    mkdir -p "$PROFILE_BACKUP_DIR"
+    if [ -d /etc/skel ]; then
+        sudo cp -a /etc/skel "${PROFILE_BACKUP_DIR}/skel"
+        PROFILE_BACKUP_SKEL=1
+    fi
+    if [ -e /home/flowork ] || [ -L /home/flowork ]; then
+        sudo cp -a /home/flowork "${PROFILE_BACKUP_DIR}/flowork"
+        PROFILE_BACKUP_FLOWORK=1
+    fi
+    trap restore_host_profiles EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    trap 'exit 129' HUP
+
+    # Prepare the live-user profile in place, then restore host profiles after SquashFS is built.
     sync_host_desktop_to_skel_and_live_user
     install_slint_desktop_profile
 
@@ -997,6 +1034,15 @@ opt/floworkos/config/user_profile.json
 home/*/.config/floworkos/user_profile.json
 etc/skel/.config/floworkos/user_profile.json
 root/.config/floworkos/user_profile.json
+EOF_EXCLUDE
+    if [ ! -e "${FLOWORK_ROOT}/apps/recordly" ]; then
+        cat << EOF_EXCLUDE_RECORDLY >> "$EXCLUDE_FILE"
+usr/local/bin/recordly
+usr/share/applications/recordly.desktop
+usr/share/pixmaps/recordly.png
+EOF_EXCLUDE_RECORDLY
+    fi
+    cat << EOF_EXCLUDE >> "$EXCLUDE_FILE"
 opt/floworkos/theme/wallpapers/*
 opt/floworkos/theme/wallpapers/**
 opt/floworkos/theme/*wallpaper*
@@ -1751,6 +1797,8 @@ EOF_PSEUDO
         -ef "$EXCLUDE_FILE" \
         -pf "$PSEUDO_FILE" \
         -noappend
+
+    restore_host_profiles
 
     echo "→ Generating hybrid bootable UEFI/BIOS ISO via xorriso..."
     local MBR_BIN="/usr/lib/ISOLINUX/isohdpfx.bin"

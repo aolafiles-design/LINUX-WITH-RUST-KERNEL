@@ -5,9 +5,9 @@ The generated third-party URLhaus filter snapshot is also excluded from Git; ref
 
 ## Important build constraints
 
-The ISO builder is designed to run on a configured Flowork OS host, not on a clean generic Linux checkout. It captures the current host root filesystem and uses the running host's kernel/initrd, Calamares configuration, `/etc/skel`, and Flowork runtime assets. It expects the source tree at `/opt/floworkos` and checks host prerequisites before building.
+The ISO builder is designed to run on a configured Flowork OS host, not on a clean generic Linux checkout. It captures the current host root filesystem and uses the running host's kernel/initrd, Calamares configuration, `/etc/skel`, and Flowork runtime assets. It expects the source tree at `/opt/floworkos` and checks host prerequisites before building. The clean connector vault template is tracked at `connector/data/vault.clean.json`; never copy a host `vault.json` into an ISO.
 
-Do not overwrite an existing `/opt/floworkos` installation blindly. Back it up and prepare a configured build host before staging source there. A successful ISO build also requires the runtime assets excluded from Git to be installed on that host.
+Do not overwrite an existing `/opt/floworkos` installation blindly. Back it up and prepare a configured build host before staging source there. A successful ISO build also requires the runtime assets excluded from Git to be installed on that host. The builder temporarily prepares `/etc/skel` and `/home/flowork` for the live image, snapshots and restores both host profiles, and leaves the pre-build cleaner disabled by default. Set `FLOWORK_ISO_RUN_PREBUILD_CLEANER=1` only if you explicitly want its cache/log cleanup on the build host.
 
 On a clean build host where `/opt/floworkos` does not already exist, stage the source snapshot with:
 

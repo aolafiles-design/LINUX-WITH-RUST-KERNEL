@@ -26,6 +26,7 @@ connector_last_req.json*
 # Authentication, API Keys, Tokens & Certificates
 *token*
 *vault.json*
+!connector/data/vault.clean.json
 *.key
 *.pem
 *.pfx
