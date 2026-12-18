@@ -39,7 +39,7 @@ sudo install -D -m 0755 target/release/mr-flow-shell \
 
 ## Build the Flowork kernel
 
-The repository contains Flowork's kernel configuration fragment, NVIDIA compatibility patches, and build scripts under `system/kernel/`. It does not vendor the full Linux source tree. Obtain a complete Rust-for-Linux Linux 7.3 source tree from the upstream project and point `KERNEL_SRC_DIR` at it; use a source revision compatible with the patches in this directory.
+The repository contains Flowork's kernel configuration fragment, NVIDIA compatibility patches, and build scripts under `system/kernel/`. It does not vendor the full Linux source tree. Obtain a complete Rust-for-Linux Linux 7.3 source tree from the [upstream kernel repository](https://github.com/Rust-for-Linux/linux) and point `KERNEL_SRC_DIR` at it; use a source revision compatible with the patches in this directory.
 
 The kernel builder seeds `.config` from `/boot/config-$(uname -r)` by default, merges `flowork-universal.config`, validates required options, and builds Debian kernel packages. Set `BASE_CONFIG` when using a different compatible base configuration:
 
