@@ -1,7 +1,7 @@
 # UPSTREAM APPIMAGE, ELECTRON & EXTERNAL CLI INTEGRATION
 
 ## 1. Context & Activation Scope
-Activate only when cloning, building, wrapping, or packaging external upstream desktop/TUI applications (`openscreen`, `gputaskman`, `AppImage`, `app.asar`, `pyinstaller`, `third_party_licenses`) into `/opt/floworkos/apps/`.
+Activate only when cloning, building, wrapping, or packaging external upstream desktop/TUI applications (`gputaskman`, `AppImage`, `app.asar`, `pyinstaller`, `third_party_licenses`) into `/opt/floworkos/apps/`.
 
 ## 2. Mandatory Behavioral Invariants
 - **Runtime Extraction & Permissions:** Extract `.AppImage` runtimes directly into `squashfs-root/`, delete the raw `.AppImage` to prevent bloat, preserve `4755 root:root` on `chrome-sandbox`, and enforce `o+rx` checks in `build-live-iso.sh` and `flowork-update`.

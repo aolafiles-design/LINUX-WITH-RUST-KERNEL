@@ -63,7 +63,7 @@ with open(p, "r", encoding="utf-8", errors="replace") as f:
 out = []
 for ln in lines:
     if ln.startswith("favorites="):
-        favs = [x for x in ln[len("favorites="):].split(",") if x and x not in ("recordly.desktop", "openscreen.desktop")]
+        favs = [x for x in ln[len("favorites="):].split(",") if x and x != "recordly.desktop"]
         for req in ("gputaskman.desktop",):
             if req not in favs:
                 favs.insert(min(3, len(favs)), req)

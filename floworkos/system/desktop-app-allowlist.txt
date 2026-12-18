@@ -10,7 +10,6 @@ flowork-computer.desktop
 flowork-connector.desktop
 flowork-installer.desktop
 flowork-power-menu.desktop
-flowork-profile.desktop
 flowork-screenshot.desktop
 flowork-settings.desktop
 flowork-start-menu.desktop

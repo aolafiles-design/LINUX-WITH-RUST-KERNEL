@@ -10,7 +10,7 @@ Applies when mastering, generating, or verifying bootable Flowork OS live ISO im
 - Privacy Sanitization: Purge host accounts (`UID >= 1000` except `flowork`). Exclude private tokens (`*token*`), browser cookies, personal documents, and host IDE binaries (`/opt/floworkos/agent`).
 - LightDM Autologin: Set `autologin-user=flowork` and `user-session=flowork` in `lightdm.conf`.
 - Standalone Shimless UEFI Bootloader: Deploy direct standalone GNU GRUB 2.12 EFI binary built with `--disable-shim-lock` as both `BOOTX64.EFI` and `grubx64.efi` (with embedded minimal search `grub.cfg`), eradicating Ubuntu shim NULL pointer dereferences forever.
-- Ultra-Lean On-Demand Decoupling: Exclude heavy subsystems (Android 34 image, emulator, Audacity, OpenScreen, Wine) from SquashFS rootfs (`squashfs_excludes.txt`) and define `777` permission placeholders in `pseudo_files.txt` for JIT hydration via `flowork-on-demand`.
+- Ultra-Lean On-Demand Decoupling: Exclude heavy subsystems (Android 34 image, emulator, Audacity, Wine) from SquashFS rootfs (`squashfs_excludes.txt`) and define `777` permission placeholders in `pseudo_files.txt` for JIT hydration via `flowork-on-demand`.
 - Pre-Build Hygiene Sentinel: Execute `diskcraft --clean-prebuild` before SquashFS compilation to purge host pipeline renders, journal bloat, and build scratch.
 - Dynamic Live User Injection: Ensure live user `flowork` (UID 1000, password `flowork`) exists in `san_passwd`, `san_shadow`, and `san_group` with memberships in `adm,sudo,audio,video,plugdev,netdev,input,render,kvm,users,systemd-journal` and passwordless sudo.
 - Desktop State Synchronization: Sync the minimal XFCE shell, Nemo, themes, systemd user units, and launchers into `/etc/skel` and `/home/flowork`.

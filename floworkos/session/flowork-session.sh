@@ -29,6 +29,16 @@ export XDG_CURRENT_DESKTOP="Flowork"
 export XDG_SESSION_DESKTOP="flowork"
 export DESKTOP_SESSION="flowork"
 
+for obsolete_profile_alias in "$HOME/.local/bin/mugshot" "$HOME/.local/bin/flowork-profile"; do
+  if [ -L "$obsolete_profile_alias" ] \
+    && [ "$(readlink -- "$obsolete_profile_alias")" = "/opt/floworkos/bin/flowork-profile" ]; then
+    if ! rm -- "$obsolete_profile_alias"; then
+      printf '[Flowork] Failed to remove obsolete profile alias: %s\n' "$obsolete_profile_alias" >&2
+      exit 1
+    fi
+  fi
+done
+
 # The Slint shell replaces the legacy Xfce panel.
 if ! install -D -m 0644 "$FLOWORK_OS_ROOT/session/flowork-panel.desktop" \
   "$HOME/.config/autostart/flowork-panel.desktop"; then
@@ -99,15 +109,6 @@ if command -v xfconf-query >/dev/null 2>&1; then
   xfconf-query -c xfwm4 -p /general/theme -s 'Default' --create -t string 2>/dev/null || true
   xfconf-query -c xfwm4 -p /general/button_layout -s '|HMC' --create -t string 2>/dev/null || true
   xfconf-query -c xfwm4 -p /general/use_compositing -s false --create -t bool 2>/dev/null || true
-fi
-
-# Keep profile manager command aliases available to desktop actions.
-mkdir -p "$HOME/.local/bin"
-if [ ! -e "$HOME/.local/bin/mugshot" ]; then
-  ln -sf /opt/floworkos/bin/flowork-profile "$HOME/.local/bin/mugshot" 2>/dev/null || true
-fi
-if [ ! -e "$HOME/.local/bin/flowork-profile" ]; then
-  ln -sf /opt/floworkos/bin/flowork-profile "$HOME/.local/bin/flowork-profile" 2>/dev/null || true
 fi
 
 # 5. Configure Flowork Keyboard Shortcuts

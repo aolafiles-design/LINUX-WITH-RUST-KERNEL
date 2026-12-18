@@ -419,12 +419,8 @@ pub fn build_sandbox_plan(
         ro_paths.push(ad.clone());
     }
 
-    let webkit_data = home.join(".local/share/webkitgtk");
-    let webkit_cfg = home.join(".config/webkitgtk");
     let gst_cache = home.join(".local/share/gstreamer-1.0");
     let nv_cache = home.join(".nv");
-    let _ = fs::create_dir_all(&webkit_data);
-    let _ = fs::create_dir_all(&webkit_cfg);
 
     let mut rw_paths: Vec<PathBuf> = vec![
         data_dir.clone(),
@@ -452,8 +448,6 @@ pub fn build_sandbox_plan(
         PathBuf::from("/dev/pts"),
         home.join(".cache"),
         home.join(".config/dconf"),
-        webkit_data,
-        webkit_cfg,
         gst_cache,
         nv_cache,
     ];

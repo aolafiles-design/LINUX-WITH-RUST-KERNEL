@@ -115,7 +115,7 @@ graph TD
   - **`flowork-edits-daemon` (`/opt/floworkos/bin/flowork-edits-daemon`):** HTTP byte-range streaming media server and `.bsleditsx` bundler on `http://127.0.0.1:3456` (`FLOWORK_EDITS_PORT`).
   - **`flowork-wm` (`/opt/floworkos/wm/`):** Experimental Rust X11 window manager (`x11rb`) with decorated client frames, titlebar close, titlebar drag-to-float, resize grip, and centered floating dialogs/transients. It has passed isolated Xephyr interaction checks; the current desktop session still uses `xfwm4` until broader EWMH, workspace, maximize/minimize, multi-monitor, and real-session recovery testing is complete.
   - **Core Utilities (`flowork-tool-discovery`, `flowork-tool-runner`, `flowork-tool-executor`, `flowork-lint-skills`):** Compiled Rust binaries backing tool discovery, skill linting, and execution (`flowork-tool-runner` also enforces kernel-gated Landlock rulesets via `FLOWORK_SANDBOX_MODE=auto|enforce|off`).
-  - **Resilience, Screen Memory & Dev Tooling:** `flowork-sentinel-daemon`, Time-Lock snapshots (`flowork-snapshot` with Btrfs subvolumes and ext4 archive fallback), **FlowFS** multimodal semantic index (`flowfs_core.py`, `flowfs-indexer-daemon`, `flowfs-search`), `flowork-ambient-eye` (`Super+Shift+A`), `flow-app` / `flowpkg` (`.flowapp` + `remix`), and OpenCodeReview (`ocr`).
+  - **Resilience, Screen Memory & Dev Tooling:** `flowork-sentinel-daemon`, Time-Lock snapshots (`flowork-snapshot` with Btrfs subvolumes and ext4 archive fallback), **FlowFS** multimodal semantic index (`flowfs_core.py`, `flowfs-indexer-daemon`, `flowfs-search`), `flowork-ambient-eye` (`Super+Shift+A`), `flowpkg` (`.flowapp` + `remix`), and OpenCodeReview (`ocr`). The former WebKitGTK app scaffolder has been removed; new desktop apps require a native Slint implementation.
 
 ---
 
@@ -200,7 +200,7 @@ Flowork OS organizes all agent and desktop resources into **12 modular, bookmark
 | **9** | **📜 Rules & Triggers** | `/opt/floworkos/system/system_promp` | [README.md](file:///opt/floworkos/system/system_promp/README.md) | Master prompt hub & 78 native Rust environmental rules (`83` compiled ELF binaries in `rules/.bin/`, 50ms ceiling) indexed in `triggers.json` (113 entries). |
 | **10** | **💬 Chat History** | `/opt/floworkos/history/chats` | [README.md](file:///opt/floworkos/history/chats/README.md) | Append-only streaming JSONL transcript vault (`SessionVault`) partitioned by workspace slug with `compression_snapshot` resume support. |
 | **11** | **⚡ Connector** | `/opt/floworkos/connector` | [README.md](file:///opt/floworkos/connector/README.md) | Pure Rust inference proxy (:9099), multi-account OAuth quota shield (`data/vault.json`), HTTP/2 pooling, 75s TTFB floor, `gemini-3.8-flash-high` lock, and provider routing matrix. |
-| **12** | **🚀 Apps** | `/opt/floworkos/apps` | [README.md](file:///opt/floworkos/apps/README.md) | Native GUI & headless CLI applications, `flow-app` JIT synthesis, `flowpkg` `.flowapp` bundles & `remix`, and XDG/Plank dock integration. |
+| **12** | **🚀 Apps** | `/opt/floworkos/apps` | [README.md](file:///opt/floworkos/apps/README.md) | Native GUI & headless CLI applications, `flowpkg` `.flowapp` bundles & `remix`, and XDG/Plank dock integration. |
 
 ---
 

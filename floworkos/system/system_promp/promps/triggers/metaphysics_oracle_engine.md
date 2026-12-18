@@ -6,7 +6,6 @@ keywords:
   - astrology
   - divination
   - bazi
-  - tarot
   - fengshui
   - horoscope
   - zodiac
@@ -38,7 +37,6 @@ When the user requests divination, astrology, fortune calculation, BaZi (八字)
      - `qimen`: Time-space cosmic board (`flowork-oracle qimen --time "YYYY-MM-DD HH:MM"`).
      - `ziwei`: Purple Star 12-palace astrological chart (`flowork-oracle ziwei --solar YYYY-MM-DD --hour HH:MM`).
      - `fengshui`: Period 9 Flying Stars and Eight Mansions (`flowork-oracle fengshui --facing <degrees>`).
-     - `tarot`: Western 78-card spread with psychological archetype interpretation (`flowork-oracle tarot --spread three_card`).
      - `yinyuan`: Yue Lao fortune poem & Chinese zodiac compatibility (`flowork-oracle yinyuan ...`).
      - `wisdom`: Classical counseling via Heart Sutra, Diamond Sutra, or Dao De Jing (`flowork-oracle wisdom --query "<dilemma>"`).
 

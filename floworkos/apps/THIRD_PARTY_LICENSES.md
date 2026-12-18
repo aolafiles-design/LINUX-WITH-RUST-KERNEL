@@ -88,18 +88,13 @@ Dual licensed under **Apache License 2.0** and **MIT License** (embedded fonts u
 ### 7. Chromium & Electron Runtime Layers
 - **Authors:** The Chromium Authors, Google LLC, and OpenJS Foundation.
 - **Licenses:** BSD 3-Clause, MIT, LGPL 2.1, and Apache 2.0.
-- **Archived License Files:** [`licenses/chromium-electron/`](licenses/chromium-electron/) (`LICENSE.electron.txt` verbatim, plus lossless `gzip -9` archives of full `LICENSES.chromium.*.html` notices for `agent` and `openscreen`, verified by `CHECKSUMS.sha256`).
+- **Archived License Files:** [`licenses/chromium-electron/`](licenses/chromium-electron/) (`LICENSE.electron.txt` verbatim, plus the lossless `gzip -9` archive of the full Chromium notice for `agent`, verified by `CHECKSUMS.sha256`).
 
 ### 8. GPUTaskMan (Superseded & Replaced by First-Party Native Rust `flowork-taskman`)
 - **Status:** **Superseded & Replaced (Sovereign Clean-Room)**.
 - **Original Reference:** Scott Hanselman ([shanselman/gputaskman](https://github.com/shanselman/gputaskman)).
 - **Current Runtime:** 100% native Rust clean-room implementation under `/opt/floworkos/crates/flowork-taskman/` (Licensed under **Apache-2.0**). All legacy Python runtimes, PSF licenses, and PyInstaller binaries have been purged from the active distribution.
 - **Archived Upstream Notices (Historical Reference):** [`licenses/gputaskman/`](licenses/gputaskman/)
-
-### 9. OpenScreen (`v2.2.2`)
-- **Authors:** Etienne Lescot, Siddharth Vaddem, and OpenScreen Contributors ([getopenscreen/openscreen](https://github.com/getopenscreen/openscreen)).
-- **License:** **MIT License** (`openscreen`), bundling BtbN FFmpeg n8.1.2 LGPL-shared (`LGPL-2.1-or-later`), PipeWire 1.0.5 capture headers (`MIT`), `web-demuxer` WASM (`MIT` + `LGPL-2.1-or-later`), `whisper.cpp` / `ggml` (`MIT`), MediaPipe Selfie Segmentation models (`Apache-2.0`), Kenney UI Audio (`CC0-1.0`), fonts Inter / Lora / Oswald / Caveat / IBM Plex Mono (`OFL-1.1`), and bundled Vite/npm + Rust compositor crate notices (`THIRD-PARTY-LICENSES.txt.gz`).
-- **Archived License Files:** [`licenses/openscreen/`](licenses/openscreen/) & [`licenses/chromium-electron/LICENSES.chromium.openscreen.html.gz`](licenses/chromium-electron/LICENSES.chromium.openscreen.html.gz)
 
 ---
 

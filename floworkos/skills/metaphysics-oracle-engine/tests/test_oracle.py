@@ -67,14 +67,6 @@ class TestMetaphysicsOracleEngine(unittest.TestCase):
         self.assertIn("月老灵签", res2.stdout)
         self.assertIn("签诗曰", res2.stdout)
 
-    def test_tarot_spread(self):
-        """Test Western 78-card Tarot draw"""
-        cmd = [sys.executable, ORACLE_SCRIPT, "tarot", "--spread", "three", "--question", "AI autonomy"]
-        res = subprocess.run(cmd, capture_output=True, text=True)
-        self.assertEqual(res.returncode, 0)
-        self.assertIn("三牌阵", res.stdout)
-        self.assertIn("cards", res.stdout)
-
     def test_wisdom_counseling(self):
         """Test Classical Scripture wisdom consultation"""
         cmd = [sys.executable, ORACLE_SCRIPT, "wisdom", "--query", "心烦意乱，执念太深"]

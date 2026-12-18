@@ -310,6 +310,38 @@ check_prerequisites() {
         return 1
     fi
 
+    local removed_component
+    for removed_component in \
+        "bin/flowork-app-manager" \
+        "bin/flowork-fxcalc" \
+        "bin/flowork-tarot-oracle" \
+        "bin/flowork-shutdown-timer" \
+        "bin/flowork-profile" \
+        "bin/flowork-stage" \
+        "bin/flow-app" \
+        "engine/fxcalc" \
+        "engine/tarot_oracle" \
+        "engine/shutdown_timer" \
+        "engine/flowork_stage" \
+        "engine/flowork_profile" \
+        "crates/flowork-openscreen" \
+        "apps/craft-anything/templates/quantum-glass" \
+        "apps/flowork-profile" \
+        "tools/app_manager/main.py" \
+        "skills/metaphysics-oracle-engine/modules/tarot" \
+        "skills/drachin-suno-producer/scripts/04_suno_stage_browser.py"; do
+        if [ -e "${FLOWORK_ROOT}/${removed_component}" ] || [ -L "${FLOWORK_ROOT}/${removed_component}" ]; then
+            echo "│ [✗] Removed application source remains: ${removed_component}"
+            return 1
+        fi
+    done
+    if grep -Eiq 'flowork-profile\.desktop|flowork-(app-manager|fxcalc|tarot-oracle|shutdown-timer)' "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" \
+        || grep -Fq 'name = "flowork-openscreen"' "${FLOWORK_ROOT}/Cargo.lock"; then
+        echo "│ [✗] Removed application launcher or OpenScreen Cargo package remains in ISO sources!"
+        return 1
+    fi
+    echo "│ [✓] Removed GTK/WebKitGTK applications and OpenScreen excluded : OK"
+
     if [ -f "${FLOWORK_ROOT}/iso-builder/sanitize-desktop-profile.py" ]; then
         echo "│ [✓] ISO GTK theme override sanitizer : OK"
     else
@@ -1118,7 +1150,6 @@ opt/floworkos/theme/__pycache__/*widget*
 opt/floworkos/theme/__pycache__/*quantum-rail*
 opt/floworkos/bin/__pycache__/*hud*
 opt/floworkos/bin/__pycache__/*widget*
-opt/floworkos/bin/__pycache__/*tarot-deck*
 opt/floworkos/engine/*/__pycache__/*hud*
 opt/floworkos/engine/*/__pycache__/*widget*
 opt/floworkos/engine/*/__pycache__/forex_feed*

@@ -25,8 +25,6 @@ PLANK_DIR = Path.home() / ".config/plank/dock1/launchers"
 
 # Core Flowork apps that should not be removed without --force
 PROTECTED_FLOWORK_APPS = {
-    "app-manager",
-    "flowork-app-manager",
     "craft-anything",
     "flowork-studio",
     "flowork-settings",
@@ -289,8 +287,7 @@ def remove_flowork_app(app_id: str, purge: bool = False, force: bool = False) ->
     removed_items = []
 
     # Stop running processes matching app_id safely
-    if app_id not in ("app-manager", "flowork-app-manager"):
-        subprocess.run(["pkill", "-f", f"/opt/floworkos/apps/{app_id}"], stderr=subprocess.DEVNULL)
+    subprocess.run(["pkill", "-f", f"/opt/floworkos/apps/{app_id}"], stderr=subprocess.DEVNULL)
 
     candidates = [
         APPS_DIR / app_id,

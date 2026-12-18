@@ -2,7 +2,7 @@
 """
 👑 FLOWORK OS — MASTER PASSIVE TRIGGERS & SOVEREIGN FEATURES QC TEST SUITE
 Empirically verifies all capabilities, subsystems, and behavioral invariants
-identified across all 51 passive triggers in Flowork OS.
+identified across the passive triggers in Flowork OS.
 """
 
 import os
@@ -159,13 +159,15 @@ def test_desktop_reboot_persistence():
 # PILLAR 4: SOVEREIGN APPLICATIONS ECOSYSTEM
 # ==============================================================================
 
-def test_flow_app_engine():
-    res = subprocess.run(["/opt/floworkos/bin/flow-app", "list"], capture_output=True, text=True, timeout=10)
-    if res.returncode != 0:
-        return False, f"Exit code {res.returncode}: {res.stderr}"
-    if "Total Synthesized Apps:" not in res.stdout:
-        return False, f"Unexpected output: {res.stdout}"
-    return True, "flow-app JIT engine functional, synthesized apps listed cleanly"
+def test_flow_app_removed():
+    removed_paths = (
+        "/opt/floworkos/bin/flow-app",
+        "/opt/floworkos/apps/craft-anything/templates/quantum-glass",
+    )
+    existing = [path for path in removed_paths if os.path.lexists(path)]
+    if existing:
+        return False, f"Removed WebKitGTK app scaffolder artifacts remain: {', '.join(existing)}"
+    return True, "WebKitGTK app scaffolder and template are absent"
 
 def test_flowork_stealth_browser():
     res = subprocess.run(["/usr/local/bin/flowork-stealth", "list"], capture_output=True, text=True, timeout=10)
@@ -333,7 +335,7 @@ def main():
         ("QC-P3-04", "Desktop & HUD", "Desktop Reboot Triple-Lock Persistence", test_desktop_reboot_persistence),
         
         # Pillar 4
-        ("QC-P4-01", "Sovereign Apps", "flow-app JIT Synthesis Engine", test_flow_app_engine),
+        ("QC-P4-01", "Sovereign Apps", "WebKitGTK App Scaffolder Removed", test_flow_app_removed),
         ("QC-P4-02", "Sovereign Apps", "flowork-stealth Anti-Detect Browser", test_flowork_stealth_browser),
         ("QC-P4-03", "Sovereign Apps", "flowork-adshield Dual-Shield AdBlock", test_flowork_adshield),
         ("QC-P4-04", "Sovereign Apps", "Kamidi Mastering Pro Health Check", test_kamidi_mastering_health),

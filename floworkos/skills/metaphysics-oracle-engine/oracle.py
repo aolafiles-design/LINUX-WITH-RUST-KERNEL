@@ -2,14 +2,13 @@
 # -*- coding: utf-8 -*-
 """
 Flowork OS Sovereign Metaphysics & Oracle Engine (玄学与传统智慧统一引擎)
-Consolidates 7 Eastern & Western Divination and Philosophical Subsystems:
+Consolidates 6 Eastern Divination and Philosophical Subsystems:
   1. BaZi (四柱八字命理 · 纯Python确定性排盘)
   2. Qi Men Dun Jia (奇门遁甲 · 时家转盘奇门)
   3. Zi Wei Dou Shu (紫微斗数 · 十二宫星曜四化)
   4. Feng Shui & Kanyu (堪舆风水 · 八宅/九运玄空飞星/择日)
   5. Yinyuan & Yue Lao (月老���签 · 生肖合婚姻缘测算)
-  6. Tarot (西方78张塔罗牌阵与心理原型)
-  7. Classical Wisdom (东方儒释道心法 · 心经/金刚经/坛经/道德经)
+  6. Classical Wisdom (东方儒释道心法 · 心经/金刚经/坛经/道德经)
 """
 
 import os
@@ -22,7 +21,7 @@ BASE_DIR = os.path.dirname(os.path.realpath(__file__))
 MODULES_DIR = os.path.join(BASE_DIR, "modules")
 
 # Ensure submodules are in sys.path
-for mod_name in ["bazi", "qimen", "ziwei", "fengshui", "yinyuan", "tarot", "wisdom"]:
+for mod_name in ["bazi", "qimen", "ziwei", "fengshui", "yinyuan", "wisdom"]:
     p = os.path.join(MODULES_DIR, mod_name)
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -174,40 +173,6 @@ def handle_yinyuan(args, extra_args):
     return subprocess.run(cmd).returncode
 
 
-def handle_tarot(args, extra_args):
-    """西方78张塔罗排阵 & Live Visual Crystal Glass HUD"""
-    tarot_bin = "/opt/floworkos/bin/flowork-tarot-oracle"
-    if not getattr(args, "headless", False) and os.path.exists(tarot_bin) and os.environ.get("DISPLAY"):
-        cmd = [tarot_bin]
-        if getattr(args, "name", None):
-            cmd.extend(["--name", args.name])
-        if getattr(args, "dob", None):
-            cmd.extend(["--dob", args.dob])
-        if getattr(args, "question", None):
-            cmd.extend(["--focus", args.question])
-        spread = getattr(args, "spread", "three")
-        if spread not in ("single", "three", "five"):
-            spread = "three"
-        cmd.extend(["--spread", spread])
-        cmd.append("--auto-summon")
-        print("[FLOWORK ORACLE] Launching Sovereign Tarot Oracle HUD on display...")
-        subprocess.Popen(cmd, start_new_session=True)
-        return 0
-    else:
-        # Fallback to headless terminal draw
-        script_path = os.path.join(MODULES_DIR, "tarot", "draw.py")
-        cmd = [sys.executable, script_path]
-        if args.spread and args.spread in ("single", "three", "diamond", "moon", "horseshoe", "celtic"):
-            cmd.extend(["--spread", args.spread])
-        else:
-            cmd.extend(["--spread", "three"])
-        if args.question:
-            cmd.extend(["--question", args.question])
-        if extra_args:
-            cmd.extend(extra_args)
-        return subprocess.run(cmd).returncode
-
-
 def handle_wisdom(args, extra_args):
     """东方哲学典籍智慧与释疑导师"""
     script_path = os.path.join(MODULES_DIR, "wisdom", "counselor.py")
@@ -259,15 +224,7 @@ def main():
     p_yy.add_argument("--question", type=str, help="感情婚姻求问")
     p_yy.add_argument("--zodiac", nargs=2, help="双人生肖配对 (如: 龙 鸡)")
 
-    # 6. Tarot
-    p_tarot = subparsers.add_parser("tarot", help="西方78张塔罗牌阵与心理原型")
-    p_tarot.add_argument("--spread", type=str, default="three", choices=["single", "three", "five", "celtic", "love", "decision"], help="牌阵类型")
-    p_tarot.add_argument("--name", type=str, default="", help="Nama penanya / persona")
-    p_tarot.add_argument("--dob", type=str, default="", help="Tanggal lahir (DD-MM-YYYY) untuk kalkulasi Tarot Birth Card")
-    p_tarot.add_argument("--question", type=str, default="", help="Fokus pertanyaan / niat batin")
-    p_tarot.add_argument("--headless", action="store_true", help="Jalankan mode teks terminal tanpa GUI")
-
-    # 7. Wisdom
+    # 6. Wisdom
     p_wisdom = subparsers.add_parser("wisdom", help="东方哲学典籍智慧与心法解惑 (心经/金刚经/坛经/道德经)")
     p_wisdom.add_argument("--query", type=str, help="输入心中的生活困惑、焦虑或人际冲突")
     p_wisdom.add_argument("--sutra", choices=["heart_sutra", "diamond_sutra", "platform_sutra", "dao_de_jing"], help="直接查阅核心典籍")
@@ -288,8 +245,6 @@ def main():
         return handle_fengshui(args, unknown)
     elif args.subcommand == "yinyuan":
         return handle_yinyuan(args, unknown)
-    elif args.subcommand == "tarot":
-        return handle_tarot(args, unknown)
     elif args.subcommand == "wisdom":
         return handle_wisdom(args, unknown)
 

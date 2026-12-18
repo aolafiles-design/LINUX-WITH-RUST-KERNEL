@@ -173,7 +173,7 @@ def build_package(src_dir, output_path=None):
         "category": manifest.get("category", "Utility"),
         "icon": manifest.get("icon", "⚡"),
         "description": manifest.get("description", "Flowork Sovereign Application"),
-        "runtime": manifest.get("runtime", "python-webkit2-gtk"),
+        "runtime": manifest.get("runtime", "unspecified"),
         "payload_size": len(tar_bytes),
         "target_os": "Flowork OS Linux 7.3.0 Rust",
         "created_at": subprocess.check_output(["date", "-Iseconds"]).decode().strip(),
@@ -417,7 +417,6 @@ def parse_desktop_entry(desktop_path):
 
 
 REMIX_APP_ALIASES = {
-    "profile": "flowork-profile",
     "stealth": "flowork-stealth",
     "tracedraw": "vectorcraft",
     "edits": "flowork-edits",

@@ -52,7 +52,12 @@ EXCLUDE_FILES = {
     "lightdm.conf",
 }
 
-ROOT_EXCLUDE_RELPATHS = {"manifest.json", "manifest.json.gz"}
+ROOT_EXCLUDE_RELPATHS = {
+    "manifest.json",
+    "manifest.json.gz",
+    "system/manifest.json",
+    "system/manifest.json.gz",
+}
 
 EXCLUDE_EXTS = (".pid", ".tmp", ".bak", ".log", ".iso", ".pyc", ".pyo", ".img")
 

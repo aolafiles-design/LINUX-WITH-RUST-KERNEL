@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-# Flowork OS — Sovereign Shutdown Timer Binary Dispatcher
-# Route CLI calls or launch the standalone timer window
-
-if [ "$#" -gt 0 ]; then
-    exec /usr/bin/python3 /opt/floworkos/engine/shutdown_timer/shutdown_timer.py "$@"
-else
-    exec /usr/bin/python3 /opt/floworkos/engine/shutdown_timer/shutdown_timer.py
-fi

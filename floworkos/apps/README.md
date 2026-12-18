@@ -30,7 +30,7 @@ Flowork OS provides a unified triple-surface application presentation layer:
 - **Shortcuts:** Use the Applications control in the Slint desktop header.
 - **Discovery Mechanism:** The Slint shell reads desktop entries and icons from XDG application paths when its launcher opens. The minimal profiles and ISO Builder seed only approved launchers plus package-provided system controls.
 
-The GTK migration is in progress, not complete. Remaining GTK consumers include OpenScreen and generated app templates through Wry/WebKitGTK; the standalone MrFlow Router switchboard, app manager, FXCalc, Tarot Oracle, Shutdown Timer, Flowork Stage overlay, and Flowork Profile through GTK/PyGObject; and the Nemo, XFCE, and LightDM/Slick Greeter desktop infrastructure. GTK icon/cursor settings and GTK config paths remain compatibility plumbing for these consumers. Legacy GNOME Shell/Cinnamon theme CSS and assets, the unused GTK launch-effect script, and the GDK Whisker auto-close watcher have been removed. Cinnamon is not an active session, but GNOME/GTK libraries cannot be removed from the ISO until their remaining application and desktop-system dependencies are replaced and tested.
+The GTK migration is in progress, not complete. The selected GTK/WebKitGTK applications (App Manager, FXCalc, Tarot Oracle, Shutdown Timer, Flowork Stage/Profile, and OpenScreen) have been removed rather than migrated. MrFlow Router remains a GTK3/PyGObject application. Nemo, XFCE, and LightDM/Slick Greeter remain the chosen desktop infrastructure and still depend on GTK libraries; GTK icon/cursor settings are retained for these components. Cinnamon is not an active session. GTK and GNOME libraries cannot be removed from the ISO until the retained Router and desktop infrastructure have replacements.
 
 ### C. Bottom Dock (Plank Modern Dock)
 - **Engine:** Plank running the `Flowork-Modern` glass theme.
@@ -50,7 +50,6 @@ Flowork OS provides dedicated synthesis, packaging, sandboxing, and headless aut
 | Utility | Path | Purpose & Runtime Behavior |
 | :--- | :--- | :--- |
 | **`flowork-launch`** | `/opt/floworkos/bin/flowork-launch` | Subshell detached GUI launcher (`<0.3s`, Exit Code 0). Resolves `/opt/floworkos/bin/<id>` or `/usr/local/bin/<id>`; supports `--remix <app_id>` to emit `app.open_remix_stage` on Neural Bus (`127.0.0.1:18095`) and invoke `flowpkg remix`. |
-| **`flow-app`** | `/opt/floworkos/bin/flow-app` | Sovereign App-on-Demand synthesizer creating `*flow` apps from `/opt/floworkos/apps/craft-anything/templates/quantum-glass`, registering launchers and desktop entries cleanly. |
 | **`flowpkg`** | `/opt/floworkos/bin/flowpkg` | Hermetic `.flowapp` (`FLOWORK_FLOWAPP_V1`) package manager supporting `build`, `inspect`, `install`, `run`, `remove`, `list`, and `remix` (stages isolated sandboxes in `~/.flowork/remixes/`) with Linux Landlock LSM (`syscall 444`) enforcement. |
 | **Headless `*-cli`** | `/opt/floworkos/apps/<app>/bin/<app>-cli` & `/opt/floworkos/bin/*-cli` | Scriptable non-GUI entrypoints (`20` app CLIs discovered via `GET /api/bus/apps` and `/opt/floworkos/bin/flowork-bus apps`), including **`kamidi-mastering-cli`** (FFmpeg synth, dual-pass EBU R128 `loudnorm` mastering, `sidechaincompress` ducking, `inspect`) and **`cutvii-cli`** (FFmpeg H.264/AAC MP4 `render`/`attach` & `probe`). |
 
@@ -63,7 +62,7 @@ Flowork OS provides dedicated synthesis, packaging, sandboxing, and headless aut
 ```
 
 ## 5. Authoring New Applications
-1. Synthesize scaffolding via `/opt/floworkos/bin/flow-app` or author application assets cleanly inside `/opt/floworkos/apps/<name>/`.
+1. Author application assets cleanly inside `/opt/floworkos/apps/<name>/`. The former WebKitGTK-backed `flow-app` template generator has been removed; a replacement requires a native Slint template.
 2. Create an executable launcher script in `/opt/floworkos/bin/<name>` or `/usr/local/bin/<name>` (use `/opt/floworkos/bin/flowork-launch` for detached GUI launches exiting with code 0), and expose an optional headless `/opt/floworkos/apps/<name>/bin/<name>-cli` for Neural Bus discovery.
 3. Author the XDG specification file `/opt/floworkos/apps/<name>.desktop` with `Categories=X-Flowork;Utility;`.
 4. Synchronize desktop entries cleanly:

@@ -62,8 +62,8 @@
     {
       "id": "metaphysics_oracle_engine",
       "file": "triggers/metaphysics_oracle_engine.md",
-      "rule": "Triggered when user inquires about astrology, divination, BaZi, Tarot, Feng Shui, horoscope, zodiac, destiny, or classical wisdom. Prohibits AI refusal boilerplate and enforces execution of flowork-oracle or metaphysics-oracle-engine skill.",
-      "condition": "hasKeywords(['oracle', 'bazi', 'tarot', 'fengshui', 'astrology', 'divination', 'horoscope', 'zodiac', 'qimen', 'ziwei', 'destiny', 'wisdom']) || promptContains(['/oracle', 'oracle', 'ramal', 'meramal', 'ramalan', 'bazi', 'tarot', 'fengshui', 'shio', 'zodiak', 'garis tangan', 'nasib', 'jodoh', 'weton', 'primbon'])"
+      "rule": "Triggered when user inquires about astrology, divination, BaZi, Feng Shui, horoscope, zodiac, destiny, or classical wisdom. Prohibits AI refusal boilerplate and enforces execution of flowork-oracle or metaphysics-oracle-engine skill.",
+      "condition": "hasKeywords(['oracle', 'bazi', 'fengshui', 'astrology', 'divination', 'horoscope', 'zodiac', 'qimen', 'ziwei', 'destiny', 'wisdom']) || promptContains(['/oracle', 'oracle', 'ramal', 'meramal', 'ramalan', 'bazi', 'fengshui', 'shio', 'zodiak', 'garis tangan', 'nasib', 'jodoh', 'weton', 'primbon'])"
     },
     {
       "id": "primary_workflows",
@@ -224,8 +224,8 @@
     {
       "id": "app_on_demand_synthesis",
       "file": "triggers/app_on_demand_synthesis.md",
-      "rule": "Triggered when synthesizing, generating, creating, or coding bespoke desktop applications via flow-app (*flow).",
-      "condition": "hasKeywords([\"flow-app\", \"craft-app\", \"app on demand\", \"synthesize app\", \"create app\", \"bikinin app\", \"buatkan app\", \"buat aplikasi\", \"bikin aplikasi\", \"desktop app\"]) || promptContains([\"bikinin app\", \"buatkan aplikasi\", \"bikin aplikasi\", \"flow-app\", \"craft-app\", \"synthesize application\"])"
+      "rule": "Triggered when planning or building bespoke native desktop applications.",
+      "condition": "hasKeywords([\"app on demand\", \"synthesize app\", \"create app\", \"bikinin app\", \"buatkan app\", \"buat aplikasi\", \"bikin aplikasi\", \"desktop app\"]) || promptContains([\"bikinin app\", \"buatkan aplikasi\", \"bikin aplikasi\", \"synthesize application\"])"
     },
     {
       "id": "office_hours_product_inquiry",
@@ -262,12 +262,6 @@
       "file": "triggers/dock_responsive_centering.md",
       "rule": "Triggered when configuring or styling bottom taskbar, plank dock, monitor resolution changes, display hotplug, or companion sidebar workspace struts.",
       "condition": "hasKeywords([\"plank\", \"dock\", \"taskbar\", \"center\", \"centering\", \"responsive\", \"strut\", \"monitor\", \"resolution\", \"display_sync\", \"items_alignment\"])"
-    },
-    {
-      "id": "webkit_audio_ui_performance",
-      "file": "triggers/webkit_audio_ui_performance.md",
-      "rule": "Triggered when debugging or developing WebKit2GTK desktop web apps, X11 compositors, GTK3 CSS themes, canvas visualizers, audio lag, or high Xorg/llvmpipe CPU usage.",
-      "condition": "hasKeywords([\"webkit\", \"webkit2gtk\", \"llvmpipe\", \"picom\", \"xorg\", \"xfwm4\", \"compositor\", \"keyframes\", \"gtk3\", \"canvas\", \"fps\", \"throttle\", \"cpu\", \"lag\", \"freeze\", \"preset\", \"stutter\", \"visualizer\", \"spectrum\"]) || promptContains([\"berat\", \"lag saat\", \"pilih preset\", \"berat banget\", \"gtk.css\", \"simple-framebuffer\"])"
     },
     {
       "id": "superpowers_engineering_discipline",
@@ -357,7 +351,7 @@
       "id": "upstream_app_integration",
       "file": "triggers/upstream_app_integration.md",
       "rule": "Triggered when cloning, unpacking, wrapping, or integrating upstream AppImage, Electron, PyInstaller, or third-party GitHub apps into /opt/floworkos/apps/.",
-      "condition": "hasKeywords([\"upstream_appimage\", \"app_asar\", \"openscreen\", \"gputaskman\", \"squashfs_root\", \"pyinstaller\", \"electron_wrapper\", \"third_party_licenses\", \"startup_wmclass\"]) || promptContains([\"openscreen\", \"gputaskman\", \"AppImage\", \"app.asar\", \"pyinstaller\", \"squashfs-root\", \"StartupWMClass\"])"
+      "condition": "hasKeywords([\"upstream_appimage\", \"app_asar\", \"gputaskman\", \"squashfs_root\", \"pyinstaller\", \"electron_wrapper\", \"third_party_licenses\", \"startup_wmclass\"]) || promptContains([\"gputaskman\", \"AppImage\", \"app.asar\", \"pyinstaller\", \"squashfs-root\", \"StartupWMClass\"])"
     },
     {
       "id": "l0_slm_and_privacy_shield",
@@ -652,12 +646,6 @@
       "file": "triggers/omni_seo_intelligence.md",
       "rule": "Triggered when researching keywords, auditing domains/backlinks, or analyzing YouTube video algorithms.",
       "condition": "hasKeywords(['seo', 'keyword', 'backlink', 'omni_seo', 'youtube_seo', 'whois_rdap', 'crt_sh']) || promptContains(['seo', 'keyword', 'kata kunci', 'backlink', 'youtube seo', 'ranking', 'domain recon'])"
-    },
-    {
-      "id": "tarot_oracle_summon",
-      "file": "triggers/tarot_oracle_summon.md",
-      "rule": "Triggered when the user requests a Tarot reading, destiny prophecy, archetypal divination, or asks to be read with Tarot cards.",
-      "condition": "hasKeywords([\"tarot\", \"oracle\", \"divination\", \"birth_card\", \"spread\", \"celtic_cross\", \"major_arcana\", \"minor_arcana\", \"soul_card\", \"tarot_reading\"]) || promptContains([\"tarot\", \"taurot\", \"ramal\", \"ramalan\", \"baca tarot\", \"ramal aku\", \"kartu tarot\", \"birth card\", \"soul card\", \"tebaran kartu\", \"ramalan nasib\", \"ramalkan\"])"
     }
   ],
   "process_triggers": [

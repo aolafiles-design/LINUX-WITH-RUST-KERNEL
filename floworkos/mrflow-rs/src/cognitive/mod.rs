@@ -750,7 +750,7 @@ fn load_sovereign_user_identity() -> Option<String> {
                 let dob = val.get("birth_date").and_then(|v| v.as_str()).unwrap_or("").trim();
                 if !name.is_empty() && !dob.is_empty() {
                     return Some(format!(
-                        "# SOVEREIGN USER IDENTITY\n- **Full Name:** `{}`\n- **Birth Date (DD-MM-YYYY):** `{}`\n- **Directive:** You are speaking directly with `{}`. Use this identity and birth date automatically for personalized context and Tarot readings (`flowork-tarot-oracle`) without asking the user for their name or birth date again.",
+                        "# SOVEREIGN USER IDENTITY\n- **Full Name:** `{}`\n- **Birth Date (DD-MM-YYYY):** `{}`\n- **Directive:** You are speaking directly with `{}`. Use this identity and birth date automatically for personalized context without asking the user for these details again.",
                         name, dob, name
                     ));
                 }
@@ -1343,7 +1343,6 @@ pub fn detect_cwd_affinity_nodes(cwd: &Path) -> Vec<String> {
         "iso-builder",
         "sherlockcraft",
         "gputaskman",
-        "openscreen",
     ] {
         if lower.contains(app) {
             nodes.push(format!("app:{}", app));

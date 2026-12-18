@@ -1,7 +1,7 @@
 ---
 name: metaphysics-oracle-engine
 slash_command: /oracle
-description: "Unified sovereign metaphysics, astrology, divination, feng shui, tarot, and classical philosophy oracle engine."
+description: "Unified sovereign metaphysics, astrology, divination, feng shui, and classical philosophy oracle engine."
 domain: code_dev
 author: Flowork Architecture Board
 version: 1.0.0
@@ -13,7 +13,6 @@ keywords:
   - "feng-shui"
   - "flying-stars"
   - "bazhai-kanyu"
-  - "tarot-divination"
   - "yuelao-lingqian"
   - "zodiac-compatibility"
   - "eastern-philosophy"
@@ -101,20 +100,7 @@ flowork-oracle yinyuan --zodiac 龙 鸡
 flowork-oracle yinyuan --zodiac 虎 猪
 ```
 
-### 6. Western Tarot Reading (Live Visual Glass HUD & 3D Summon)
-Perform archetypal Tarot spreads with live 3D Pokémon-style summon animation and Soul Birth Card calculation:
-```bash
-# Live Visual 3D Theater (Default):
-flowork-oracle tarot --name "Awenkaudico" --dob "15-05-1995" --question "Startup launch in 2027" --spread three
-
-# Single Card Daily Insight:
-flowork-oracle tarot --name "Awenkaudico" --spread single --question "Energi Hari Ini"
-
-# Headless Terminal Text Only (Optional):
-flowork-oracle tarot --spread three --headless
-```
-
-### 7. Classical Wisdom Counseling
+### 6. Classical Wisdom Counseling
 Consult classical scriptures for psychological grounding and discernment:
 ```bash
 # Guidance on anxiety and uncertainty:

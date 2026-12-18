@@ -1,15 +1,15 @@
 {
   "format_version": "1.1",
-  "generated_at": "2026-12-18T02:02:16Z",
+  "generated_at": "2026-12-18T20:34:11Z",
   "version": "1.0.0",
-  "manifest_id": "723ca662361153125abc4c36675b6699fcb9760df389ac9bc211f0650a842b62",
-  "commit": "unknown",
+  "manifest_id": "edbdbb129da695ffe770870a918d22e634c1ccea513248f15b221dda308c59aa",
+  "commit": "a430625deb6b703ac1cd11f8595927c1df9c242b",
   "branch": "main",
   "repository": "https://github.com/flowork-os/AI-Operating-System-AI-OS-.git",
   "raw_base_url": "https://raw.githubusercontent.com/flowork-os/AI-Operating-System-AI-OS-/main",
-  "total_files": 664,
+  "total_files": 656,
   "total_symlinks": 3,
-  "total_bytes": 87156731,
+  "total_bytes": 77058653,
   "files": {
     "system/environment": {
       "sha256": "3d88795b8d42b87bbbf91f8d30dae43b6db9ecd4b1eb93a883062352c902ff5d",
@@ -24,8 +24,8 @@
       "target": "/opt/floworkos/system/flowfs-indexer.service"
     },
     "system/glass_hud_spec.md": {
-      "sha256": "dcbc70f514927fba5f9a5103bd0b870563c1feb0b345bfe1522f4882d275e09b",
-      "size": 4292,
+      "sha256": "78b917bf8313d565b1f5562ca6d04d1b7dce14f8f073521acaa83628f7a3c716",
+      "size": 4297,
       "mode": "644",
       "target": "/opt/floworkos/system/glass_hud_spec.md"
     },
@@ -35,15 +35,9 @@
       "mode": "664",
       "target": "/opt/floworkos/system/binary_integrity.sha256"
     },
-    "system/mrflow.env": {
-      "sha256": "56a8990946ce5d12ff5807e88f01388e4cc88a5c237232911d7efa02c079c955",
-      "size": 579,
-      "mode": "664",
-      "target": "/opt/floworkos/system/mrflow.env"
-    },
     "system/desktop-app-allowlist.txt": {
-      "sha256": "00cc79b248acad1659c8999c183c42f3a8367aae902c509865d8c3c8f5b6af1f",
-      "size": 1301,
+      "sha256": "94dbb9a1d3d1a47416ddfccaff587154327917ca74fe37badd101e23245e1407",
+      "size": 1189,
       "mode": "664",
       "target": "/opt/floworkos/system/desktop-app-allowlist.txt"
     },
@@ -52,18 +46,6 @@
       "size": 483,
       "mode": "644",
       "target": "/opt/floworkos/system/version.json"
-    },
-    "system/manifest.json.gz": {
-      "sha256": "50860f1155afd32a1517312556da382d0182a7ce9b2e877fdefa66066e960984",
-      "size": 1579077,
-      "mode": "664",
-      "target": "/opt/floworkos/system/manifest.json.gz"
-    },
-    "system/manifest.json": {
-      "sha256": "4dcf0e9844daf495f2cb49e31932ac8bfa60c6bb9766d44e9b2e16c475e9e9ea",
-      "size": 8513223,
-      "mode": "664",
-      "target": "/opt/floworkos/system/manifest.json"
     },
     "system/network/NetworkManager.conf": {
       "sha256": "9c3cf8993762e16a3de59a233111ce26f8ec04dd9dab5f8cb5222c1e0c6edf30",
@@ -138,8 +120,8 @@
       "target": "/opt/floworkos/system/system_promp/README.md"
     },
     "system/system_promp/triggers.json": {
-      "sha256": "12d9996942baaef39b0ce515f4d7cd5efbc12aef796117bd67d794468f27235a",
-      "size": 67276,
+      "sha256": "d15fa2b85bee0432da908e0f6389156107badf41b0ddee5ceabaf69fb0754103",
+      "size": 65808,
       "mode": "664",
       "target": "/opt/floworkos/system/system_promp/triggers.json"
     },
@@ -174,8 +156,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/00_preamble.md"
     },
     "system/system_promp/promps/triggers.json": {
-      "sha256": "2d228a2301e4b5f32fc88a7afb6deb98d07f5720c314eb1787f30e21d8cdd03e",
-      "size": 78501,
+      "sha256": "297b383a25cd926ed25f158d02a4de9365ca7eb1cdd9c4bbdd14eeb349e1b993",
+      "size": 75370,
       "mode": "664",
       "target": "/opt/floworkos/system/system_promp/promps/triggers.json"
     },
@@ -1439,15 +1421,9 @@
       "mode": "644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/track_splitter_audio_pipeline.md"
     },
-    "system/system_promp/promps/triggers/flowork_stage_isolated_browser.md": {
-      "sha256": "1b69fcd42c042b0b06ecd79f4b0b6d701dd0347033f52f120cc424c8151791de",
-      "size": 1545,
-      "mode": "664",
-      "target": "/opt/floworkos/system/system_promp/promps/triggers/flowork_stage_isolated_browser.md"
-    },
     "system/system_promp/promps/triggers/auto_github_distribution_pipeline.md": {
-      "sha256": "39d899b7b9b5a14ad94369278dba8df09d2317a6dac81642150ab24c564ff676",
-      "size": 1990,
+      "sha256": "8e84c6b39a2143e97cf8386c2d86829349bde78b0e9c68826edb41c96ad6d67f",
+      "size": 1968,
       "mode": "664",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/auto_github_distribution_pipeline.md"
     },
@@ -1584,8 +1560,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/tool_foundry.md"
     },
     "system/system_promp/promps/triggers/unified_theme_engine.md": {
-      "sha256": "04db133503914b22f130f7ad144f2c5df171063e42a3edcb58889daa5643706a",
-      "size": 1231,
+      "sha256": "4922460330aabf8bbe36c5a462201d6f49272af59a5cb3a4b7a6bfd9777dd352",
+      "size": 1451,
       "mode": "644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/unified_theme_engine.md"
     },
@@ -1638,8 +1614,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/voice_daemon_acoustic_housekeeper.md"
     },
     "system/system_promp/promps/triggers/window_animation_and_dock_invariants.md": {
-      "sha256": "2ca4ac4a7f8c3b41bb4cc57f18d3c51c5e4e825ed9e07c7b9776e6830b0628a6",
-      "size": 2052,
+      "sha256": "829b34753cc5705f309ae2f53645e2e49a68b057f414012f0f3394d7e01e78ac",
+      "size": 2050,
       "mode": "644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/window_animation_and_dock_invariants.md"
     },
@@ -1650,8 +1626,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/hardware_audio_pipewire_sovereignty.md"
     },
     "system/system_promp/promps/triggers/app_on_demand_synthesis.md": {
-      "sha256": "8cfa833fcefbf73e840c6d1d428d09c8df1f41311a022b5596a0d61a73f2f863",
-      "size": 2209,
+      "sha256": "955ea43b8862f6041ccf338cb1cfc51eb583789a77bff1ad8b9270c6fe52af1a",
+      "size": 924,
       "mode": "644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/app_on_demand_synthesis.md"
     },
@@ -1704,8 +1680,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/sovereign_evolution_consciousness.md"
     },
     "system/system_promp/promps/triggers/top_panel_tasklist_architecture.md": {
-      "sha256": "3a6462971a96c27a840d95ab149626d733dcf93f2020152b1e99719f81538204",
-      "size": 1815,
+      "sha256": "0cabbfe8c9648cac6116345d8295aacd7e4908128bddcf9863b6de424f556dbf",
+      "size": 1803,
       "mode": "644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/top_panel_tasklist_architecture.md"
     },
@@ -1722,8 +1698,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/l0_slm_and_privacy_shield.md"
     },
     "system/system_promp/promps/triggers/adversarial_code_review.md": {
-      "sha256": "1a7457da12b35c2e99b853f2c951c0a41100c531b5746c76816009de3d6a21fc",
-      "size": 1445,
+      "sha256": "fd613360e6c2e490f4c39587bc7aec24af74b317c2e532848be0a35f66d6fb0a",
+      "size": 1420,
       "mode": "664",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/adversarial_code_review.md"
     },
@@ -1919,12 +1895,6 @@
       "mode": "644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/core_applications_pillar_invariants.md"
     },
-    "system/system_promp/promps/triggers/shutdown_timer_and_core_engine_placement.md": {
-      "sha256": "4742de4fc00f50ef65474c3c45e082146b080a8dc9ae2570e01cdadca5e0cba2",
-      "size": 2448,
-      "mode": "644",
-      "target": "/opt/floworkos/system/system_promp/promps/triggers/shutdown_timer_and_core_engine_placement.md"
-    },
     "system/system_promp/promps/triggers/video_render_pipeline_mastery.md": {
       "sha256": "af55f1e490ac23310de232217a1afdbc3f1c566e3d561515a757828c4d8d4bcd",
       "size": 1327,
@@ -1944,8 +1914,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/screenshot_utility_snipping_architecture.md"
     },
     "system/system_promp/promps/triggers/metaphysics_oracle_engine.md": {
-      "sha256": "070c6b4355c7f3f90e224c98af7da47e254b37834432b22096fc188fb461a761",
-      "size": 2321,
+      "sha256": "62492453d672c279c6f7983ff2c9a4feec9324cfa633543d609efd7af6dcb2a5",
+      "size": 2182,
       "mode": "644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/metaphysics_oracle_engine.md"
     },
@@ -2070,14 +2040,14 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/neural_timemachine_rollback_architecture.md"
     },
     "system/system_promp/promps/triggers/landlock_capability_jail.md": {
-      "sha256": "1f506357f22f7635ed8e065e481f5bc3ccc1da28635bfb20073e7cc4b344ba8d",
-      "size": 1424,
+      "sha256": "df3f1b2571f2a5a42336bd26cc70e37213ceeea87ea0d61ded032206c5fa453f",
+      "size": 1380,
       "mode": "644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/landlock_capability_jail.md"
     },
     "system/system_promp/promps/triggers/iso.md": {
-      "sha256": "51ccf5a5c5d6f4ef287aea5aa9de3f5b0477d6f46595e954dec2319fb62e268c",
-      "size": 2887,
+      "sha256": "110298ea6bf6de1e57a3d2b57b016c0630545ff82c9f26ac26bf689b8cc43459",
+      "size": 2875,
       "mode": "644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/iso.md"
     },
@@ -2117,21 +2087,9 @@
       "mode": "644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/agentic_seo_audit.md"
     },
-    "system/system_promp/promps/triggers/fxcalc_sovereign_engine.md": {
-      "sha256": "cc5a3007dbbe10be68a0bb2b730174e58bffba4269352c53dafd168a92919e2e",
-      "size": 1125,
-      "mode": "644",
-      "target": "/opt/floworkos/system/system_promp/promps/triggers/fxcalc_sovereign_engine.md"
-    },
-    "system/system_promp/promps/triggers/webkit_audio_ui_performance.md": {
-      "sha256": "ae138b2737de4d4e6c16102cda857fe9c6f9498f1507ad7b74f5dea674ccd7cb",
-      "size": 1664,
-      "mode": "644",
-      "target": "/opt/floworkos/system/system_promp/promps/triggers/webkit_audio_ui_performance.md"
-    },
     "system/system_promp/promps/triggers/system_audit_hardening.md": {
-      "sha256": "1ed6477074898efc4d5021f38c53d52165db80e50e3ae9b3d7c22db67af105eb",
-      "size": 1969,
+      "sha256": "252248b04801c9c9a4d87a154c0123063484ee2aee40819bdd3339cd6e5fadb3",
+      "size": 1958,
       "mode": "644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/system_audit_hardening.md"
     },
@@ -2237,12 +2195,6 @@
       "mode": "664",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/autonomous_fact_verification.md"
     },
-    "system/system_promp/promps/triggers/tarot_oracle_summon.md": {
-      "sha256": "27fb42e84ae3f32406a248ab3f47515ae8785a7856a8a7bd5db243f31e416d9c",
-      "size": 1339,
-      "mode": "644",
-      "target": "/opt/floworkos/system/system_promp/promps/triggers/tarot_oracle_summon.md"
-    },
     "system/system_promp/promps/triggers/loop_guard_synthesis_architecture.md": {
       "sha256": "a3c8f1495f859d6f9ec6d3900720864c31a68dae1636ae43c785c2f7c27b4168",
       "size": 1698,
@@ -2280,8 +2232,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/primary_workflows.md"
     },
     "system/system_promp/promps/triggers/upstream_app_integration.md": {
-      "sha256": "399e0db7c39b9322404d55b4e907e4dca3660f6bd61ee866a4de916c18d142e3",
-      "size": 1674,
+      "sha256": "75a327cf2370cdec87a3b1518c19c2b3e1b0353b69e2c0e8f95d83f6e0827b1b",
+      "size": 1660,
       "mode": "644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/upstream_app_integration.md"
     },
@@ -2298,8 +2250,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/surgical_diff_and_artifacts.md"
     },
     "system/system_promp/promps/triggers/multi_engine_inference_routing.md": {
-      "sha256": "aec284c859b3ee1101ddffae89935717eb0fc2501b5f219de5ea84d26bae4842",
-      "size": 1907,
+      "sha256": "f66aa3f1b0af87e3350a566b3acae036254395a68fb550c352a4ef8de08bb4fc",
+      "size": 1666,
       "mode": "644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/multi_engine_inference_routing.md"
     },
@@ -3401,6 +3353,12 @@
       "mode": "664",
       "target": "/etc/systemd/system/flowork-sentinel.service"
     },
+    "system/systemd/mr-flow-slint-shell.service": {
+      "sha256": "117cadcc60dc2f0aa859b8c85afd236bbbdf46d783325dead7bbf5c3b3644ab8",
+      "size": 414,
+      "mode": "664",
+      "target": "/etc/systemd/system/mr-flow-slint-shell.service"
+    },
     "system/systemd/flowork-cgroup-guardian.service": {
       "sha256": "02f63bd12d5c3d185a173f39a9910fbc2b799698dfeed1496ea552f890225e66",
       "size": 355,
@@ -3528,8 +3486,8 @@
       "target": "/opt/floworkos/system/kernel/build-flowork-kernel.sh"
     },
     "system/kernel/enable-landlock-and-nvidia.sh": {
-      "sha256": "6cf845991e63ba5f77768e52cfb22200d89e04d9a7808c0f7552a10a8935a69a",
-      "size": 11071,
+      "sha256": "5b20e4ee0e69c9934b691c04c362b8b5a72c26b9bf41a7030814e64931b23563",
+      "size": 11043,
       "mode": "755",
       "target": "/opt/floworkos/system/kernel/enable-landlock-and-nvidia.sh"
     },
@@ -3552,8 +3510,8 @@
       "target": "/opt/floworkos/system/kernel/nvidia-595.99.02-linux-7.3-fbdev-helper.patch"
     },
     "system/lightdm/slick-greeter.conf": {
-      "sha256": "603a31589d89aa7310782801551f14f1fcdd2634bc41efc6478566361c794853",
-      "size": 417,
+      "sha256": "d4615ce2857f9f60a580a36c43a6ecf42a506da9014aa316780b5ff7d4bba16a",
+      "size": 383,
       "mode": "664",
       "target": "/etc/lightdm/slick-greeter.conf"
     },
@@ -3611,21 +3569,21 @@
       "mode": "755",
       "target": "/opt/floworkos/iso-builder/package-assets.sh"
     },
-    "iso-builder/.gitignore": {
-      "sha256": "2d1d029cfac6d66747a496d943157022f4a1a83ad60f8e36133549b63d518c5c",
-      "size": 3095,
-      "mode": "664",
-      "target": "/opt/floworkos/iso-builder/.gitignore"
-    },
     "iso-builder/release-iso.sh": {
       "sha256": "1d6f2d36f3cea45151c3e574455dbfab9b6324774ffeeadc3f69f91c9fd53c26",
       "size": 19879,
       "mode": "775",
       "target": "/opt/floworkos/iso-builder/release-iso.sh"
     },
+    "iso-builder/sanitize-desktop-profile.py": {
+      "sha256": "aebc504ee32f14994982a1adcba6187fd2e78f089430b4bf63ed1b91d1025925",
+      "size": 2334,
+      "mode": "664",
+      "target": "/opt/floworkos/iso-builder/sanitize-desktop-profile.py"
+    },
     "iso-builder/build-live-iso.sh": {
-      "sha256": "d86cfe573e01d0de778002e7e97d2c13043ee24027e5349eb5dd6b77dc8580f5",
-      "size": 77153,
+      "sha256": "47f755906c664312b3dd8283e593a57a3e939cac0269b7982f6e9bf3bb539137",
+      "size": 87090,
       "mode": "775",
       "target": "/opt/floworkos/iso-builder/build-live-iso.sh"
     },

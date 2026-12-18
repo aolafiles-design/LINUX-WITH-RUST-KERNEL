@@ -74,8 +74,8 @@
     {
       "id": "metaphysics_oracle_engine",
       "file": "triggers/metaphysics_oracle_engine.md",
-      "rule": "Triggered when user inquires about astrology, divination, BaZi, Tarot, Feng Shui, horoscope, zodiac, destiny, or classical wisdom. Prohibits AI refusal boilerplate and enforces execution of flowork-oracle or metaphysics-oracle-engine skill.",
-      "condition": "hasKeywords(['oracle', 'bazi', 'tarot', 'fengshui', 'astrology', 'divination', 'horoscope', 'zodiac', 'qimen', 'ziwei', 'destiny', 'wisdom']) || promptContains(['/oracle', 'oracle', 'ramal', 'meramal', 'ramalan', 'bazi', 'tarot', 'fengshui', 'shio', 'zodiak', 'garis tangan', 'nasib', 'jodoh', 'weton', 'primbon'])"
+      "rule": "Triggered when user inquires about astrology, divination, BaZi, Feng Shui, horoscope, zodiac, destiny, or classical wisdom. Prohibits AI refusal boilerplate and enforces execution of flowork-oracle or metaphysics-oracle-engine skill.",
+      "condition": "hasKeywords(['oracle', 'bazi', 'fengshui', 'astrology', 'divination', 'horoscope', 'zodiac', 'qimen', 'ziwei', 'destiny', 'wisdom']) || promptContains(['/oracle', 'oracle', 'ramal', 'meramal', 'ramalan', 'bazi', 'fengshui', 'shio', 'zodiak', 'garis tangan', 'nasib', 'jodoh', 'weton', 'primbon'])"
     },
     {
       "id": "primary_workflows",
@@ -236,8 +236,8 @@
     {
       "id": "app_on_demand_synthesis",
       "file": "triggers/app_on_demand_synthesis.md",
-      "rule": "Triggered when synthesizing, generating, creating, or coding bespoke desktop applications via flow-app (*flow).",
-      "condition": "hasKeywords([\"flow-app\", \"craft-app\", \"app on demand\", \"synthesize app\", \"create app\", \"bikinin app\", \"buatkan app\", \"buat aplikasi\", \"bikin aplikasi\", \"desktop app\"]) || promptContains([\"bikinin app\", \"buatkan aplikasi\", \"bikin aplikasi\", \"flow-app\", \"craft-app\", \"synthesize application\"])"
+      "rule": "Triggered when planning or building bespoke native desktop applications.",
+      "condition": "hasKeywords([\"app on demand\", \"synthesize app\", \"create app\", \"bikinin app\", \"buatkan app\", \"buat aplikasi\", \"bikin aplikasi\", \"desktop app\"]) || promptContains([\"bikinin app\", \"buatkan aplikasi\", \"bikin aplikasi\", \"synthesize application\"])"
     },
     {
       "id": "office_hours_product_inquiry",
@@ -274,12 +274,6 @@
       "file": "triggers/dock_responsive_centering.md",
       "rule": "Triggered when configuring or styling bottom taskbar, plank dock, monitor resolution changes, display hotplug, or companion sidebar workspace struts.",
       "condition": "hasKeywords([\"plank\", \"dock\", \"taskbar\", \"center\", \"centering\", \"responsive\", \"strut\", \"monitor\", \"resolution\", \"display_sync\", \"items_alignment\"])"
-    },
-    {
-      "id": "webkit_audio_ui_performance",
-      "file": "triggers/webkit_audio_ui_performance.md",
-      "rule": "Triggered when debugging or developing WebKit2GTK desktop web apps, X11 compositors, GTK3 CSS themes, canvas visualizers, audio lag, or high Xorg/llvmpipe CPU usage.",
-      "condition": "hasKeywords([\"webkit\", \"webkit2gtk\", \"llvmpipe\", \"picom\", \"xorg\", \"xfwm4\", \"compositor\", \"keyframes\", \"gtk3\", \"canvas\", \"fps\", \"throttle\", \"cpu\", \"lag\", \"freeze\", \"preset\", \"stutter\", \"visualizer\", \"spectrum\"]) || promptContains([\"berat\", \"lag saat\", \"pilih preset\", \"berat banget\", \"gtk.css\", \"simple-framebuffer\"])"
     },
     {
       "id": "superpowers_engineering_discipline",
@@ -666,10 +660,6 @@
       "condition": "hasKeywords(['seo', 'keyword', 'backlink', 'omni_seo', 'youtube_seo', 'whois_rdap', 'crt_sh']) || promptContains(['seo', 'keyword', 'kata kunci', 'backlink', 'youtube seo', 'ranking', 'domain recon'])"
     },
     {
-      "id": "tarot_oracle_summon",
-      "file": "triggers/tarot_oracle_summon.md",
-      "rule": "Triggered when the user requests a Tarot reading, destiny prophecy, archetypal divination, or asks to be read with Tarot cards.",
-      "condition": "hasKeywords([\"tarot\", \"oracle\", \"divination\", \"birth_card\", \"spread\", \"celtic_cross\", \"major_arcana\", \"minor_arcana\", \"soul_card\", \"tarot_reading\"]) || promptContains([\"tarot\", \"taurot\", \"ramal\", \"ramalan\", \"baca tarot\", \"ramal aku\", \"kartu tarot\", \"birth card\", \"soul card\", \"tebaran kartu\", \"ramalan nasib\", \"ramalkan\"])"
     },
     {
       "id": "sovereign_core_binary_immunity_doctrine",
@@ -836,12 +826,6 @@
       "condition": "hasKeywords([\"dynamic_centering\", \"gtk_geometry\", \"size_allocate\", \"conduit_center\", \"window_alignment\"]) || promptContains([\"tengah\", \"center\", \"posisi tengah\", \"kadang center kadang ngak\", \"mencong\", \"geser\", \"centering\"])"
     },
     {
-      "id": "flowork_stage_isolated_browser",
-      "file": "triggers/flowork_stage_isolated_browser.md",
-      "rule": "Triggered when opening websites, automating web apps, handling logins, or using agent_browser so Mr. Flow always uses the isolated flowork-stage browser (:99, CDP 9299).",
-      "condition": "hasKeywords([\"agent_browser\", \"flowork-stage\", \"flowork_stage\", \"cdp\", \"9299\", \"isolated\", \"suno\", \"login\", \"browser_automation\"]) || promptContains([\"browser isolasi\", \"flowork-stage\", \"buka browser\", \"login\", \"suno\", \"stage\", \"9299\", \"isolasi\"])"
-    },
-    {
       "id": "github_decoupled_upload_guide",
       "file": "triggers/github_decoupled_upload_guide.md",
       "rule": "Triggered on git or push workflows to enforce Flowork OS decoupled GitHub upload, OTA manifest sync, heavy asset packaging, and Live ISO release procedures.",
@@ -858,18 +842,6 @@
       "file": "triggers/unified_runtime_dependency_isolation.md",
       "rule": "Triggered when installing, consolidating, or auditing dependencies, Python venvs, AI models, or runtimes for Flowork OS core nodes and primary apps, enforcing /opt/floworkos/runtime/ placement, .gitignore exclusion, and Live ISO SquashFS inclusion.",
       "condition": "hasKeywords([\"runtime\", \"venv\", \"dependencies\", \"dependency\", \"models\", \"pip\", \"onnx\", \"rembg\", \"piper\", \"whisper\", \"bg_remove\", \"stem_split\", \"vocal_master\", \"squashfs\", \"gitignore\", \"iso_builder\", \"app_runtime\", \"node_dependency\"]) || promptContains([\"dependensi\", \"dependency\", \"dependencies\", \"venv\", \"runtime\", \"model ai\", \"node utama\", \"app utama\", \"git ignore\", \"gitignore\", \"iso builder\", \"masuk ke iso\", \"squashfs\", \"pip install\", \"library\"])"
-    },
-    {
-      "id": "shutdown_timer_and_core_engine_placement",
-      "file": "triggers/shutdown_timer_and_core_engine_placement.md",
-      "rule": "Triggered when configuring, debugging, or extending the Sovereign Shutdown Timer, Tarot Oracle, or enforcing the canonical separation between /opt/floworkos/apps/ and /opt/floworkos/engine/.",
-      "condition": "hasKeywords([\"shutdown_timer\", \"power_timer\", \"tarot_oracle\", \"engine_placement\", \"systemctl_reboot\", \"countdown_timer\", \"power_control\"]) || promptContains([\"timer\", \"shutdown\", \"restart\", \"waktu mundur\", \"tarot\", \"engine\", \"app inti\", \"irisan\"]) "
-    },
-    {
-      "id": "fxcalc_sovereign_engine",
-      "file": "triggers/fxcalc_sovereign_engine.md",
-      "rule": "Triggered when working with Forex position sizing, risk calculations, or the fxcalc engine.",
-      "condition": "hasKeywords([\"fxcalc\", \"forex\", \"position_size\", \"risk_management\", \"stop_loss\", \"leverage\", \"pip_value\"]) || promptContains([\"fxcalc\", \"forex\", \"posisi\", \"risk\", \"lot\", \"pips\", \"margin\"])"
     },
     {
       "id": "systemd_cgroup_isolation_anti_self_kill",

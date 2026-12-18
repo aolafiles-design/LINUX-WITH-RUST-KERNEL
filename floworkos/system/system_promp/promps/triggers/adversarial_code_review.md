@@ -9,7 +9,7 @@ Triggered when writing, refactoring, or synthesizing code, libraries, system dae
 - **Surgical Self-Correction Loop:** When AST defects or security flags are identified:
   1. Parse the exact file and line number.
   2. Apply targeted fixes via `replace` immediately in the current cycle.
-  3. Re-verify with syntax validation (`python3 -m py_compile`, `cargo check`, or `flow-app test <app_id>`) achieving Exit Code 0.
+  3. Re-verify with syntax validation and the relevant project test/build command, achieving Exit Code 0.
 - **Zero Drift Standard:** Ensure line-level commentary is grounded on current git diffs without hallucinating phantom code branches.
 
 ## 3. Strict Prohibitions

@@ -1,6 +1,6 @@
 ---
 name: drachin-suno-producer
-description: End-to-end autonomous pipeline for producing Mandarin Chinese Drama (Drachin) OST covers from 70s-2000s Indonesian nostalgic hits using Demucs vocal isolation, 59-second copyright-bypass speedup, Faster-Whisper lyric extraction, 4-line Mandarin adaptation, and Suno v6 Web Cover generation.
+description: Workflow for researching music, preparing audio, and creating Suno projects.
 keywords:
   - drachin
   - suno
@@ -10,7 +10,6 @@ keywords:
   - wuxia
   - demucs
   - vocal-isolation
-  - copyright-bypass
   - faster-whisper
   - lyric-extraction
   - bpm-tempo
@@ -19,7 +18,6 @@ keywords:
   - ffmpeg
   - audio-speedup
   - cover-generation
-  - live-stage
   - ost-production
   - indonesian-nostalgia
 ---
@@ -101,25 +99,8 @@ Adapt the extracted Indonesian lyrics (`<slug>_lyrics_clean.txt`) into poetic Ma
 
 Include human-like Suno v6 performance tags: `[Intro - Guzheng & Dizi Solo]`, `[Verse 1 - Soft Breathy Vocal, Intimate]`, `[Pre-Chorus - Rising Strings, Emotional]`, `[Chorus - Soaring Orchestral, Full Power, Vibrato]`, `[Bridge - Erhu Solo, Whispered Breath]`, `[Outro - Fading Flute, Gentle Sigh]`.
 
-## 5. Phase 3: Suno v6 Web Automation (Flowork Live Stage `:99`)
-**CRITICAL BROWSER RULE:** NEVER use regular desktop Chrome (`:0`) for Suno automation. ALWAYS use the isolated **Flowork Live Stage** browser (`flowork-stage`, display `:99`, CDP port `9299`) with persistent disk profile `$HOME/.config/flowork-stage-chrome` so Google/Suno login cookies survive PC restarts.
-
-1. **Launch / Verify Isolated Browser:**
-   ```bash
-   python3 /opt/floworkos/skills/drachin-suno-producer/scripts/04_suno_stage_browser.py
-   ```
-   Then connect `agent_browser` to `http://127.0.0.1:9299`. If not logged in yet, let the user log in inside the Live Stage viewer (`:99`).
-2. **Upload Sped-Up Audio (5x+ Copyright Bypass):**
-   - Navigate to `https://suno.com/create` and click **Add audio** -> **Upload Audio**.
-   - Upload `$HOME/Music/suno_phase1/<slug>_vocals_59s.mp3` (5x speed). If Suno still flags copyright, increase speed factor (`6x`, `7x`, etc.) until upload passes.
-3. **Restore Original Tempo in Suno Pro Editor:**
-   - Ensure desktop view is active, open the uploaded audio track menu -> **Edit** -> **Open in Editor** (requires Suno Pro).
-   - Restore the tempo/speed back to the original song tempo (`1 / factor`, e.g. `0.20x` for 5x) so the melody and beat match the original song.
-4. **Cover with Hyphenated-Syllable Lyrics:**
-   - Select **Create -> Cover** (or **Advanced** / **Custom Mode** with **v6** model).
-   - Format lyrics with hyphenated syllables (`Bin-tang di-sur-ga` / Mandarin Pinyin + Hanzi + breath tags) to guarantee clean vocal phrasing and bypass lyric filters.
-   - Paste `Styles`, `Exclude`, set `Weirdness` and `Style Influence` sliders, set `Title`, and click **Create**.
-5. **Verify & Download:** Wait for generation completion (>1:00 duration), audition both tracks, and download `.mp3`/`.wav`.
+## 5. Phase 3: Suno Project
+Flowork Stage and its isolated-browser automation have been removed. This repository does not provide a browser launcher or Suno automation; use Suno directly in a browser the user has opened and authorized.
 6. **RULE EMAS (WAJIB):** Setelah cover selesai diproduksi, langsung catat judul lagu ke `covered_songs.txt`:
    ```bash
    python3 /opt/floworkos/skills/drachin-suno-producer/scripts/01_research_songs.py --add-covered "Artis - Judul Lagu"

@@ -16,18 +16,6 @@
       "name": "DownFlow",
       "source_path": "apps/downflow",
       "version": "1.0.0"
-    },
-    {
-      "id": "flowork-profile",
-      "name": "Flowork Profile",
-      "description": "Flowork Sovereign User Profile & Identity Manager",
-      "category": "Settings",
-      "version": "1.0.0",
-      "icon": "👤",
-      "entry": {
-        "runner": "/opt/floworkos/bin/flowork-profile",
-        "gui": "engine/flowork_profile/ui/index.html"
-      }
     }
   ],
   "plugins": [],

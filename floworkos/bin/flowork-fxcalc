@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-# Flowork OS — Sovereign FXCalc CLI Dispatcher
-
-if [ "$#" -gt 0 ]; then
-    exec /usr/bin/python3 /opt/floworkos/engine/fxcalc/fxcalc.py "$@"
-else
-    exec /usr/bin/python3 /opt/floworkos/engine/fxcalc/fxcalc.py --help
-fi

@@ -572,7 +572,6 @@ def run_f_cleaner(mode: str = "one-click", dry_run: bool = False) -> dict:
         "/opt/floworkos/engine/personaplex/__pycache__",
         "/opt/floworkos/engine/seo_intelligence/__pycache__",
         "/opt/floworkos/engine/digital_clock/__pycache__",
-        "/opt/floworkos/engine/tarot_oracle/__pycache__",
         "/opt/floworkos/engine/orbital_reactor/__pycache__",
         "/opt/floworkos/engine/chrono_sentinel/__pycache__",
         "/opt/floworkos/engine/forex_calendar/__pycache__",
