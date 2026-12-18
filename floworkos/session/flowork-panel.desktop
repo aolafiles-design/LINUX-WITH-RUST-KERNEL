@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Flowork Legacy Top Header Panel
+Comment=Replaced by the Slint desktop shell
+Exec=xfce4-panel --disable-wm-check
+Hidden=true
+NoDisplay=true
+X-GNOME-Autostart-enabled=false
