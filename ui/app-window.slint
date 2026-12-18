@@ -1,0 +1,146 @@
+import {
+    ApplicationEntry,
+    Theme,
+    ChatMessageEntry,
+    WorkspaceEntry,
+    WorkspaceWindowEntry,
+} from "theme.slint";
+import { SpatialScene } from "components/spatial-scene.slint";
+import { MenuTree } from "components/menu-tree.slint";
+import { SearchBar } from "components/search-bar.slint";
+import { AgentPanel } from "components/agent-panel.slint";
+import {
+    ApplicationsMenu,
+    DesktopHeader,
+    QuickControlsPanel,
+} from "components/desktop-header.slint";
+import { WorkspaceOverview } from "components/workspace-overview.slint";
+
+export {
+    ApplicationEntry,
+    ChatMessageEntry,
+    WorkspaceEntry,
+    WorkspaceWindowEntry,
+    ApplicationsMenu,
+    DesktopHeader,
+    QuickControlsPanel,
+    WorkspaceOverview,
+}
+
+export component AppWindow inherits Window {
+    title: "MR. FLOW — Spatial Linux Shell";
+    preferred-width: 2560px;
+    preferred-height: 1080px;
+    min-width: 1024px;
+    min-height: 432px;
+    background: Theme.bg-deep;
+    no-frame: true;
+
+    in-out property <int> active-workflow-id: 1;
+    // Left menu starts closed (stacked at center hub); click center dot to expand
+    in-out property <bool> menu-open: false;
+    // Chat history panel can open/close while chat input remains always visible
+    in-out property <bool> chat-history-open: false;
+    in property <[ChatMessageEntry]> chat-history: [];
+    // Sound/voice reactivity driven from Rust (PipeWire / ALSA / CPAL)
+    in-out property <bool> voice-active: false;
+    in-out property <float> audio-level: 0.0;
+    in-out property <string> search-query: "";
+    in-out property <bool> search-open: false;
+    in property <[ApplicationEntry]> search-results: [];
+    in-out property <string> agent-input: "";
+    in-out property <bool> dismiss-popups: false;
+
+    callback select-workflow(int);
+    callback search-changed(string);
+    callback search-submitted(string);
+    callback launch-application(int);
+    callback agent-command-submitted(string);
+    callback toggle-voice();
+    callback dismiss-popups-requested();
+
+    // Aspect-preserving scale factor anchored to 2560x1080 master canvas
+    property <float> scale: min(root.width / 2560px, root.height / 1080px);
+    property <length> stage-w: 2560px * root.scale;
+    property <length> stage-h: 1080px * root.scale;
+    property <length> stage-x: (root.width - root.stage-w) / 2;
+    property <length> stage-y: (root.height - root.stage-h) / 2;
+
+    // Global keyboard shortcut listener (Ctrl+K / Meta+K focuses search)
+    FocusScope {
+        width: 100%;
+        height: 100%;
+
+        key-pressed(event) => {
+            if ((event.modifiers.control || event.modifiers.meta) && (event.text == "k" || event.text == "K")) {
+                search-bar.focus-search();
+                return accept;
+            }
+            if (event.text == Key.Escape) {
+                root.search-open = false;
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    // Centered 2560x1080 proportional spatial stage
+    Rectangle {
+        x: root.stage-x;
+        y: root.stage-y;
+        width: root.stage-w;
+        height: root.stage-h;
+        clip: true;
+        background: Theme.bg-deep;
+
+        // Artwork stays split into transparent layers; wallpaper background remains code-driven.
+        SpatialScene {
+            x: 0px;
+            y: 0px;
+            s: root.scale;
+        }
+
+        // Layer 1: Collapsible Left Node-Tree Menu (default closed/stacked; click center hub to expand)
+        MenuTree {
+            x: 0px;
+            y: 0px;
+            s: root.scale;
+            active-workflow-id: root.active-workflow-id;
+            menu-open <=> root.menu-open;
+            select-workflow(id) => { root.select-workflow(id); }
+        }
+
+        // Layer 2: Center Floating Glass Search Bar (Ctrl+K / ⌘K)
+        search-bar := SearchBar {
+            x: 0px;
+            y: 0px;
+            s: root.scale;
+            query <=> root.search-query;
+            results-open <=> root.search-open;
+            results: root.search-results;
+            query-changed(q) => { root.search-changed(q); }
+            query-submitted(q) => { root.search-submitted(q); }
+            result-selected(id) => { root.launch-application(id); }
+        }
+
+        // Layer 3: Right MR. FLOW Agent Panel (Input always visible, chat history collapsible)
+        AgentPanel {
+            x: 0px;
+            y: 0px;
+            s: root.scale;
+            voice-active: root.voice-active;
+            audio-level: root.audio-level;
+            chat-history-open <=> root.chat-history-open;
+            chat-history: root.chat-history;
+            command-text <=> root.agent-input;
+            command-submitted(cmd) => { root.agent-command-submitted(cmd); }
+            toggle-voice => { root.toggle-voice(); }
+        }
+    }
+
+    if root.dismiss-popups : TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.dismiss-popups-requested(); }
+    }
+}

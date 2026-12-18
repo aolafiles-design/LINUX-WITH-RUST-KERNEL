@@ -1,0 +1,268 @@
+import { Theme, WorkspaceEntry, WorkspaceWindowEntry } from "../theme.slint";
+
+export component WorkspaceOverview inherits Window {
+    title: "MR. FLOW Workspace Overview";
+    no-frame: true;
+    preferred-width: 1920px;
+    preferred-height: 1080px;
+    min-width: 640px;
+    min-height: 480px;
+    background: #07121cf2;
+
+    in property <[WorkspaceEntry]> workspaces: [];
+    in property <[WorkspaceWindowEntry]> windows: [];
+    in-out property <float> entrance-progress: 1;
+    animate entrance-progress { duration: 300ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+    callback workspace-selected(int);
+    callback workspace-create-requested();
+    callback close-requested();
+
+    public function focus-overview() {
+        overview-focus.focus();
+    }
+
+    overview-focus := FocusScope {
+        width: 100%;
+        height: 100%;
+
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.close-requested();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    Rectangle {
+        width: 100%;
+        y: (1 - root.entrance-progress) * 16px;
+        height: parent.height - self.y;
+        opacity: root.entrance-progress;
+        background: #07121cf2;
+
+        Text {
+            x: 40px;
+            y: 30px;
+            text: "Workspaces";
+            color: Theme.text-primary;
+            font-family: Theme.font-ui;
+            font-size: 30px;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+
+        Text {
+            x: 40px;
+            y: 74px;
+            text: "Choose a desktop to switch to";
+            color: Theme.text-secondary;
+            font-family: Theme.font-body;
+            font-size: 14px;
+            vertical-alignment: center;
+        }
+
+        workspace-scroll := Flickable {
+            x: 40px;
+            y: 128px;
+            width: parent.width - 80px;
+            height: parent.height - 184px;
+            content-height: workspace-grid.preferred-height;
+
+            workspace-grid := GridLayout {
+                width: parent.width;
+                spacing: 16px;
+                property <int> workspace-column-count: max(1, parent.width / 420px);
+                property <int> workspace-row-count:
+                    (root.workspaces.length + workspace-column-count) / workspace-column-count;
+                property <length> workspace-card-height: min(
+                    360px,
+                    max(180px, (workspace-scroll.height - 16px * (workspace-row-count - 1))
+                        / workspace-row-count)
+                );
+
+                for workspace in root.workspaces : Rectangle {
+                    row: workspace.id / workspace-grid.workspace-column-count;
+                    col: Math.mod(workspace.id, workspace-grid.workspace-column-count);
+                    width: (parent.width - 16px * (workspace-grid.workspace-column-count - 1))
+                        / workspace-grid.workspace-column-count;
+                    height: workspace-grid.workspace-card-height;
+                    border-radius: 16px;
+                    background: workspace-card.has-hover
+                        ? #162b3c
+                        : (workspace.active ? #112638 : #0c1b29);
+                    border-width: workspace.active || workspace-card.has-hover ? 2px : 1px;
+                    border-color: workspace.active || workspace-card.has-hover
+                        ? Theme.accent-cyan
+                        : #78b4d838;
+                    animate background, border-color { duration: 180ms; easing: ease-out; }
+                    clip: true;
+
+                    Text {
+                        x: 16px;
+                        y: 12px;
+                        width: parent.width - 32px;
+                        height: 30px;
+                        text: workspace.name;
+                        color: workspace.active ? Theme.accent-cyan : Theme.text-primary;
+                        font-family: Theme.font-ui;
+                        font-size: 17px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    if workspace.active : Text {
+                        x: 16px;
+                        y: 40px;
+                        width: parent.width - 32px;
+                        height: 18px;
+                        text: "CURRENT DESKTOP";
+                        color: Theme.accent-cyan;
+                        font-family: Theme.font-body;
+                        font-size: 9px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+
+                    preview := Rectangle {
+                        x: 14px;
+                        y: 64px;
+                        width: parent.width - 28px;
+                        height: min((parent.width - 28px) * 9 / 16, parent.height - 116px);
+                        border-radius: 10px;
+                        background: Theme.bg-deep;
+                        border-width: 1px;
+                        border-color: #67e8f944;
+                        clip: true;
+
+                        Rectangle {
+                            width: parent.width;
+                            height: max(4px, parent.height * 0.045);
+                            background: #07121c;
+
+                            Rectangle {
+                                x: 5px;
+                                y: 1px;
+                                width: max(2px, parent.height * 0.45);
+                                height: max(2px, parent.height * 0.45);
+                                border-radius: 1px;
+                                background: Theme.accent-cyan;
+                            }
+                        }
+
+                        for window in root.windows : Rectangle {
+                            visible: window.desktop-id == workspace.id || window.desktop-id < 0;
+                            x: window.x * parent.width;
+                            y: window.y * parent.height;
+                            width: max(22px, window.width * parent.width);
+                            height: max(16px, window.height * parent.height);
+                            border-radius: 3px;
+                            background: #152b3ce8;
+                            border-width: 1px;
+                            border-color: #67e8f988;
+                            clip: true;
+
+                            Text {
+                                x: 4px;
+                                y: 2px;
+                                width: parent.width - 8px;
+                                height: parent.height - 4px;
+                                text: window.title;
+                                color: Theme.text-secondary;
+                                font-family: Theme.font-body;
+                                font-size: 9px;
+                                vertical-alignment: top;
+                                overflow: elide;
+                            }
+                        }
+                    }
+
+                    Text {
+                        x: 16px;
+                        y: preview.y + preview.height + 12px;
+                        width: parent.width - 32px;
+                        height: 22px;
+                        text: "Select to switch";
+                        color: Theme.text-muted;
+                        font-family: Theme.font-body;
+                        font-size: 11px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    workspace-card := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.workspace-selected(workspace.id); }
+                    }
+                }
+
+                Rectangle {
+                    row: root.workspaces.length / workspace-grid.workspace-column-count;
+                    col: Math.mod(root.workspaces.length, workspace-grid.workspace-column-count);
+                    width: (parent.width - 16px * (workspace-grid.workspace-column-count - 1))
+                        / workspace-grid.workspace-column-count;
+                    height: workspace-grid.workspace-card-height;
+                    border-radius: 16px;
+                    background: add-workspace.has-hover ? #162b3c : #0c1b29;
+                    border-width: add-workspace.has-hover ? 2px : 1px;
+                    border-color: add-workspace.has-hover ? Theme.accent-cyan : #78b4d838;
+
+                    Text {
+                        width: parent.width;
+                        y: parent.height * 0.32;
+                        height: 44px;
+                        text: "+";
+                        color: Theme.accent-cyan;
+                        font-family: Theme.font-ui;
+                        font-size: 36px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        width: parent.width;
+                        y: parent.height * 0.52;
+                        height: 24px;
+                        text: "Add workspace";
+                        color: Theme.text-primary;
+                        font-family: Theme.font-body;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    add-workspace := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.workspace-create-requested(); }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            x: parent.width - 58px;
+            y: 26px;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: close-button.has-hover ? #67e8f926 : #ffffff08;
+
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: "×";
+                color: Theme.text-primary;
+                font-family: Theme.font-body;
+                font-size: 24px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            close-button := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.close-requested(); }
+            }
+        }
+    }
+}

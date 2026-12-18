@@ -1,0 +1,217 @@
+import { ApplicationEntry, Theme } from "../theme.slint";
+
+export component SearchBar inherits Rectangle {
+    in property <float> s: 1.0;
+    in-out property <string> query: "";
+    in-out property <bool> results-open: false;
+    in property <[ApplicationEntry]> results: [];
+
+    callback query-changed(string);
+    callback query-submitted(string);
+    callback result-selected(int);
+
+    public function focus-search() {
+        search-input.focus();
+    }
+
+    property <bool> show-dropdown: root.results-open && root.results.length > 0;
+
+    width: 2560px * root.s;
+    height: 1080px * root.s;
+    background: transparent;
+
+    // Outer double-halo glass capsule matching LENGKAP.jpeg (lights up smoothly on hover or focus)
+    Rectangle {
+        x: 758px * root.s;
+        y: 500px * root.s;
+        width: 1044px * root.s;
+        height: 108px * root.s;
+        border-radius: 54px * root.s;
+        background: #07121c66;
+        border-width: 1.5px * root.s;
+        border-color: (search-input.has-focus || bar-hover.has-hover) ? #7ef3ffcc : #67d4f255;
+        drop-shadow-blur: (search-input.has-focus || bar-hover.has-hover) ? (34px * root.s) : (22px * root.s);
+        drop-shadow-color: (search-input.has-focus || bar-hover.has-hover) ? #38bdf866 : #0ea5e922;
+
+        animate border-color { duration: 220ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+
+        bar-hover := TouchArea {}
+
+        // Inner frosted capsule
+        Rectangle {
+            x: 12px * root.s;
+            y: 12px * root.s;
+            width: parent.width - 24px * root.s;
+            height: parent.height - 24px * root.s;
+            border-radius: 42px * root.s;
+            background: @linear-gradient(180deg, #1b2d3ed0 0%, #101d2be0 100%);
+            border-width: 1px * root.s;
+            border-color: (search-input.has-focus || bar-hover.has-hover) ? #93e7ff77 : #93d7f044;
+
+            animate border-color { duration: 220ms; easing: ease-out; }
+        }
+
+        // Divider between SEARCH label and live input
+        Rectangle {
+            x: 222px * root.s;
+            y: 34px * root.s;
+            width: 1.5px * root.s;
+            height: 40px * root.s;
+            background: #94c5df44;
+        }
+    }
+
+    // Pre-aligned left magnifying glass + SEARCH label PNG
+    Image {
+        x: 0px;
+        y: 0px;
+        width: 2560px * root.s;
+        height: 1080px * root.s;
+        source: @image-url("../../assets/search-left.png");
+        image-fit: fill;
+    }
+
+    // Pre-aligned right ⌘K hotkey badge PNG
+    Image {
+        x: 0px;
+        y: 0px;
+        width: 2560px * root.s;
+        height: 1080px * root.s;
+        source: @image-url("../../assets/search-hotkey.png");
+        image-fit: fill;
+    }
+
+    // Live TextInput + placeholder overlay
+    Rectangle {
+        x: 1000px * root.s;
+        y: 522px * root.s;
+        width: 674px * root.s;
+        height: 64px * root.s;
+        background: transparent;
+
+        if root.query == "" : Text {
+            x: 0px;
+            y: 0px;
+            width: 100%;
+            height: 100%;
+            text: "Search installed applications...";
+            color: #9bb4c7cc;
+            font-family: Theme.font-body;
+            font-size: 24px * root.s;
+            vertical-alignment: center;
+        }
+
+        search-input := TextInput {
+            x: 0px;
+            y: 0px;
+            width: 100%;
+            height: 100%;
+            text <=> root.query;
+            color: Theme.text-primary;
+            font-family: Theme.font-body;
+            font-size: 24px * root.s;
+            vertical-alignment: center;
+            single-line: true;
+            selection-background-color: #38bdf866;
+            selection-foreground-color: #ffffff;
+
+            edited => {
+                root.query-changed(self.text);
+            }
+            accepted => {
+                root.query-submitted(self.text);
+            }
+        }
+    }
+
+    // Clickable ⌘K hotkey hitbox on right side of search bar
+    TouchArea {
+        x: 1690px * root.s;
+        y: 522px * root.s;
+        width: 92px * root.s;
+        height: 64px * root.s;
+        mouse-cursor: pointer;
+        clicked => {
+            search-input.focus();
+            root.results-open = !root.results-open;
+        }
+    }
+
+    // Smoothly unfolding & gliding search results popover below search capsule
+    Rectangle {
+        x: 790px * root.s;
+        y: (root.show-dropdown ? 620px : 604px) * root.s;
+        width: 980px * root.s;
+        height: root.show-dropdown ? min(root.results.length * 56px + 20px, 310px) * root.s : 0px;
+        border-radius: 16px * root.s;
+        background: #0a1522f2;
+        border-width: root.show-dropdown ? (1px * root.s) : 0px;
+        border-color: #67e8f94c;
+        drop-shadow-blur: (root.show-dropdown ? 28px : 0px) * root.s;
+        drop-shadow-color: #020810cc;
+        clip: true;
+        opacity: root.show-dropdown ? 1.0 : 0.0;
+
+        animate y { duration: 280ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+        animate height { duration: 300ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+        animate opacity { duration: 220ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+
+        Flickable {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            viewport-height: results-col.preferred-height;
+
+            results-col := VerticalLayout {
+                width: parent.width;
+                padding: 10px * root.s;
+                spacing: 4px * root.s;
+
+                for item in root.results : Rectangle {
+                    height: 50px * root.s;
+                    border-radius: 10px * root.s;
+                    background: row-ta.has-hover ? #67e8f924 : transparent;
+
+                    animate background { duration: 160ms; easing: ease-out; }
+
+                    HorizontalLayout {
+                        padding-left: 16px * root.s;
+                        padding-right: 16px * root.s;
+                        spacing: 16px * root.s;
+
+                        Text {
+                            text: item.name;
+                            color: Theme.accent-cyan;
+                            font-family: Theme.font-ui;
+                            font-size: 18px * root.s;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                            width: 320px * root.s;
+                        }
+
+                        Text {
+                            text: item.description;
+                            color: Theme.text-primary;
+                            font-family: Theme.font-body;
+                            font-size: 18px * root.s;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+
+                    }
+
+                    row-ta := TouchArea {
+                        enabled: root.show-dropdown;
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.result-selected(item.id);
+                            root.results-open = false;
+                            root.query = "";
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,432 @@
+import { Theme, ChatMessageEntry } from "../theme.slint";
+
+export component AgentPanel inherits Rectangle {
+    in property <float> s: 1.0;
+    // Driven by Linux audio/microphone daemon (PipeWire/ALSA/CPAL)
+    in property <bool> voice-active: false;
+    in property <float> audio-level: 0.0;
+    // Chat history panel glides smoothly open/closed while bottom chat input stays always visible
+    in-out property <bool> chat-history-open: false;
+    in property <[ChatMessageEntry]> chat-history: [];
+    in-out property <string> command-text: "";
+
+    callback command-submitted(string);
+    callback toggle-voice();
+
+    // Pure illumination intensity (0 when idle; glows ONLY on mouse hover or sound/voice — ZERO bobbing)
+    property <bool> is-hovered: card-hover.has-hover
+        || dock-hover.has-hover
+        || history-toggle-ta.has-hover
+        || voice-btn-ta.has-hover
+        || cmd-input.has-focus;
+    property <float> glow-intensity: min(
+        1.0,
+        max(
+            0.0,
+            max(
+                root.is-hovered ? 0.78 : 0.0,
+                root.voice-active ? max(0.55, root.audio-level) : 0.0
+            )
+        )
+    );
+    property <bool> is-illuminated: root.glow-intensity > 0.01;
+
+    width: 2560px * root.s;
+    height: 1080px * root.s;
+    background: transparent;
+
+    // Unconditional hover sensors
+    card-hover := TouchArea {
+        enabled: root.chat-history-open;
+        x: 2022px * root.s;
+        y: 280px * root.s;
+        width: root.chat-history-open ? (500px * root.s) : 0px;
+        height: root.chat-history-open ? (774px * root.s) : 0px;
+    }
+
+    dock-hover := TouchArea {
+        enabled: !root.chat-history-open;
+        x: 2022px * root.s;
+        y: 912px * root.s;
+        width: !root.chat-history-open ? (500px * root.s) : 0px;
+        height: !root.chat-history-open ? (142px * root.s) : 0px;
+    }
+
+    // Smoothly expanding/collapsing MR. FLOW glass card & chat history curtain (anchored at bottom dock)
+    Rectangle {
+        x: 2006px * root.s;
+        y: (root.chat-history-open ? 268px : 912px) * root.s;
+        width: 532px * root.s;
+        height: (root.chat-history-open ? 798px : 142px) * root.s;
+        clip: true;
+        background: transparent;
+        opacity: root.chat-history-open ? 1.0 : 0.0;
+
+        animate y { duration: 380ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+        animate height { duration: 380ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+        animate opacity { duration: 300ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+
+        Rectangle {
+            x: -2006px * root.s;
+            y: (root.chat-history-open ? -268px : -912px) * root.s;
+            width: 2560px * root.s;
+            height: 1080px * root.s;
+            background: transparent;
+
+            animate y { duration: 380ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+
+            // Main translucent right glass card matching LENGKAP.jpeg
+            Rectangle {
+                x: 2022px * root.s;
+                y: 280px * root.s;
+                width: 500px * root.s;
+                height: 774px * root.s;
+                border-radius: 22px * root.s;
+                background: @linear-gradient(180deg, Theme.surface-card-top 0%, Theme.surface-card-bot 100%);
+                border-width: 1.4px * root.s;
+                border-color: root.is-illuminated ? #67e8f9cc : #82b5d844;
+                drop-shadow-blur: root.is-illuminated ? (38px * root.s) : (26px * root.s);
+                drop-shadow-color: root.is-illuminated ? #38bdf855 : #02060cbb;
+
+                animate border-color { duration: 220ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+            }
+
+            // Stationary radial illumination halo behind the orb (NO movement, opacity only)
+            Rectangle {
+                x: 2070px * root.s;
+                y: 312px * root.s;
+                width: 404px * root.s;
+                height: 394px * root.s;
+                border-radius: 200px * root.s;
+                background: @radial-gradient(circle, #7df5ff70 0%, #a78bfa38 46%, #0ea5e900 72%);
+                opacity: root.glow-intensity;
+
+                animate opacity { duration: 220ms; easing: ease-out; }
+            }
+
+            // Stationary Iridescent 3D Fluid Orb (fixed at y: 0px, illuminates on hover or sound)
+            Image {
+                x: 0px;
+                y: 0px;
+                width: 2560px * root.s;
+                height: 1080px * root.s;
+                source: @image-url("../../assets/orb-fluid.png");
+                image-fit: fill;
+                opacity: root.is-illuminated ? 1.0 : 0.78;
+
+                animate opacity { duration: 220ms; easing: ease-out; }
+            }
+
+            // MR. FLOW heading + Fluid Agent // Active subtitle layer
+            Image {
+                x: 0px;
+                y: 0px;
+                width: 2560px * root.s;
+                height: 1080px * root.s;
+                source: @image-url("../../assets/agent-title.png");
+                image-fit: fill;
+                opacity: root.is-illuminated ? 1.0 : 0.88;
+
+                animate opacity { duration: 220ms; easing: ease-out; }
+            }
+
+            // Close chat history button in top-right corner of MR. FLOW card
+            Rectangle {
+                x: 2456px * root.s;
+                y: 298px * root.s;
+                width: 44px * root.s;
+                height: 32px * root.s;
+                border-radius: 8px * root.s;
+                background: close-history-ta.has-hover ? #67e8f928 : #0d182499;
+                border-width: 1px * root.s;
+                border-color: close-history-ta.has-hover ? #67e8f9aa : #7da6c444;
+
+                Path {
+                    x: 12px * root.s;
+                    y: 8px * root.s;
+                    width: 20px * root.s;
+                    height: 16px * root.s;
+                    viewbox-x: 0;
+                    viewbox-y: 0;
+                    viewbox-width: 20;
+                    viewbox-height: 16;
+                    fill: transparent;
+                    stroke: close-history-ta.has-hover ? #a5f3fc : #94a3b8;
+                    stroke-width: 2.2px * root.s;
+
+                    MoveTo { x: 4; y: 5; }
+                    LineTo { x: 10; y: 11; }
+                    LineTo { x: 16; y: 5; }
+                }
+
+                close-history-ta := TouchArea {
+                    enabled: root.chat-history-open;
+                    mouse-cursor: pointer;
+                    clicked => { root.chat-history-open = false; }
+                }
+            }
+
+            // Scrollable Chat History Box inside MR. FLOW panel
+            Rectangle {
+                x: 2048px * root.s;
+                y: 794px * root.s;
+                width: 448px * root.s;
+                height: 142px * root.s;
+                border-radius: 12px * root.s;
+                background: #14202ed8;
+                border-width: 1px * root.s;
+                border-color: root.is-illuminated ? #67e8f977 : #7da6c444;
+                clip: true;
+
+                animate border-color { duration: 220ms; easing: ease-out; }
+
+                Flickable {
+                    x: 10px * root.s;
+                    y: 8px * root.s;
+                    width: parent.width - 20px * root.s;
+                    height: parent.height - 16px * root.s;
+                    viewport-height: history-col.preferred-height;
+
+                    history-col := VerticalLayout {
+                        width: parent.width;
+                        spacing: 6px * root.s;
+
+                        for msg in root.chat-history : Rectangle {
+                            width: parent.width;
+                            border-radius: 8px * root.s;
+                            background: msg.role == "user" ? #0e2436cc : #19293acc;
+                            border-width: 1px * root.s;
+                            border-color: msg.role == "user" ? #38bdf844 : #7da6c428;
+
+                            VerticalLayout {
+                                padding: 7px * root.s;
+                                spacing: 2px * root.s;
+
+                                Text {
+                                    text: msg.role == "user" ? "YOU" : "MR. FLOW";
+                                    color: msg.role == "user" ? #7eeeff : #94a3b8;
+                                    font-family: Theme.font-ui;
+                                    font-size: 11px * root.s;
+                                    font-weight: 700;
+                                }
+
+                                Text {
+                                    text: msg.text;
+                                    color: #ddebf5;
+                                    font-family: Theme.font-body;
+                                    font-size: 14px * root.s;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Compact Dock Backing + Expand History Header Strip (cross-fades smoothly when Chat History closes)
+    Rectangle {
+        x: 2022px * root.s;
+        y: 912px * root.s;
+        width: 500px * root.s;
+        height: 142px * root.s;
+        border-radius: 18px * root.s;
+        background: @linear-gradient(180deg, #162434dd 0%, #0b141ef0 100%);
+        border-width: 1.4px * root.s;
+        border-color: root.is-illuminated ? #67e8f9cc : #82b5d844;
+        drop-shadow-blur: root.is-illuminated ? (32px * root.s) : (20px * root.s);
+        drop-shadow-color: root.is-illuminated ? #38bdf855 : #02060cbb;
+        opacity: root.chat-history-open ? 0.0 : 1.0;
+
+        animate opacity { duration: 260ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+        animate border-color { duration: 220ms; easing: ease-out; }
+
+        Rectangle {
+            x: 16px * root.s;
+            y: 10px * root.s;
+            width: parent.width - 32px * root.s;
+            height: 36px * root.s;
+            border-radius: 9px * root.s;
+            background: open-strip-ta.has-hover ? #67e8f91c : transparent;
+
+            Rectangle {
+                x: 10px * root.s;
+                y: 13px * root.s;
+                width: 10px * root.s;
+                height: 10px * root.s;
+                border-radius: 5px * root.s;
+                background: root.is-illuminated ? #7eeeff : #38bdf8;
+            }
+
+            Text {
+                x: 28px * root.s;
+                y: 0px;
+                height: 100%;
+                text: "MR. FLOW  ·  Histori Chat";
+                color: root.is-illuminated ? #eaf5ff : #cbd5e1;
+                font-family: Theme.font-ui;
+                font-size: 16px * root.s;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+
+            Path {
+                x: parent.width - 28px * root.s;
+                y: 10px * root.s;
+                width: 18px * root.s;
+                height: 16px * root.s;
+                viewbox-x: 0;
+                viewbox-y: 0;
+                viewbox-width: 20;
+                viewbox-height: 16;
+                fill: transparent;
+                stroke: open-strip-ta.has-hover ? #7eeeff : #94a3b8;
+                stroke-width: 2.2px * root.s;
+
+                MoveTo { x: 4; y: 11; }
+                LineTo { x: 10; y: 5; }
+                LineTo { x: 16; y: 11; }
+            }
+
+            open-strip-ta := TouchArea {
+                enabled: !root.chat-history-open;
+                mouse-cursor: pointer;
+                clicked => { root.chat-history-open = true; }
+            }
+        }
+    }
+
+    // Pre-aligned bottom command input frame PNG (ALWAYS VISIBLE)
+    Image {
+        x: 0px;
+        y: 0px;
+        width: 2560px * root.s;
+        height: 1080px * root.s;
+        source: @image-url("../../assets/agent-input-frame.png");
+        image-fit: fill;
+    }
+
+    // Live interactive command input + history toggle + microphone voice toggle (ALWAYS VISIBLE)
+    Rectangle {
+        x: 2050px * root.s;
+        y: 974px * root.s;
+        width: 444px * root.s;
+        height: 48px * root.s;
+        border-radius: 9px * root.s;
+        background: #121e2be8;
+        border-width: cmd-input.has-focus ? (1.2px * root.s) : 0px;
+        border-color: #67e8f9aa;
+
+        if root.command-text == "" : Text {
+            x: 14px * root.s;
+            y: 0px;
+            width: parent.width - 96px * root.s;
+            height: 100%;
+            text: "Speak to Mr. Flow... / Enter command";
+            color: #8fa6ba;
+            font-family: Theme.font-body;
+            font-size: 15px * root.s;
+            vertical-alignment: center;
+        }
+
+        cmd-input := TextInput {
+            x: 14px * root.s;
+            y: 0px;
+            width: parent.width - 96px * root.s;
+            height: 100%;
+            text <=> root.command-text;
+            color: Theme.text-primary;
+            font-family: Theme.font-body;
+            font-size: 15px * root.s;
+            vertical-alignment: center;
+            single-line: true;
+            selection-background-color: #38bdf866;
+            selection-foreground-color: #ffffff;
+
+            accepted => {
+                root.command-submitted(self.text);
+            }
+        }
+
+        // Toggle Chat History open/closed button inside input bar
+        Rectangle {
+            x: parent.width - 80px * root.s;
+            y: 7px * root.s;
+            width: 34px * root.s;
+            height: 34px * root.s;
+            border-radius: 6px * root.s;
+            background: root.chat-history-open ? #67e8f92a : (history-toggle-ta.has-hover ? #67e8f918 : transparent);
+
+            animate background { duration: 160ms; easing: ease-out; }
+
+            Path {
+                x: 7px * root.s;
+                y: 8px * root.s;
+                width: 20px * root.s;
+                height: 18px * root.s;
+                viewbox-x: 0;
+                viewbox-y: 0;
+                viewbox-width: 20;
+                viewbox-height: 18;
+                stroke: root.chat-history-open ? #7eeeff : #94a3b8;
+                stroke-width: 2px * root.s;
+                fill: transparent;
+
+                MoveTo { x: 2; y: 3; }
+                LineTo { x: 18; y: 3; }
+                LineTo { x: 18; y: 13; }
+                LineTo { x: 8; y: 13; }
+                LineTo { x: 4; y: 16; }
+                LineTo { x: 4; y: 13; }
+                LineTo { x: 2; y: 13; }
+                Close {}
+            }
+
+            history-toggle-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.chat-history-open = !root.chat-history-open; }
+            }
+        }
+
+        // Voice sensor toggle button on right edge of command box
+        Rectangle {
+            x: parent.width - 42px * root.s;
+            y: 7px * root.s;
+            width: 34px * root.s;
+            height: 34px * root.s;
+            border-radius: 6px * root.s;
+            background: root.voice-active ? #67e8f933 : (voice-btn-ta.has-hover ? #67e8f918 : transparent);
+
+            animate background { duration: 160ms; easing: ease-out; }
+
+            Path {
+                x: 7px * root.s;
+                y: 6px * root.s;
+                width: 20px * root.s;
+                height: 22px * root.s;
+                viewbox-x: 0;
+                viewbox-y: 0;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                stroke: root.voice-active ? #7eeeff : #94a3b8;
+                stroke-width: 2px * root.s;
+                fill: transparent;
+
+                MoveTo { x: 12; y: 2; }
+                LineTo { x: 12; y: 12; }
+                MoveTo { x: 5; y: 10; }
+                ArcTo { x: 19; y: 10; radius-x: 7; radius-y: 7; sweep: false; }
+                MoveTo { x: 12; y: 17; }
+                LineTo { x: 12; y: 22; }
+                MoveTo { x: 8; y: 22; }
+                LineTo { x: 16; y: 22; }
+            }
+
+            voice-btn-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.toggle-voice(); }
+            }
+        }
+    }
+}
