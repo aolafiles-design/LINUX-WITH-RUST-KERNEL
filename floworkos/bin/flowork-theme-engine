@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
-# 🚀 Flowork Sovereign OS — Unified Sovereign Theme Engine
-# Orchestrates System-Wide Aesthetic State: XFWM4, GTK 3/4, & Dock
+# 🚀 Flowork Sovereign OS — Accent Token Engine
+# Applies user GTK accent tokens and notifies the Dock
 # Windows/macOS Unified Theme Standard — Zero Dull Gray / Zero Corporate AI Hero
 # Pure Optical Crystal Glass (#00ff66, #00f2fe, #ff007f)
 # Co-authored-by: Flowork OS Architecture Board & Dr. Flow <agent@floworkos.com>
@@ -18,8 +18,6 @@ from pathlib import Path
 
 MASTER_THEMES_FILE = "/opt/floworkos/theme/themes.json"
 CURRENT_THEME_FILE = "/opt/floworkos/theme/current-theme.json"
-XFWM4_GENERATOR = "/opt/floworkos/theme/generate-xfwm4-theme.py"
-
 def resolve_user_home():
     home = os.environ.get("HOME")
     if not home or not os.path.exists(home):
@@ -63,11 +61,12 @@ def save_current_theme(theme_dict):
         print(f"Warning: Could not write {user_theme_file}: {e}", file=sys.stderr)
 
 def update_gtk_css_accent(file_path, accent_hex, secondary_hex):
-    if not os.path.exists(file_path):
-        return
     try:
-        with open(file_path, "r", encoding="utf-8") as f:
-            lines = f.readlines()
+        if os.path.exists(file_path):
+            with open(file_path, "r", encoding="utf-8") as f:
+                lines = f.readlines()
+        else:
+            lines = []
 
         new_lines = []
         replaced_accent = False
@@ -113,10 +112,6 @@ def update_gtk_css_accent(file_path, accent_hex, secondary_hex):
 def apply_gtk_theme(accent_hex, secondary_hex):
     user_home = resolve_user_home()
     gtk_targets = [
-        "/opt/floworkos/theme/themes/Flowork-Quantum-Glass/gtk-3.0/gtk.css",
-        "/opt/floworkos/theme/themes/Flowork-Quantum-Glass/gtk-3.0/gtk-dark.css",
-        "/opt/floworkos/theme/themes/Flowork-Quantum-Glass/gtk-4.0/gtk.css",
-        "/opt/floworkos/theme/themes/Flowork-Quantum-Glass/gtk-4.0/gtk-dark.css",
         os.path.join(user_home, ".config/gtk-3.0/gtk.css"),
         os.path.join(user_home, ".config/gtk-4.0/gtk.css"),
     ]
@@ -129,24 +124,6 @@ def apply_gtk_theme(accent_hex, secondary_hex):
         subprocess.run(["pkill", "-HUP", "xsettingsd"], check=False)
     except Exception:
         pass
-
-def apply_xfwm4_theme(accent_rgb):
-    if os.path.exists(XFWM4_GENERATOR):
-        rgb_str = f"{accent_rgb[0]},{accent_rgb[1]},{accent_rgb[2]}"
-        try:
-            subprocess.run([sys.executable, XFWM4_GENERATOR, "--accent-rgb", rgb_str], check=False)
-        except Exception as e:
-            print(f"Warning: Failed to execute XFWM4 generator: {e}", file=sys.stderr)
-
-    # Force XFWM4 to reload frames immediately
-    display = os.environ.get("DISPLAY")
-    if display:
-        try:
-            subprocess.run(["xfconf-query", "-c", "xfwm4", "-p", "/general/theme", "-s", "Flowork-OS"], check=False)
-            time.sleep(0.05)
-            subprocess.run(["xfconf-query", "-c", "xfwm4", "-p", "/general/theme", "-s", "Flowork-Quantum-Glass"], check=False)
-        except Exception:
-            pass
 
 def notify_subsystems():
     """Notifies the active dock daemon by touching the theme file timestamp."""
@@ -176,7 +153,7 @@ def set_theme(theme_id, custom_accent_hex=None, custom_accent_rgb=None):
         target_theme["accent_rgb"] = list(custom_accent_rgb)
 
     print("==================================================================")
-    print(f"⚡ APPLYING FLOWORK SOVEREIGN UNIFIED THEME: {target_theme.get('name')}")
+    print(f"⚡ APPLYING FLOWORK ACCENT PALETTE: {target_theme.get('name')}")
     print(f"🎨 Accent: {target_theme.get('accent_color')} | Secondary: {target_theme.get('secondary_color')}")
     print("==================================================================")
 
@@ -186,14 +163,10 @@ def set_theme(theme_id, custom_accent_hex=None, custom_accent_rgb=None):
     # 2. GTK 3/4 CSS Accent Tokens
     apply_gtk_theme(target_theme.get("accent_color", "#00ff66"), target_theme.get("secondary_color", "#00f2fe"))
 
-    # 3. XFWM4 Window Frame & Jewels
-    accent_rgb = tuple(target_theme.get("accent_rgb", [0, 255, 102]))
-    apply_xfwm4_theme(accent_rgb)
-
-    # 4. Notify the dock daemon
+    # 3. Notify the dock daemon
     notify_subsystems()
 
-    print(f"✅ Flowork OS Unified Theme '{theme_id}' successfully activated across all layers.")
+    print(f"✅ Flowork accent palette '{theme_id}' activated.")
 
 def cycle_theme(direction=1):
     themes = load_master_themes()
@@ -219,8 +192,8 @@ def list_themes():
     current_id = current.get("id")
 
     print("==================================================================")
-    print("💎 FLOWORK SOVEREIGN OS — PURE OPTICAL CRYSTAL THEME REGISTRY")
-    print("Zero Dull Gray / Zero Generic Hero Blue — Pure Optical Translucency")
+    print("💎 FLOWORK OS — ACCENT PALETTE REGISTRY")
+    print("Flowork colors for Dock and optional GTK accent tokens")
     print("==================================================================")
     for t in themes:
         is_cur = " [ACTIVE]" if t.get("id") == current_id else ""
@@ -237,7 +210,7 @@ def main():
         print("Commands:")
         print("  list, -l              List all available OS themes")
         print("  get, -g               Get current active theme info")
-        print("  set <theme_id>        Set active OS theme across GTK and XFWM4")
+        print("  set <theme_id>        Set the active Flowork accent palette")
         print("  next, -n              Cycle to next OS theme")
         print("  prev, -p              Cycle to previous OS theme")
         sys.exit(0)

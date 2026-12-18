@@ -1,3 +1,4 @@
+use serde_json::Value;
 use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
 use std::collections::{HashSet, VecDeque};
@@ -1312,6 +1313,122 @@ fn checked_command(program: &str, args: &[&str], action: &str) -> Result<String,
         } else {
             format!("Could not {action}: {detail}")
         })
+    }
+}
+
+fn router_api_request(path: &str, body: Option<&str>) -> Result<Value, String> {
+    let url = format!("http://127.0.0.1:9099/auth/router/{path}");
+    let mut command = Command::new("curl");
+    command.args(["--fail", "--silent", "--show-error", "--max-time", "5"]);
+    if let Some(body) = body {
+        command.args([
+            "--request",
+            "POST",
+            "--header",
+            "Content-Type: application/json",
+            "--data-binary",
+            body,
+        ]);
+    }
+    let output = command
+        .arg(&url)
+        .output()
+        .map_err(|error| format!("Could not contact the MrFlow Router: {error}"))?;
+    if !output.status.success() {
+        let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(if detail.is_empty() {
+            format!("MrFlow Router request failed ({})", output.status)
+        } else {
+            format!("MrFlow Router request failed: {detail}")
+        });
+    }
+    let response: Value = serde_json::from_slice(&output.stdout)
+        .map_err(|error| format!("MrFlow Router returned invalid JSON: {error}"))?;
+    if response.get("success") == Some(&Value::Bool(false)) {
+        return Err(response
+            .get("error")
+            .and_then(Value::as_str)
+            .unwrap_or("MrFlow Router rejected the request.")
+            .to_string());
+    }
+    Ok(response)
+}
+
+fn router_status_label() -> Result<String, String> {
+    let status = router_api_request("status", None)?;
+    let provider = status
+        .get("active_provider")
+        .and_then(Value::as_str)
+        .unwrap_or("unknown")
+        .to_uppercase();
+    let healthy = status
+        .get("healthy_count")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let total = status
+        .get("total_accounts")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let cooldown = status
+        .get("cooldown_count")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    Ok(format!(
+        "ONLINE · {provider} · {healthy}/{total} ready · {cooldown} cooldown"
+    ))
+}
+
+fn launch_router_action(program: &str, args: &[&str], label: &str) -> Result<String, String> {
+    Command::new(program)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|error| format!("Could not launch {label}: {error}"))?;
+    Ok(format!("Launched {label}."))
+}
+
+fn handle_router_action(action: &str) -> Result<String, String> {
+    if let Some(provider) = action.strip_prefix("provider:") {
+        if !matches!(provider, "connector" | "ollama" | "9router") {
+            return Err(format!("Unsupported MrFlow provider: {provider}"));
+        }
+        let body = serde_json::json!({ "active_provider": provider }).to_string();
+        router_api_request("provider-config", Some(&body))?;
+        return router_status_label();
+    }
+
+    match action {
+        "refresh" => router_status_label(),
+        "sync" => {
+            let response = router_api_request("sync-cloud", Some("{}"))?;
+            Ok(response
+                .get("message")
+                .and_then(Value::as_str)
+                .unwrap_or("Cloud vault sync completed.")
+                .to_string())
+        }
+        "clear" => {
+            let response = router_api_request("clear-cooldown", Some("{}"))?;
+            let cleared = response
+                .get("cleared_count")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            Ok(format!("Cleared cooldowns for {cleared} accounts."))
+        }
+        "dashboard" => launch_router_action(
+            "python3",
+            &["/opt/floworkos/connector/bin/mrflow-gui.py"],
+            "Router Dashboard (GTK)",
+        ),
+        "cli" => launch_router_action("/usr/local/bin/mrflow-terminal", &[], "MrFlow CLI"),
+        "sidebar" => launch_router_action(
+            "/usr/local/bin/mrflow-sidebar",
+            &["toggle"],
+            "MrFlow Sidebar",
+        ),
+        _ => Err(format!("Unknown MrFlow Router action: {action}")),
     }
 }
 
@@ -2701,7 +2818,9 @@ fn main() -> Result<(), slint::PlatformError> {
         }
 
         controls.set_mode(mode.clone());
-        let (width, height) = if mode == "power" {
+        let (width, height) = if mode == "router" {
+            (380, 246)
+        } else if mode == "power" {
             (270, 104)
         } else if mode == "screenshot" {
             (380, 420)
@@ -2743,6 +2862,11 @@ fn main() -> Result<(), slint::PlatformError> {
                 Ok(contrast) => controls.set_contrast_level(contrast),
                 Err(error) => eprintln!("[mr-flow-shell] {error}"),
             },
+            "router" => controls.set_router_status(
+                router_status_label()
+                    .unwrap_or_else(|error| format!("OFFLINE · {error}"))
+                    .into(),
+            ),
             _ => {}
         }
         controls.set_entrance_progress(0.0);
@@ -2790,6 +2914,20 @@ fn main() -> Result<(), slint::PlatformError> {
 
     let dismiss_popups_close = dismiss_popups.clone();
     quick_controls.on_close_requested(move || dismiss_popups_close());
+
+    let quick_controls_weak_router = quick_controls.as_weak();
+    quick_controls.on_router_action(move |action| {
+        let result = handle_router_action(&action);
+        if let Some(controls) = quick_controls_weak_router.upgrade() {
+            match result {
+                Ok(status) => controls.set_router_status(status.into()),
+                Err(error) => {
+                    eprintln!("[mr-flow-shell] MrFlow Router: {error}");
+                    controls.set_router_status(format!("ERROR · {error}").into());
+                }
+            }
+        }
+    });
 
     let dismiss_popups_power = dismiss_popups.clone();
     quick_controls.on_power_action(move |action| {

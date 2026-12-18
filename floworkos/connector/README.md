@@ -192,7 +192,6 @@ mrflow -p "ping" --skip-trust --approval-mode=sovereign
 │   ├── flowork-connector              <-- Pure Rust Gateway ELF (/opt/floworkos/connector-rs/, symlinked at /usr/local/bin/flowork-connector)
 │   ├── mrflow-gui.py                  <-- Desktop switchboard GUI
 │   ├── mrflow-router                  <-- Daemon lifecycle launcher
-│   └── mrflow-tray-menu.py            <-- System tray provider indicator
 ├── config/
 │   ├── default.json                   <-- Port, host, account limit & cooldown defaults
 │   ├── models.json                    <-- Model aliases & catalog definitions (`default_model`)

@@ -37,7 +37,7 @@ Flowork OS operates as a unified vertical architecture spanning from bare-metal 
 ```mermaid
 graph TD
     subgraph Layer5["Layer 5: Sovereign UI & Desktop Shell"]
-        UI_WM["Pure Rust Compositor & WM (flowork-wm / flowork-compositor)"]
+        UI_WM["Slint Shell + X11 transition (xfwm4; flowork-wm experimental)"]
         UI_NEMO["Nemo File Manager (12 Pinned Sovereign Bookmarks)"]
         UI_HUD["Alacritty Glass HUD, Plank Dock, Launchpad & Companion Sidebar"]
     end
@@ -113,7 +113,7 @@ graph TD
 * **Sibling Pure Rust Daemons (`crates/flowork-core-rs/`, `wm/`):**
   - **`flowork-neural-bus` (`/opt/floworkos/bin/flowork-neural-bus`):** Cross-app pub/sub, SSE stream, and pipeline orchestrator on **`http://127.0.0.1:18095`** (`FLOWORK_BUS_PORT`) plus UNIX socket (`bus.sock` / `/tmp/flowork-neural-bus.sock`), paired with `flowork-bus` (`ping`, `apps`, `pub`, `pipe`) and `flowork-pipe`. Supports `GET /api/bus/apps` auto-discovery (`18+` studio headless CLIs including `vectorcraft`, `kamidi-mastering-cli`, and `cutvii-cli`), `strict` mode, positional `args` resolution, and configurable timeouts (`5..600s`).
   - **`flowork-edits-daemon` (`/opt/floworkos/bin/flowork-edits-daemon`):** HTTP byte-range streaming media server and `.bsleditsx` bundler on `http://127.0.0.1:3456` (`FLOWORK_EDITS_PORT`).
-  - **`flowork-wm` (`/opt/floworkos/wm/`):** Custom Rust X11 window manager / compositor (`x11rb` + `cairo-rs`) integrated with the Quantum Glass UI shell.
+  - **`flowork-wm` (`/opt/floworkos/wm/`):** Experimental Rust X11 window manager (`x11rb`) with decorated client frames, titlebar close, titlebar drag-to-float, resize grip, and centered floating dialogs/transients. It has passed isolated Xephyr interaction checks; the current desktop session still uses `xfwm4` until broader EWMH, workspace, maximize/minimize, multi-monitor, and real-session recovery testing is complete.
   - **Core Utilities (`flowork-tool-discovery`, `flowork-tool-runner`, `flowork-tool-executor`, `flowork-lint-skills`):** Compiled Rust binaries backing tool discovery, skill linting, and execution (`flowork-tool-runner` also enforces kernel-gated Landlock rulesets via `FLOWORK_SANDBOX_MODE=auto|enforce|off`).
   - **Resilience, Screen Memory & Dev Tooling:** `flowork-sentinel-daemon`, Time-Lock snapshots (`flowork-snapshot` with Btrfs subvolumes and ext4 archive fallback), **FlowFS** multimodal semantic index (`flowfs_core.py`, `flowfs-indexer-daemon`, `flowfs-search`), `flowork-ambient-eye` (`Super+Shift+A`), `flow-app` / `flowpkg` (`.flowapp` + `remix`), and OpenCodeReview (`ocr`).
 

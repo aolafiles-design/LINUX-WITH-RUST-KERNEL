@@ -129,14 +129,13 @@ def test_sidebar_socket():
 
 def test_sidebar_scripts_syntax():
     scripts = [
-        "/opt/floworkos/apps/mrflow-sidebar/bin/mrflow-sidebar.py",
-        "/opt/floworkos/apps/mrflow-sidebar/bin/mrflow-tray-applet.py"
+        "/opt/floworkos/apps/mrflow-sidebar/bin/mrflow-sidebar.py"
     ]
     for s in scripts:
         res = subprocess.run(["python3", "-m", "py_compile", s], capture_output=True, text=True)
         if res.returncode != 0:
             return False, f"Syntax error in {s}: {res.stderr}"
-    return True, "Sidebar daemon and tray applet Python syntax 100% valid"
+    return True, "Sidebar daemon Python syntax 100% valid"
 
 def test_plank_dock_responsive():
     res = subprocess.run(["python3", "/opt/floworkos/theme/flowork-dock-responsive.py", "--sync"], capture_output=True, text=True, timeout=5)

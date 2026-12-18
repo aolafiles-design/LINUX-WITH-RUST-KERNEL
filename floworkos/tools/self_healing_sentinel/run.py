@@ -288,7 +288,7 @@ def wake_up_mrflow_agent(incident, actions):
             return False
         app_name = incident.get('app') or incident.get('target_app') or 'system'
         # Prevent recursive self-wakeups or wakes on IDE/agent host
-        if str(app_name).lower() in ('flowork-studio', 'mrflow', 'mrflow-sidebar', 'mrflow-tray-menu', 'mrflow-tray-applet', 'agent', 'language_server', 'code', 'node', 'qemu', 'emulator'):
+        if str(app_name).lower() in ('flowork-studio', 'mrflow', 'mrflow-sidebar', 'agent', 'language_server', 'code', 'node', 'qemu', 'emulator'):
             return False
 
         user = os.environ.get("USER") or os.environ.get("LOGNAME") or os.path.basename(os.path.expanduser("~"))

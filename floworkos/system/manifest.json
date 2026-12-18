@@ -3401,12 +3401,6 @@
       "mode": "664",
       "target": "/etc/systemd/system/flowork-sentinel.service"
     },
-    "system/systemd/mrflow-tray.service": {
-      "sha256": "103fae3954e9b9c8eec203b730418321980db41a902d83f5ecc0caf44599ce5b",
-      "size": 313,
-      "mode": "644",
-      "target": "/etc/systemd/system/mrflow-tray.service"
-    },
     "system/systemd/flowork-cgroup-guardian.service": {
       "sha256": "02f63bd12d5c3d185a173f39a9910fbc2b799698dfeed1496ea552f890225e66",
       "size": 355,

@@ -232,14 +232,41 @@ check_prerequisites() {
         return 1
     fi
 
-    # 5b. Flowork Quantum Glass & Design System Integrity Guard
-    if grep -q 'value="Flowork-Quantum-Glass"' /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml 2>/dev/null \
-        && [ -f "/usr/share/themes/Flowork-Quantum-Glass/xfwm4/themerc" ] \
-        && [ -f "/etc/skel/.themes/Flowork-Quantum-Glass/xfwm4/themerc" ] \
-        && [ -f "/usr/share/icons/Flowork-Quantum-Glass/index.theme" ]; then
-        echo "│ [✓] Flowork Quantum Glass Integration (Skel xsettings, xfwm4 & Icons) : OK"
+    # 5b. Stock GTK/xfwm fallbacks + independent Flowork icon theme.
+    if grep -Fxq 'gtk-theme-name=Adwaita-dark' /etc/skel/.config/gtk-3.0/settings.ini 2>/dev/null \
+        && grep -q 'value="Adwaita-dark"' /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml 2>/dev/null \
+        && grep -q 'value="Default"' /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml 2>/dev/null \
+        && grep -Fxq 'theme-name=Adwaita-dark' "${FLOWORK_ROOT}/system/lightdm/slick-greeter.conf" \
+        && grep -Fxq 'cursor-theme-name=Adwaita' "${FLOWORK_ROOT}/system/lightdm/slick-greeter.conf" \
+        && [ -f "/usr/share/themes/Adwaita-dark/gtk-3.0/gtk.css" ] \
+        && [ -f "/usr/share/themes/Default/xfwm4/themerc" ] \
+        && [ -d "/usr/share/icons/Adwaita/cursors" ] \
+        && [ -f "/usr/share/icons/Papirus-Dark/index.theme" ] \
+        && [ -f "/usr/share/icons/Flowork-Quantum-Glass/index.theme" ] \
+        && ! grep -Eq 'WhiteSur|breeze-dark' /usr/share/icons/Flowork-Quantum-Glass/index.theme \
+        && [ ! -e "${FLOWORK_ROOT}/theme/themes/Flowork-Quantum-Glass" ] \
+        && [ ! -e "${FLOWORK_ROOT}/theme/themes/WhiteSur-Dark" ] \
+        && [ ! -e "${FLOWORK_ROOT}/theme/icons/WhiteSur-cursors" ] \
+        && [ ! -e "${FLOWORK_ROOT}/theme/icons/WhiteSur-dark" ] \
+        && [ ! -e "/usr/share/themes/Flowork-Quantum-Glass" ] \
+        && ! find /usr/share/themes -maxdepth 1 -iname 'WhiteSur*' -print -quit | grep -q . \
+        && ! find /usr/share/icons -maxdepth 1 -iname 'WhiteSur*' -print -quit | grep -q . \
+        && [ ! -e "/usr/share/icons/WhiteSur-cursors" ] \
+        && [ ! -e "/usr/share/icons/WhiteSur-dark" ] \
+        && [ ! -e "/usr/share/icons/WhiteSur" ] \
+        && [ ! -e "/usr/share/icons/WhiteSur-light" ] \
+        && [ ! -e "/etc/skel/.themes/Flowork-Quantum-Glass" ] \
+        && ! find /etc/skel/.themes -maxdepth 1 -iname 'WhiteSur*' -print -quit 2>/dev/null | grep -q . \
+        && [ ! -e "${REAL_HOME}/.themes/Flowork-Quantum-Glass" ] \
+        && ! find "${REAL_HOME}/.themes" -maxdepth 1 -iname 'WhiteSur*' -print -quit 2>/dev/null | grep -q . \
+        && [ ! -e "/etc/gtk-3.0/gtk.css" ] \
+        && [ ! -e "/etc/skel/.config/gtk-3.0/gtk.css" ] \
+        && [ ! -e "/etc/skel/.config/gtk-4.0/gtk.css" ] \
+        && [ ! -e "${REAL_HOME}/.config/gtk-3.0/gtk.css" ] \
+        && [ ! -e "${REAL_HOME}/.config/gtk-4.0/gtk.css" ]; then
+        echo "│ [✓] Adwaita GTK/xfwm/greeter + Flowork icons; legacy themes removed : OK"
     else
-        echo "│ [✗] Flowork-Quantum-Glass missing in /etc/skel xsettings, xfwm4, or icon theme!"
+        echo "│ [✗] GTK/xfwm/greeter migration or legacy theme cleanup is incomplete!"
         return 1
     fi
 
@@ -283,12 +310,10 @@ check_prerequisites() {
     if [ -x "${FLOWORK_ROOT}/bin/flowork-screenshot" ] \
         && [ -f "${FLOWORK_ROOT}/apps/flowork-screenshot.desktop" ] \
         && [ -f "${FLOWORK_ROOT}/icons/screenshot-camera.png" ] \
-        && grep -Fxq "flowork-screenshot.desktop" "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" \
-        && grep -qF 'value="14"' "${FLOWORK_ROOT}/session/flowork-session.sh" \
-        && grep -qF 'flowork-screenshot.desktop' "${FLOWORK_ROOT}/session/flowork-session.sh"; then
-        echo "│ [✓] Drag-to-Capture Screenshot Launcher & Panel Entry : ISO Ready"
+        && grep -Fxq "flowork-screenshot.desktop" "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt"; then
+        echo "│ [✓] Screenshot utility, launcher, icon, and ISO allowlist : ISO Ready"
     else
-        echo "│ [✗] Screenshot utility, panel launcher, icon, or ISO allowlist entry missing!"
+        echo "│ [✗] Screenshot utility, launcher, icon, or ISO allowlist entry missing!"
         return 1
     fi
 
@@ -304,8 +329,9 @@ check_prerequisites() {
         && [ -f "${FLOWORK_ROOT}/apps/flowork-start-menu/README.md" ] \
         && [ -f "${FLOWORK_ROOT}/apps/flowork-start-menu.desktop" ] \
         && grep -Fxq 'Name=Flowork Start Menu (Preview)' "${FLOWORK_ROOT}/apps/flowork-start-menu.desktop" \
-        && grep -Fq '<property name="plugin-1" type="string" value="whiskermenu">' "${FLOWORK_ROOT}/session/flowork-session.sh" \
-        && grep -Fq 'value="xfce4-popup-whiskermenu"' "${FLOWORK_ROOT}/session/flowork-session.sh" \
+        && ! grep -Fq 'flowork-panel.service' "${FLOWORK_ROOT}/session/flowork-session.sh" \
+        && ! grep -Fq 'nohup xfce4-panel' "${FLOWORK_ROOT}/session/flowork-session.sh" \
+        && grep -Fxq 'Hidden=true' "${FLOWORK_ROOT}/session/flowork-panel.desktop" \
         && grep -Fxq "flowork-start-menu.desktop" "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" \
         && grep -Fq 'backend-winit' "${FLOWORK_ROOT}/apps/flowork-start-menu/Cargo.toml" \
         && grep -Fq 'renderer-femtovg' "${FLOWORK_ROOT}/apps/flowork-start-menu/Cargo.toml" \
@@ -345,13 +371,6 @@ check_prerequisites() {
         echo "│ [✓] Python Inline Apport Hook Guard (-c / -) : OK"
     else
         echo "│ [!] Apport Python Hook missing -c guard (/usr/lib/python3/dist-packages/apport_python_hook.py)"
-    fi
-
-    if [ -x "/usr/local/bin/mrflow-tray-applet" ] && [ -e "/etc/systemd/user/default.target.wants/flowork-mrflow-tray-applet.service" ]; then
-        echo "│ [✓] Mr. Flow Header Tray Applet & Systemd Unit : OK"
-    else
-        echo "│ [✗] /usr/local/bin/mrflow-tray-applet or systemd want link missing!"
-        return 1
     fi
 
     if [ -x "${FLOWORK_ROOT}/bin/flowork-sync-bookmarks" ] \
@@ -926,10 +945,11 @@ PY_SYNC_DESKTOP
 install_slint_desktop_profile() {
     local service_source="${FLOWORK_ROOT}/system/systemd/mr-flow-slint-shell.service"
     local shell_binary="${FLOWORK_ROOT}/theme/themes/MR-FLOW-Slint/mr-flow-shell"
+    local panel_autostart_source="${FLOWORK_ROOT}/session/flowork-panel.desktop"
     local profile
 
-    if [ ! -x "$shell_binary" ] || [ ! -f "$service_source" ]; then
-        echo "[FATAL] Slint desktop runtime or systemd service source is missing." >&2
+    if [ ! -x "$shell_binary" ] || [ ! -f "$service_source" ] || [ ! -f "$panel_autostart_source" ]; then
+        echo "[FATAL] Slint runtime, service, or legacy-panel profile source is missing." >&2
         return 1
     fi
 
@@ -937,14 +957,19 @@ install_slint_desktop_profile() {
     for profile in /etc/skel /home/flowork; do
         local user_units="${profile}/.config/systemd/user"
         local wants="${user_units}/default.target.wants"
+        local autostart="${profile}/.config/autostart/flowork-panel.desktop"
         sudo install -D -m 0644 "$service_source" "${user_units}/mr-flow-slint-shell.service"
         sudo install -d "$wants"
         sudo ln -sfn ../mr-flow-slint-shell.service "${wants}/mr-flow-slint-shell.service"
+
+        sudo install -d "$(dirname "$autostart")"
+        sudo install -m 0644 "$panel_autostart_source" "$autostart"
 
         sudo rm -f "${user_units}/flowork-panel.service" "${wants}/flowork-panel.service"
         sudo ln -sfn /dev/null "${user_units}/flowork-panel.service"
 
         if ! sudo test -f "${user_units}/mr-flow-slint-shell.service" \
+            || ! sudo grep -Fxq "Hidden=true" "$autostart" \
             || [ "$(sudo readlink "${wants}/mr-flow-slint-shell.service")" != "../mr-flow-slint-shell.service" ] \
             || [ "$(sudo readlink "${user_units}/flowork-panel.service")" != "/dev/null" ] \
             || sudo test -e "${wants}/flowork-panel.service"; then
@@ -953,9 +978,10 @@ install_slint_desktop_profile() {
         fi
     done
     sudo chown 1000:1000 /home/flowork/.config/systemd/user/mr-flow-slint-shell.service \
-        /home/flowork/.config/systemd/user/default.target.wants
+        /home/flowork/.config/systemd/user/default.target.wants \
+        /home/flowork/.config/autostart/flowork-panel.desktop
     sudo chown -h 1000:1000 /home/flowork/.config/systemd/user/default.target.wants/mr-flow-slint-shell.service
-    echo "   ✓ Slint shell enabled; legacy Flowork panel masked in /etc/skel and /home/flowork."
+    echo "   ✓ Slint shell enabled; legacy Flowork panel masked and autostart disabled in both profiles."
 }
 
 build_iso() {
@@ -1377,10 +1403,6 @@ EOF_EXCLUDE
     if [ -f "${FLOWORK_ROOT}/system/tmpfiles.d/flowork.conf" ]; then
         echo "etc/tmpfiles.d/flowork.conf" >> "$EXCLUDE_FILE"
     fi
-    if [ -f "${FLOWORK_ROOT}/system/systemd/mrflow-tray.service" ]; then
-        echo "etc/systemd/user/mrflow-tray.service" >> "$EXCLUDE_FILE"
-        echo "etc/skel/.config/systemd/user/mrflow-tray.service" >> "$EXCLUDE_FILE"
-    fi
     if [ -f "${FLOWORK_ROOT}/system/systemd/flowork-sysd.service" ]; then
         echo "etc/systemd/user/flowork-sysd.service" >> "$EXCLUDE_FILE"
         echo "etc/xdg/systemd/user/flowork-sysd.service" >> "$EXCLUDE_FILE"
@@ -1654,10 +1676,6 @@ EOF_PSEUDO
     fi
     if [ -f "${FLOWORK_ROOT}/system/tmpfiles.d/flowork.conf" ]; then
         echo "etc/tmpfiles.d/flowork.conf f 644 0 0 cat ${FLOWORK_ROOT}/system/tmpfiles.d/flowork.conf" >> "$PSEUDO_FILE"
-    fi
-    if [ -f "${FLOWORK_ROOT}/system/systemd/mrflow-tray.service" ]; then
-        echo "etc/systemd/user/mrflow-tray.service f 644 0 0 cat ${FLOWORK_ROOT}/system/systemd/mrflow-tray.service" >> "$PSEUDO_FILE"
-        echo "etc/skel/.config/systemd/user/mrflow-tray.service f 644 0 0 cat ${FLOWORK_ROOT}/system/systemd/mrflow-tray.service" >> "$PSEUDO_FILE"
     fi
     if [ -f "${FLOWORK_ROOT}/system/systemd/flowork-sysd.service" ]; then
         echo "etc/systemd/user/flowork-sysd.service f 644 0 0 cat ${FLOWORK_ROOT}/system/systemd/flowork-sysd.service" >> "$PSEUDO_FILE"

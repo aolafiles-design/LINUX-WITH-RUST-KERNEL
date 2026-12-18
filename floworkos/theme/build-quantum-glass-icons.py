@@ -10,7 +10,7 @@ os.makedirs(THEME_DIR, exist_ok=True)
 INDEX_THEME = """[Icon Theme]
 Name=Flowork-Quantum-Glass
 Comment=Flowork OS Sovereign Pure Optical Crystal Glass Icon Theme
-Inherits=Papirus-Dark,WhiteSur-dark,breeze-dark,Adwaita,hicolor
+Inherits=Papirus-Dark,Adwaita,hicolor
 Directories=places/scalable,apps/scalable,actions/scalable,categories/scalable,devices/scalable,status/scalable,mimetypes/scalable,places/48,apps/48,actions/48,categories/48,devices/48,status/48,places/32,apps/32,actions/32,places/22,apps/22,actions/22,places/16,apps/16,actions/16
 
 [places/scalable]

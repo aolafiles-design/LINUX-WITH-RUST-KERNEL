@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # 🚀 Flowork Sovereign Linux OS — Integrated Desktop Session Runner
-# Architecture: Pure Standalone Flowork Shell (Xfwm4 + Xfce4-Panel + Plank)
+# Architecture: Slint shell with transitional Xfwm4 window management
 # Ultra-Lightweight, Modern & Blazingly Fast (<50MB RAM Footprint)
 # Co-authored-by: Flowork OS <agent@floworkos.com>
 # =============================================================================
@@ -28,6 +28,13 @@ export FLOWORK_VERSION="1.0.0"
 export XDG_CURRENT_DESKTOP="Flowork"
 export XDG_SESSION_DESKTOP="flowork"
 export DESKTOP_SESSION="flowork"
+
+# The Slint shell replaces the legacy Xfce panel.
+if ! install -D -m 0644 "$FLOWORK_OS_ROOT/session/flowork-panel.desktop" \
+  "$HOME/.config/autostart/flowork-panel.desktop"; then
+  printf '[Flowork] Failed to disable the legacy Xfce panel autostart.\n' >&2
+  exit 1
+fi
 
 # Enforce Pure Optical Crystal Glass 32-bit RGBA visuals across GTK3 applications
 if [ -f "/usr/lib/x86_64-linux-gnu/libflowork-glass.so" ]; then
@@ -60,16 +67,14 @@ if [ -d "$FLOWORK_OS_ROOT/icons" ]; then
   fi
 fi
 
-# 2. Configure GTK Theme, Icons, and CSD Decoration Layout
+# 2. Use the system Adwaita theme for remaining GTK applications; Flowork
+#    icon assets remain a separate icon theme.
 mkdir -p "$HOME/.config/gtk-3.0" "$HOME/.config/xsettingsd"
-if [ ! -f "$HOME/.config/gtk-3.0/gtk.css" ] || ! grep -q "scale trough" "$HOME/.config/gtk-3.0/gtk.css" 2>/dev/null; then
-  cp -f /usr/share/themes/Flowork-Quantum-Glass/gtk-3.0/gtk.css "$HOME/.config/gtk-3.0/gtk.css" 2>/dev/null || true
-fi
 cat << 'EOF_GTK3' > "$HOME/.config/gtk-3.0/settings.ini"
 [Settings]
-gtk-theme-name=Flowork-Quantum-Glass
+gtk-theme-name=Adwaita-dark
 gtk-icon-theme-name=Flowork-Quantum-Glass
-gtk-cursor-theme-name=breeze_cursors
+gtk-cursor-theme-name=Adwaita
 gtk-font-name=Inter 10
 gtk-application-prefer-dark-theme=1
 gtk-button-images=1
@@ -84,16 +89,16 @@ gtk-decoration-layout=:minimize,maximize,close
 EOF_GTK3
 
 cat << 'EOF_GTK2' > "$HOME/.gtkrc-2.0"
-gtk-theme-name="Flowork-Quantum-Glass"
+gtk-theme-name="Adwaita-dark"
 gtk-icon-theme-name="Flowork-Quantum-Glass"
 gtk-font-name="Inter 10"
-gtk-cursor-theme-name="breeze_cursors"
+gtk-cursor-theme-name="Adwaita"
 EOF_GTK2
 
 cat << 'EOF_XSETTINGS' > "$HOME/.config/xsettingsd/xsettingsd.conf"
-Net/ThemeName "Flowork-Quantum-Glass"
+Net/ThemeName "Adwaita-dark"
 Net/IconThemeName "Flowork-Quantum-Glass"
-Gtk/CursorThemeName "breeze_cursors"
+Gtk/CursorThemeName "Adwaita"
 Gtk/FontName "Inter 10"
 Net/EnableEventSounds 0
 Net/EnableInputFeedbackSounds 0
@@ -104,143 +109,24 @@ Xft/RGBA "rgb"
 Gtk/DecorationLayout ":minimize,maximize,close"
 EOF_XSETTINGS
 
-# 3. Configure Standalone Window Manager (xfwm4 - Flowork Quantum Glass)
+# Remove the obsolete Flowork GTK theme overrides so GTK uses its installed
+# Adwaita theme without old CSS leaking through.
+rm -f "$HOME/.config/gtk-3.0/gtk.css" "$HOME/.config/gtk-4.0/gtk.css"
+
+# 3. Configure the retained X11 fallback window manager with its stock theme.
 FLOWORK_SW_COMPOSITOR=0
-FLOWORK_WM_COMP_FLAG="--compositor=off"
-XFWM4_USE_COMP="false"
-XFWM4_SHADOW="true"
 if [ -x "$FLOWORK_OS_ROOT/bin/flowork-compositor" ] && "$FLOWORK_OS_ROOT/bin/flowork-compositor" --is-software >/dev/null 2>&1; then
   FLOWORK_SW_COMPOSITOR=1
-  FLOWORK_WM_COMP_FLAG="--compositor=on"
-  XFWM4_USE_COMP="true"
-  XFWM4_SHADOW="false"
 fi
 
-mkdir -p "$HOME/.config/xfce4/xfconf/xfce-perchannel-xml"
-cat << EOF_XFWM4 > "$HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
-<?xml version="1.0" encoding="UTF-8"?>
-<channel name="xfwm4" version="1.0">
-  <property name="general" type="empty">
-    <property name="theme" type="string" value="Flowork-Quantum-Glass"/>
-    <property name="button_layout" type="string" value="|HMC"/>
-    <property name="borderless_maximize" type="bool" value="false"/>
-    <property name="title_alignment" type="string" value="center"/>
-    <property name="use_compositing" type="bool" value="${XFWM4_USE_COMP}"/>
-    <property name="show_frame_shadow" type="bool" value="${XFWM4_SHADOW}"/>
-    <property name="show_popup_shadow" type="bool" value="${XFWM4_SHADOW}"/>
-    <property name="box_move" type="bool" value="false"/>
-    <property name="box_resize" type="bool" value="false"/>
-  </property>
-</channel>
-EOF_XFWM4
-
-# 4. Configure Modern Top Bar (xfce4-panel - 28px Cupertino style)
-cat << 'EOF_PANEL' > "$HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
-<?xml version="1.0" encoding="UTF-8"?>
-<channel name="xfce4-panel" version="1.0">
-  <property name="configver" type="int" value="2"/>
-  <property name="panels" type="array">
-    <value type="int" value="1"/>
-    <property name="dark-mode" type="bool" value="true"/>
-    <property name="panel-1" type="empty">
-      <property name="position" type="string" value="p=6;x=0;y=0"/>
-      <property name="length" type="uint" value="100"/>
-      <property name="position-locked" type="bool" value="true"/>
-      <property name="icon-size" type="uint" value="18"/>
-      <property name="size" type="uint" value="28"/>
-      <property name="autohide-behavior" type="uint" value="2"/>
-      <property name="plugin-ids" type="array">
-        <value type="int" value="1"/>
-        <value type="int" value="11"/>
-        <value type="int" value="3"/>
-        <value type="int" value="9"/>
-        <value type="int" value="8"/>
-        <value type="int" value="13"/>
-        <value type="int" value="14"/>
-      </property>
-    </property>
-  </property>
-  <property name="plugins" type="empty">
-    <property name="plugin-1" type="string" value="whiskermenu">
-      <property name="button-title" type="string" value=""/>
-      <property name="button-icon" type="string" value="/usr/share/icons/flowork/flowork-emblem.svg"/>
-      <property name="button-single-row" type="bool" value="true"/>
-      <property name="view-mode" type="int" value="0"/>
-      <property name="category-show-name" type="bool" value="true"/>
-    </property>
-    <property name="plugin-3" type="string" value="separator">
-      <property name="expand" type="bool" value="true"/>
-      <property name="style" type="uint" value="0"/>
-    </property>
-    <property name="plugin-8" type="string" value="systray">
-      <property name="square-icons" type="bool" value="true"/>
-    </property>
-    <property name="plugin-9" type="string" value="pulseaudio">
-      <property name="enable-keyboard-shortcuts" type="bool" value="true"/>
-      <property name="show-notifications" type="bool" value="true"/>
-    </property>
-    <property name="plugin-10" type="string" value="launcher">
-      <property name="items" type="array">
-        <value type="string" value="flowork-power-menu.desktop"/>
-      </property>
-    </property>
-    <property name="plugin-11" type="string" value="tasklist">
-      <property name="show-labels" type="bool" value="true"/>
-      <property name="flat-buttons" type="bool" value="true"/>
-      <property name="show-handle" type="bool" value="false"/>
-      <property name="grouping" type="uint" value="0"/>
-      <property name="include-all-monitors" type="bool" value="true"/>
-      <property name="switch-workspace-on-unminimize" type="bool" value="true"/>
-      <property name="icon-size" type="uint" value="16"/>
-      <property name="max-button-length" type="int" value="10"/>
-      <property name="min-button-length" type="int" value="96"/>
-    </property>
-    <property name="plugin-13" type="string" value="launcher">
-      <property name="items" type="array">
-        <value type="string" value="file-manager.desktop"/>
-      </property>
-    </property>
-    <property name="plugin-14" type="string" value="launcher">
-      <property name="items" type="array">
-        <value type="string" value="flowork-screenshot.desktop"/>
-      </property>
-    </property>
-  </property>
-</channel>
-EOF_PANEL
-
-# Configure Top Header Launchers & Whisker Menu
-mkdir -p "$HOME/.config/xfce4/panel/launcher-6" "$HOME/.config/xfce4/panel/launcher-10" "$HOME/.config/xfce4/panel/launcher-13" "$HOME/.config/xfce4/panel/launcher-14"
-rm -rf "$HOME/.config/xfce4/panel/launcher-2"
-rm -rf "$HOME/.config/xfce4/panel/launcher-7" 2>/dev/null || true
-if ! install -m 0644 "$FLOWORK_OS_ROOT/apps/flowork-screenshot.desktop" "$HOME/.config/xfce4/panel/launcher-14/flowork-screenshot.desktop"; then
-  printf '[Flowork] Failed to install screenshot launcher in the top panel.\n' >&2
-  exit 1
+if command -v xfconf-query >/dev/null 2>&1; then
+  xfconf-query -c xsettings -p /Net/ThemeName -s 'Adwaita-dark' --create -t string 2>/dev/null || true
+  xfconf-query -c xsettings -p /Net/IconThemeName -s 'Flowork-Quantum-Glass' --create -t string 2>/dev/null || true
+  xfconf-query -c xsettings -p /Gtk/CursorThemeName -s 'Adwaita' --create -t string 2>/dev/null || true
+  xfconf-query -c xfwm4 -p /general/theme -s 'Default' --create -t string 2>/dev/null || true
+  xfconf-query -c xfwm4 -p /general/button_layout -s '|HMC' --create -t string 2>/dev/null || true
+  xfconf-query -c xfwm4 -p /general/use_compositing -s false --create -t bool 2>/dev/null || true
 fi
-cat << 'EOF_FILE_MANAGER' > "$HOME/.config/xfce4/panel/launcher-13/file-manager.desktop"
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=Files
-Comment=Open the file manager
-Exec=nemo %U
-Icon=file-manager
-Terminal=false
-Categories=System;FileTools;FileManager;
-StartupNotify=true
-EOF_FILE_MANAGER
-cat << 'EOF_LAUNCHER' > "$HOME/.config/xfce4/panel/launcher-10/flowork-power-menu.desktop"
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=Power & Session
-GenericName=Session Controls
-Comment=Lock, Suspend, Restart or Shut Down Flowork OS
-Exec=/usr/local/bin/flowork-power-menu
-Icon=system-shutdown-symbolic
-Terminal=false
-Categories=System;
-EOF_LAUNCHER
 
 # Keep profile manager command aliases available to desktop actions.
 mkdir -p "$HOME/.local/bin"
@@ -263,7 +149,6 @@ cat << 'EOF_KB' > "$HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard
       <property name="&lt;Super&gt;space" type="string" value="/usr/local/bin/flowork-spotlight"/>
       <property name="&lt;Super&gt;a" type="string" value="/usr/local/bin/flowork-launchpad"/>
       <property name="F4" type="string" value="/usr/local/bin/flowork-launchpad"/>
-      <property name="&lt;Alt&gt;F1" type="string" value="xfce4-popup-whiskermenu"/>
       <property name="&lt;Primary&gt;&lt;Alt&gt;Delete" type="string" value="flowork-power-menu"/>
       <property name="XF86MonBrightnessUp" type="string" value="/usr/local/bin/flowork-brightness up"/>
       <property name="XF86MonBrightnessDown" type="string" value="/usr/local/bin/flowork-brightness down"/>
@@ -389,18 +274,17 @@ gsettings set org.nemo.window-state sidebar-bookmark-breakpoint 20 2>/dev/null |
 gsettings set org.nemo.window-state start-with-menu-bar false 2>/dev/null || true
 
 # Enforce Flowork OS themes across Cinnamon & GNOME environments
-gsettings set org.cinnamon.desktop.interface gtk-theme 'Flowork-Quantum-Glass' 2>/dev/null || true
+gsettings set org.cinnamon.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null || true
 gsettings set org.cinnamon.desktop.interface icon-theme 'Flowork-Quantum-Glass' 2>/dev/null || true
-gsettings set org.cinnamon.desktop.interface cursor-theme 'breeze_cursors' 2>/dev/null || true
-gsettings set org.cinnamon.theme name 'Flowork-Quantum-Glass' 2>/dev/null || true
-gsettings set org.gnome.desktop.interface gtk-theme 'Flowork-Quantum-Glass' 2>/dev/null || true
+gsettings set org.cinnamon.desktop.interface cursor-theme 'Adwaita' 2>/dev/null || true
+gsettings set org.cinnamon.theme name 'Adwaita-dark' 2>/dev/null || true
+gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null || true
 gsettings set org.gnome.desktop.interface icon-theme 'Flowork-Quantum-Glass' 2>/dev/null || true
-gsettings set org.gnome.desktop.interface cursor-theme 'breeze_cursors' 2>/dev/null || true
+gsettings set org.gnome.desktop.interface cursor-theme 'Adwaita' 2>/dev/null || true
+gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
 
 # Ensure custom GTK 3.0 CSS is initialized
-if [ ! -f "$HOME/.config/gtk-3.0/gtk.css" ] && [ -f "/etc/gtk-3.0/gtk.css" ]; then
-  cp /etc/gtk-3.0/gtk.css "$HOME/.config/gtk-3.0/gtk.css"
-fi
+
 
 # Clean standard and sovereign bookmarks (Dynamic $HOME + Apps + 11 Canonical Pillars)
 mkdir -p "$HOME/.config/gtk-3.0"
@@ -473,11 +357,6 @@ if [ -x "/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1" ] && ! 
 fi
 if command -v nm-applet >/dev/null 2>&1 && ! pgrep -f "nm-applet" >/dev/null 2>&1; then
   nm-applet &
-fi
-
-# 12. Bind Super Key to Flowork Menu via xcape
-if command -v xcape >/dev/null 2>&1 && ! pgrep -f "xcape" >/dev/null 2>&1; then
-  xcape -e 'Super_L=Alt_L|F1' &
 fi
 
 # 13. Launch Flowork System Daemon (Pure Rust on port 18090)
@@ -555,7 +434,6 @@ fi
 if command -v systemctl >/dev/null 2>&1; then
   systemctl --user daemon-reload 2>/dev/null || true
   systemctl --user start xfce4-notifyd.service 2>/dev/null || true
-  systemctl --user start flowork-panel.service 2>/dev/null || true
   systemctl --user start flowork-voice-daemon.service 2>/dev/null || true
   systemctl --user start flowork-compositor.service 2>/dev/null || true
   systemctl --user start flowork-menu-autoclose.service 2>/dev/null || true
@@ -576,44 +454,9 @@ if command -v xfconf-query >/dev/null 2>&1; then
   xfconf-query -c pointers -p /Default/Properties/libinput_Natural_Scrolling_Enabled -n -t int -s 1 2>/dev/null || true
 fi
 
-# Panel configuration & Direct Fallback
+# Remove stale Whisker-menu binding left by older Flowork sessions.
 if command -v xfconf-query >/dev/null 2>&1; then
-  xfconf-query -c xfce4-panel -p /panels/panel-1/plugin-ids -s 1 -t int -s 11 -t int -s 3 -t int -s 9 -t int -s 8 -t int -s 13 -t int -s 14 -t int -a 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-3 -n -t string -s "separator" 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-3/expand -n -t bool -s true 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-12 -r -R 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-2 -r -R 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-13 -n -t string -s "launcher" 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-13/items -s "file-manager.desktop" -a 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-14 -n -t string -s "launcher" 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-14/items -r 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-14/items -n -t string -s "flowork-screenshot.desktop" -a 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-1 -r -R 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-1 -n -t string -s "whiskermenu" 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-title -n -t string -s "" 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon -n -t string -s "/usr/share/icons/flowork/flowork-emblem.svg" 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-11 -n -t string -s "tasklist" 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-11/show-labels -n -t bool -s true 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-11/flat-buttons -n -t bool -s true 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-11/show-handle -n -t bool -s false 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-11/grouping -n -t uint -s 0 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-11/include-all-monitors -n -t bool -s true 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-11/switch-workspace-on-unminimize -n -t bool -s true 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-11/icon-size -n -t uint -s 16 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-11/max-button-length -n -t int -s 10 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-11/min-button-length -n -t int -s 96 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-8 -n -t string -s "systray" 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-8/square-icons -n -t bool -s true 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-9 -n -t string -s "pulseaudio" 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-9/enable-keyboard-shortcuts -n -t bool -s true 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-9/show-notifications -n -t bool -s true 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-2 -r -R 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-13 -n -t string -s "launcher" 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-13/items -s "file-manager.desktop" -a 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-14 -n -t string -s "launcher" 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-14/items -r 2>/dev/null || true
-  xfconf-query -c xfce4-panel -p /plugins/plugin-14/items -n -t string -s "flowork-screenshot.desktop" -a 2>/dev/null || true
-  xfconf-query -c xfce4-keyboard-shortcuts -p /commands/custom/'<Alt>F1' -n -t string -s "xfce4-popup-whiskermenu" 2>/dev/null || true
+  xfconf-query -c xfce4-keyboard-shortcuts -p /commands/custom/'<Alt>F1' -r 2>/dev/null || true
 
   # Audio & Brightness Keyboard Shortcuts
   xfconf-query -c xfce4-keyboard-shortcuts -p /commands/custom/XF86AudioRaiseVolume -n -t string -s "pactl set-sink-volume @DEFAULT_SINK@ +5%" 2>/dev/null || true
@@ -643,14 +486,6 @@ if command -v xfsettingsd >/dev/null 2>&1 && ! pgrep -f "xfsettingsd" >/dev/null
   nohup xfsettingsd --daemon --disable-wm-check </dev/null >/dev/null 2>&1 & disown
 fi
 
-if command -v xfce4-panel >/dev/null 2>&1 && ! pgrep -f "xfce4-panel" >/dev/null 2>&1; then
-  nohup xfce4-panel --disable-wm-check </dev/null >/dev/null 2>&1 & disown
-fi
-
-# mrflow-tray-menu disabled in top header as per user directive
-# if [ -x "/usr/local/bin/mrflow-tray-menu" ] && ! pgrep -f "mrflow-tray-menu" >/dev/null 2>&1; then
-#   (sleep 2 && /usr/local/bin/mrflow-tray-menu &) &
-# fi
 
 # Standby Android Micro-VM Subsystem Daemon (Always-On Instant APK Launches)
 if [ -x "$FLOWORK_OS_ROOT/bin/flowork-apk" ] && ! pgrep -f "flowork-apk daemon" >/dev/null 2>&1 && ! pgrep -f "qemu-system-.*FlowOS_Desktop" >/dev/null 2>&1; then
@@ -671,15 +506,6 @@ if [ "${FLOWORK_SW_COMPOSITOR:-0}" -eq 0 ]; then
     picom --config "$FLOWORK_OS_ROOT/theme/picom-quantum.conf" -b 2>/dev/null || \
     picom --backend xrender --config "$FLOWORK_OS_ROOT/theme/picom-quantum.conf" -b 2>/dev/null || true
   fi
-fi
-
-if command -v xfconf-query >/dev/null 2>&1; then
-  xfconf-query -c xfwm4 -p /general/use_compositing -s "${XFWM4_USE_COMP}" --create -t bool 2>/dev/null || true
-  xfconf-query -c xfwm4 -p /general/show_frame_shadow -s "${XFWM4_SHADOW}" --create -t bool 2>/dev/null || true
-  xfconf-query -c xfwm4 -p /general/show_popup_shadow -s "${XFWM4_SHADOW}" --create -t bool 2>/dev/null || true
-  xfconf-query -c xfwm4 -p /general/theme -s 'Flowork-Quantum-Glass' --create -t string 2>/dev/null || true
-  xfconf-query -c xfwm4 -p /general/button_layout -s '|HMC' --create -t string 2>/dev/null || true
-  xfconf-query -c xfwm4 -p /general/borderless_maximize -s false --create -t bool 2>/dev/null || true
 fi
 
 # Default Sovereign Media Player for Video Formats
@@ -705,8 +531,8 @@ if [ -x "$FLOWORK_OS_ROOT/bin/flowork-user-profile" ]; then
 fi
 
 # 22. Launch Sovereign Window Manager with Crash-Resistant Loop (Never Logout)
-echo "[Flowork Session] Launching Sovereign Window Manager on $TARGET_DISPLAY (${FLOWORK_WM_COMP_FLAG})..."
+echo "[Flowork Session] Launching X11 fallback window manager on $TARGET_DISPLAY..."
 while true; do
-  xfwm4 "${FLOWORK_WM_COMP_FLAG}" "$@" || true
+  xfwm4 --compositor=off "$@" || true
   sleep 1
 done

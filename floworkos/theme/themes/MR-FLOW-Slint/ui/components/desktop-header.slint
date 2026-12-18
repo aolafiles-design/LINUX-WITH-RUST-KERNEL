@@ -56,6 +56,33 @@ export component HeaderIconButton inherits Rectangle {
         Close {}
     }
 
+    if root.glyph == "router" : Path {
+        x: 10px;
+        y: 10px;
+        width: 20px;
+        height: 20px;
+        viewbox-width: 20;
+        viewbox-height: 20;
+        fill: transparent;
+        stroke: root.current-icon-color;
+        stroke-width: 1.8px;
+        MoveTo { x: 10; y: 10; }
+        LineTo { x: 4; y: 4; }
+        MoveTo { x: 10; y: 10; }
+        LineTo { x: 16; y: 4; }
+        MoveTo { x: 10; y: 10; }
+        LineTo { x: 10; y: 17; }
+        MoveTo { x: 2; y: 4; }
+        ArcTo { x: 6; y: 4; radius-x: 2; radius-y: 2; sweep: true; }
+        ArcTo { x: 2; y: 4; radius-x: 2; radius-y: 2; sweep: true; }
+        MoveTo { x: 14; y: 4; }
+        ArcTo { x: 18; y: 4; radius-x: 2; radius-y: 2; sweep: true; }
+        ArcTo { x: 14; y: 4; radius-x: 2; radius-y: 2; sweep: true; }
+        MoveTo { x: 8; y: 17; }
+        ArcTo { x: 12; y: 17; radius-x: 2; radius-y: 2; sweep: true; }
+        ArcTo { x: 8; y: 17; radius-x: 2; radius-y: 2; sweep: true; }
+    }
+
     if root.glyph == "power" : Path {
         x: 10px;
         y: 10px;
@@ -391,6 +418,8 @@ component QuickControlSlider inherits Rectangle {
                 root.changed(root.value);
             }
         }
+
+
     }
 }
 
@@ -412,7 +441,7 @@ export component DesktopHeader inherits Window {
     callback close-window(string);
     callback quick-control-requested(string);
 
-    property <length> right-width: 222px;
+    property <length> right-width: 266px;
     property <length> task-width: max(0px, root.width - root.right-width - 70px);
 
     changed menu-open => { root.menu-toggled(self.menu-open); }
@@ -573,6 +602,12 @@ export component DesktopHeader inherits Window {
         spacing: 4px;
 
         HeaderIconButton {
+            glyph: "router";
+            description: "MrFlow Router";
+            tooltip-below: true;
+            clicked => { root.quick-control-requested("router"); }
+        }
+        HeaderIconButton {
             glyph: "power";
             description: "Power";
             tooltip-below: true;
@@ -629,6 +664,7 @@ export component QuickControlsPanel inherits Window {
     in-out property <float> contrast-level: 50;
     in-out property <bool> volume-muted: false;
     in-out property <bool> wifi-enabled: true;
+    in-out property <string> router-status: "Checking router...";
     in property <[DesktopWindowEntry]> windows: [];
     in-out property <float> entrance-progress: 1;
     animate entrance-progress { duration: 260ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
@@ -642,6 +678,7 @@ export component QuickControlsPanel inherits Window {
     callback mute-toggled();
     callback contrast-changed(float);
     callback close-requested();
+    callback router-action(string);
 
     Rectangle {
         x: 0px;
@@ -836,6 +873,242 @@ export component QuickControlsPanel inherits Window {
                             mouse-cursor: pointer;
                             clicked => { root.window-screenshot-requested(window.id); }
                         }
+                    }
+                }
+            }
+        }
+        if root.mode == "router" : VerticalLayout {
+            x: 14px;
+            y: 12px;
+            width: parent.width - 28px;
+            height: parent.height - 24px;
+            spacing: 7px;
+
+            Text {
+                text: "MrFlow Router";
+                color: Theme.text-primary;
+                font-family: Theme.font-body;
+                font-size: 15px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+
+            Text {
+                width: parent.width;
+                text: root.router-status;
+                color: Theme.accent-cyan;
+                font-family: Theme.font-body;
+                font-size: 10px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            HorizontalLayout {
+                width: parent.width;
+                height: 34px;
+                spacing: 6px;
+
+                Rectangle {
+                    width: (parent.width - 12px) / 3;
+                    border-radius: 7px;
+                    background: router-connector.has-hover ? #67e8f926 : #ffffff0b;
+                    border-width: 1px;
+                    border-color: #67e8f94a;
+                    Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: "Connector";
+                        color: Theme.text-primary;
+                        font-family: Theme.font-body;
+                        font-size: 10px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    router-connector := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.router-action("provider:connector"); }
+                    }
+                }
+                Rectangle {
+                    width: (parent.width - 12px) / 3;
+                    border-radius: 7px;
+                    background: router-ollama.has-hover ? #67e8f926 : #ffffff0b;
+                    border-width: 1px;
+                    border-color: #67e8f94a;
+                    Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: "Ollama";
+                        color: Theme.text-primary;
+                        font-family: Theme.font-body;
+                        font-size: 10px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    router-ollama := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.router-action("provider:ollama"); }
+                    }
+                }
+                Rectangle {
+                    width: (parent.width - 12px) / 3;
+                    border-radius: 7px;
+                    background: router-9router.has-hover ? #67e8f926 : #ffffff0b;
+                    border-width: 1px;
+                    border-color: #67e8f94a;
+                    Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: "9Router";
+                        color: Theme.text-primary;
+                        font-family: Theme.font-body;
+                        font-size: 10px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    router-9router := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.router-action("provider:9router"); }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                width: parent.width;
+                height: 34px;
+                spacing: 6px;
+
+                Rectangle {
+                    width: (parent.width - 12px) / 3;
+                    border-radius: 7px;
+                    background: router-dashboard.has-hover ? #67e8f926 : #ffffff0b;
+                    border-width: 1px;
+                    border-color: #67e8f94a;
+                    Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: "Dashboard";
+                        color: Theme.text-primary;
+                        font-family: Theme.font-body;
+                        font-size: 9px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    router-dashboard := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.router-action("dashboard"); }
+                    }
+                }
+                Rectangle {
+                    width: (parent.width - 12px) / 3;
+                    border-radius: 7px;
+                    background: router-cli.has-hover ? #67e8f926 : #ffffff0b;
+                    border-width: 1px;
+                    border-color: #67e8f94a;
+                    Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: "Open CLI";
+                        color: Theme.text-primary;
+                        font-family: Theme.font-body;
+                        font-size: 9px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    router-cli := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.router-action("cli"); }
+                    }
+                }
+                Rectangle {
+                    width: (parent.width - 12px) / 3;
+                    border-radius: 7px;
+                    background: router-sidebar.has-hover ? #67e8f926 : #ffffff0b;
+                    border-width: 1px;
+                    border-color: #67e8f94a;
+                    Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: "Sidebar";
+                        color: Theme.text-primary;
+                        font-family: Theme.font-body;
+                        font-size: 9px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    router-sidebar := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.router-action("sidebar"); }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                width: parent.width;
+                height: 34px;
+                spacing: 6px;
+
+                Rectangle {
+                    width: (parent.width - 12px) / 3;
+                    border-radius: 7px;
+                    background: router-sync.has-hover ? #67e8f926 : #ffffff0b;
+                    border-width: 1px;
+                    border-color: #67e8f94a;
+                    Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: "Sync Vault";
+                        color: Theme.text-primary;
+                        font-family: Theme.font-body;
+                        font-size: 9px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    router-sync := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.router-action("sync"); }
+                    }
+                }
+                Rectangle {
+                    width: (parent.width - 12px) / 3;
+                    border-radius: 7px;
+                    background: router-clear.has-hover ? #67e8f926 : #ffffff0b;
+                    border-width: 1px;
+                    border-color: #67e8f94a;
+                    Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: "Clear Limits";
+                        color: Theme.text-primary;
+                        font-family: Theme.font-body;
+                        font-size: 9px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    router-clear := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.router-action("clear"); }
+                    }
+                }
+                Rectangle {
+                    width: (parent.width - 12px) / 3;
+                    border-radius: 7px;
+                    background: router-refresh.has-hover ? #67e8f926 : #ffffff0b;
+                    border-width: 1px;
+                    border-color: #67e8f94a;
+                    Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: "Refresh";
+                        color: Theme.text-primary;
+                        font-family: Theme.font-body;
+                        font-size: 9px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    router-refresh := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.router-action("refresh"); }
                     }
                 }
             }
