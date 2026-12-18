@@ -24,7 +24,7 @@
 ### The Five Invariant Doctrines
 1. **Zero-Trust Sovereign Independence**: Flowork OS relies on no proprietary external ecosystems, third-party corporate preambles, or unverified upstream telemetry.
 2. **Radical Non-Dualism**: *"Flowork is Linux. Linux applications are Flowork applications."* Every standard Linux binary, desktop protocol, and POSIX primitive is a native Flowork asset.
-3. **Cinnamon Identity Eradication**: All legacy desktop identity is completely replaced with the bespoke Flowork Quantum Glass desktop interface.
+3. **Legacy Desktop Removal (In Progress)**: Flowork is moving to its bespoke Slint desktop; Cinnamon and GNOME shell themes are retired, while GTK-backed applications and XFCE/LightDM infrastructure remain until tested replacements are ready.
 4. **Empirical Verification (Exit Code 0)**: Every system assertion, tool invocation, and build artifact must be backed by reproducible terminal evidence with Exit Code 0.
 5. **Sacred Code Locks (`@lock` & `@freez`)**: Invariant configuration files and security boundaries marked with protection tags remain strictly immutable.
 

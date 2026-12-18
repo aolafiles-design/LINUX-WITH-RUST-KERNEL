@@ -400,7 +400,6 @@ if command -v systemctl >/dev/null 2>&1; then
   systemctl --user start xfce4-notifyd.service 2>/dev/null || true
   systemctl --user start flowork-voice-daemon.service 2>/dev/null || true
   systemctl --user start flowork-compositor.service 2>/dev/null || true
-  systemctl --user start flowork-menu-autoclose.service 2>/dev/null || true
   systemctl --user start flowork-neural-bus.service 2>/dev/null || true
   systemctl --user start mrflow-router.service 2>/dev/null || true
   systemctl --user start flowork-active-triggers.service 2>/dev/null || true

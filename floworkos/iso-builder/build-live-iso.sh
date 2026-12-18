@@ -248,6 +248,11 @@ check_prerequisites() {
         && ! grep -Eq '"gtk_theme"[[:space:]]*:' "${FLOWORK_ROOT}/theme/current-theme.json" \
         && [ ! -e "${FLOWORK_ROOT}/theme/themes/Flowork-Quantum-Glass" ] \
         && [ ! -e "${FLOWORK_ROOT}/theme/themes/WhiteSur-Dark" ] \
+        && [ ! -e "${FLOWORK_ROOT}/theme/Flowork-OS/flowork/flowork.css" ] \
+        && [ ! -e "${FLOWORK_ROOT}/theme/Flowork-OS/flowork/common-assets" ] \
+        && [ ! -e "${FLOWORK_ROOT}/theme/Flowork-OS/flowork/dark-assets" ] \
+        && [ ! -e "${FLOWORK_ROOT}/theme/flowork-menu-autoclose.py" ] \
+        && [ ! -e "${FLOWORK_ROOT}/theme/muelle_launch_fx.py" ] \
         && [ ! -e "${FLOWORK_ROOT}/theme/icons/WhiteSur-cursors" ] \
         && [ ! -e "${FLOWORK_ROOT}/theme/icons/WhiteSur-dark" ] \
         && [ ! -e "/usr/share/themes/Flowork-Quantum-Glass" ] \
@@ -262,9 +267,9 @@ check_prerequisites() {
         && [ ! -e "${REAL_HOME}/.themes/Flowork-Quantum-Glass" ] \
         && ! find "${REAL_HOME}/.themes" -maxdepth 1 -iname 'WhiteSur*' -print -quit 2>/dev/null | grep -q . \
         && [ ! -e "/etc/gtk-3.0/gtk.css" ]; then
-        echo "│ [✓] Slint palette; profile GTK overrides sanitized during build; stock XFWM + Flowork icons : OK"
+        echo "│ [✓] Slint palette; legacy GNOME/Cinnamon assets removed; profile GTK overrides sanitized : OK"
     else
-        echo "│ [✗] GTK theme override remains or stock XFWM/icon compatibility is incomplete!"
+        echo "│ [✗] Legacy GNOME/Cinnamon theme assets or GTK overrides remain!"
         return 1
     fi
 
