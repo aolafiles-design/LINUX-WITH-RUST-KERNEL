@@ -26,9 +26,11 @@ Flowork OS provides a unified triple-surface application presentation layer:
 - **Audacity ISO asset:** The requested `3.7-alpha-20261111` build is not present in the official Audacity releases. The bundled official 3.7.9 Ubuntu 22.04 AppImage is `/opt/floworkos/apps/audacity-3.7.9-x64-22.04.AppImage` (SHA-256 `e03f51163e370277039c2f2f665376a86b56aa51c9056aba00f8712d889ed654`).
 
 ### B. Launchpad (Modern Glass App Drawer)
-- **Engine:** The active desktop shell provides a native Slint application launcher. The separate Orbit Spotlight (`/opt/floworkos/theme/flowork-orbit.py`) remains a legacy GTK-3 utility and is not the Slint shell's launcher.
-- **Shortcuts:** Use the Applications control in the Slint desktop header; Orbit Spotlight retains its own configured shortcut if enabled.
+- **Engine:** The active desktop shell provides a native Slint application launcher. No separate Orbit Spotlight source is present in this tree.
+- **Shortcuts:** Use the Applications control in the Slint desktop header.
 - **Discovery Mechanism:** The Slint shell reads desktop entries and icons from XDG application paths when its launcher opens. The minimal profiles and ISO Builder seed only approved launchers plus package-provided system controls.
+
+The GTK migration is in progress rather than complete: OpenScreen still embeds its web UI through Wry/WebKitGTK, and the standalone MrFlow Router switchboard remains a GTK3/PyGObject application. Other GTK-backed tools include the app manager, FXCalc, Tarot Oracle, Shutdown Timer, Flowork Stage overlay, and Flowork Profile. The session also retains GTK settings for Nemo and third-party application compatibility. Migrate each surface separately and keep GTK runtime support until its Slint replacement covers the existing workflow. Cinnamon is not part of the active session; remaining mentions in compatibility and audit documentation do not indicate a Flowork runtime dependency.
 
 ### C. Bottom Dock (Plank Modern Dock)
 - **Engine:** Plank running the `Flowork-Modern` glass theme.

@@ -273,11 +273,7 @@ gsettings set org.nemo.desktop trash-icon-visible false 2>/dev/null || true
 gsettings set org.nemo.window-state sidebar-bookmark-breakpoint 20 2>/dev/null || true
 gsettings set org.nemo.window-state start-with-menu-bar false 2>/dev/null || true
 
-# Enforce Flowork OS themes across Cinnamon & GNOME environments
-gsettings set org.cinnamon.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null || true
-gsettings set org.cinnamon.desktop.interface icon-theme 'Flowork-Quantum-Glass' 2>/dev/null || true
-gsettings set org.cinnamon.desktop.interface cursor-theme 'Adwaita' 2>/dev/null || true
-gsettings set org.cinnamon.theme name 'Adwaita-dark' 2>/dev/null || true
+# Keep GTK preferences available to applications that read GNOME's settings schema.
 gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null || true
 gsettings set org.gnome.desktop.interface icon-theme 'Flowork-Quantum-Glass' 2>/dev/null || true
 gsettings set org.gnome.desktop.interface cursor-theme 'Adwaita' 2>/dev/null || true
@@ -411,12 +407,7 @@ for hidden_entry in \
     "com.microsoft.VSCode.desktop" \
     "plank.desktop" \
     "picom.desktop" \
-    "xfce4-file-manager.desktop" \
-    "cinnamon.desktop" \
-    "cinnamon2d.desktop" \
-    "cinnamon-wayland.desktop" \
-    "cinnamon-menu-editor.desktop" \
-    "cinnamon-killer-daemon.desktop"
+    "xfce4-file-manager.desktop"
 do
   cat << 'EOF_HIDE_APP' > "$HOME/.local/share/applications/${hidden_entry}"
 [Desktop Entry]

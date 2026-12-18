@@ -44,6 +44,3 @@ xfce4-web-browser.desktop
 xfce4-power-manager-settings.desktop
 gnome-system-monitor-kde.desktop
 INSTALL.desktop
-cinnamon-settings.desktop
-cinnamon-settings-*.desktop
-cinnamon-*-panel.desktop

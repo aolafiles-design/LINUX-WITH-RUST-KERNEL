@@ -307,6 +307,19 @@ check_prerequisites() {
         return 1
     fi
 
+    local session_source="${FLOWORK_ROOT}/session/flowork-session.sh"
+    local picom_source="${FLOWORK_ROOT}/theme/picom-quantum.conf"
+    if [ -f "$session_source" ] \
+        && [ -f "$picom_source" ] \
+        && ! grep -Eiq 'cinnamon' "$session_source" \
+        && ! grep -Eiq 'cinnamon' "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" \
+        && ! grep -Eiq 'cinnamon' "$picom_source"; then
+        echo "│ [✓] Cinnamon legacy session, launcher, and compositor rules removed : OK"
+    else
+        echo "│ [✗] Stale Cinnamon references remain in ISO desktop sources!"
+        return 1
+    fi
+
     if [ -x "${FLOWORK_ROOT}/bin/flowork-screenshot" ] \
         && [ -f "${FLOWORK_ROOT}/apps/flowork-screenshot.desktop" ] \
         && [ -f "${FLOWORK_ROOT}/icons/screenshot-camera.png" ] \
