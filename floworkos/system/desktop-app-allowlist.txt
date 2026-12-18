@@ -21,7 +21,6 @@ nm-applet.desktop
 nm-connection-editor.desktop
 nvidia-settings.desktop
 org.gnome.FileRoller.desktop
-org.gnome.GTK4ThemeSwitcher.desktop
 org.gnome.SystemMonitor.desktop
 panel-preferences.desktop
 pavucontrol.desktop

@@ -36,7 +36,7 @@ if ! install -D -m 0644 "$FLOWORK_OS_ROOT/session/flowork-panel.desktop" \
   exit 1
 fi
 
-# Enforce Pure Optical Crystal Glass 32-bit RGBA visuals across GTK3 applications
+# Apply the optional Flowork glass compatibility shim to legacy applications.
 if [ -f "/usr/lib/x86_64-linux-gnu/libflowork-glass.so" ]; then
   export LD_PRELOAD="/usr/lib/x86_64-linux-gnu/libflowork-glass.so${LD_PRELOAD:+:$LD_PRELOAD}"
 fi
@@ -67,50 +67,24 @@ if [ -d "$FLOWORK_OS_ROOT/icons" ]; then
   fi
 fi
 
-# 2. Use the system Adwaita theme for remaining GTK applications; Flowork
-#    icon assets remain a separate icon theme.
+# Keep icon, cursor, and font preferences for applications not yet migrated.
 mkdir -p "$HOME/.config/gtk-3.0" "$HOME/.config/xsettingsd"
 cat << 'EOF_GTK3' > "$HOME/.config/gtk-3.0/settings.ini"
 [Settings]
-gtk-theme-name=Adwaita-dark
 gtk-icon-theme-name=Flowork-Quantum-Glass
 gtk-cursor-theme-name=Adwaita
 gtk-font-name=Inter 10
-gtk-application-prefer-dark-theme=1
-gtk-button-images=1
-gtk-menu-images=1
-gtk-enable-event-sounds=0
-gtk-enable-input-feedback-sounds=0
-gtk-xft-antialias=1
-gtk-xft-hinting=1
-gtk-xft-hintstyle=hintslight
-gtk-xft-rgba=rgb
-gtk-decoration-layout=:minimize,maximize,close
 EOF_GTK3
 
-cat << 'EOF_GTK2' > "$HOME/.gtkrc-2.0"
-gtk-theme-name="Adwaita-dark"
-gtk-icon-theme-name="Flowork-Quantum-Glass"
-gtk-font-name="Inter 10"
-gtk-cursor-theme-name="Adwaita"
-EOF_GTK2
+rm -f "$HOME/.gtkrc-2.0"
 
 cat << 'EOF_XSETTINGS' > "$HOME/.config/xsettingsd/xsettingsd.conf"
-Net/ThemeName "Adwaita-dark"
 Net/IconThemeName "Flowork-Quantum-Glass"
 Gtk/CursorThemeName "Adwaita"
 Gtk/FontName "Inter 10"
-Net/EnableEventSounds 0
-Net/EnableInputFeedbackSounds 0
-Xft/Antialias 1
-Xft/Hinting 1
-Xft/HintStyle "hintslight"
-Xft/RGBA "rgb"
-Gtk/DecorationLayout ":minimize,maximize,close"
 EOF_XSETTINGS
 
-# Remove the obsolete Flowork GTK theme overrides so GTK uses its installed
-# Adwaita theme without old CSS leaking through.
+# Remove obsolete GTK theme overrides so applications use their system defaults.
 rm -f "$HOME/.config/gtk-3.0/gtk.css" "$HOME/.config/gtk-4.0/gtk.css"
 
 # 3. Configure the retained X11 fallback window manager with its stock theme.
@@ -120,7 +94,6 @@ if [ -x "$FLOWORK_OS_ROOT/bin/flowork-compositor" ] && "$FLOWORK_OS_ROOT/bin/flo
 fi
 
 if command -v xfconf-query >/dev/null 2>&1; then
-  xfconf-query -c xsettings -p /Net/ThemeName -s 'Adwaita-dark' --create -t string 2>/dev/null || true
   xfconf-query -c xsettings -p /Net/IconThemeName -s 'Flowork-Quantum-Glass' --create -t string 2>/dev/null || true
   xfconf-query -c xsettings -p /Gtk/CursorThemeName -s 'Adwaita' --create -t string 2>/dev/null || true
   xfconf-query -c xfwm4 -p /general/theme -s 'Default' --create -t string 2>/dev/null || true
@@ -273,11 +246,11 @@ gsettings set org.nemo.desktop trash-icon-visible false 2>/dev/null || true
 gsettings set org.nemo.window-state sidebar-bookmark-breakpoint 20 2>/dev/null || true
 gsettings set org.nemo.window-state start-with-menu-bar false 2>/dev/null || true
 
-# Keep GTK preferences available to applications that read GNOME's settings schema.
-gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null || true
+# Keep the icon and cursor choices available to applications using GNOME settings.
 gsettings set org.gnome.desktop.interface icon-theme 'Flowork-Quantum-Glass' 2>/dev/null || true
 gsettings set org.gnome.desktop.interface cursor-theme 'Adwaita' 2>/dev/null || true
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
+gsettings reset org.gnome.desktop.interface gtk-theme 2>/dev/null || true
 
 # Ensure custom GTK 3.0 CSS is initialized
 

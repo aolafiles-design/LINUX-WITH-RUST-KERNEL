@@ -17,7 +17,7 @@ sudo cp -a floworkos/. /opt/floworkos/
 ```
 
 For an existing installation, back it up and merge only reviewed source changes instead of blindly copying over it.
-The ISO builder reads its source files from `/opt/floworkos`, not from the Git checkout. Before building, make sure the reviewed versions of `session/flowork-session.sh`, `system/desktop-app-allowlist.txt`, and `theme/picom-quantum.conf` are staged there; preflight now fails if Cinnamon references remain in those desktop inputs. The builder still includes GTK compatibility settings and GTK-backed apps, which are intentionally retained until their replacements are ready.
+The ISO builder reads its source files from `/opt/floworkos`, not from the Git checkout. Before building, stage the reviewed session, app allowlist, theme, and ISO-builder files there; preflight checks for retired Cinnamon and Flowork GTK theme overrides. During image preparation, the builder sanitizes GTK theme-name preferences and CSS from `/etc/skel` and `/home/flowork`, while preserving icon settings. GTK compatibility settings and GTK-backed apps remain intentionally until their replacements are ready.
 
 ## Build the Slint desktop shell
 
@@ -31,7 +31,7 @@ cargo test
 cargo build --release
 ```
 
-`setup-assets.sh` downloads visual layers from the upstream repositories documented in the script. Check their licenses before redistributing those assets. To make the built shell available to the ISO builder on a configured host:
+`setup-assets.sh` downloads visual layers from the upstream repositories documented in the script; run it before compiling when the checkout does not contain those assets. Check their licenses before redistributing them. The shell loads the saved Flowork accent palette from `~/.config/flowork/theme.json` at startup. To make the built shell available to the ISO builder on a configured host:
 
 ```bash
 sudo install -D -m 0755 target/release/mr-flow-shell \

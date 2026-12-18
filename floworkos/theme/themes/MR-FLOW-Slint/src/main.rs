@@ -10,6 +10,58 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 slint::include_modules!();
 
+fn parse_theme_color(value: &str) -> Result<slint::Color, String> {
+    let hex = value
+        .strip_prefix('#')
+        .ok_or_else(|| "theme color must start with #".to_owned())?;
+    if hex.len() != 6 {
+        return Err("theme color must use #RRGGBB format".to_owned());
+    }
+    let rgb = u32::from_str_radix(hex, 16)
+        .map_err(|error| format!("theme color is not valid hexadecimal: {error}"))?;
+    Ok(slint::Color::from_rgb_u8(
+        ((rgb >> 16) & 0xff) as u8,
+        ((rgb >> 8) & 0xff) as u8,
+        (rgb & 0xff) as u8,
+    ))
+}
+
+fn load_saved_accent() -> Result<Option<slint::Color>, String> {
+    let Some(home) = std::env::var_os("HOME") else {
+        return Ok(None);
+    };
+    let path = PathBuf::from(home).join(".config/flowork/theme.json");
+    let contents = match fs::read_to_string(&path) {
+        Ok(contents) => contents,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(format!("cannot read {}: {error}", path.display())),
+    };
+    parse_saved_accent(&contents)
+        .map(Some)
+        .map_err(|error| format!("invalid Flowork theme in {}: {error}", path.display()))
+}
+
+fn parse_saved_accent(contents: &str) -> Result<slint::Color, String> {
+    let value: Value = serde_json::from_str(contents)
+        .map_err(|error| format!("cannot parse theme JSON: {error}"))?;
+    let accent = value
+        .get("accent_color")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "theme has no string accent_color".to_owned())?;
+    parse_theme_color(accent).map_err(|error| format!("invalid accent_color: {error}"))
+}
+
+macro_rules! apply_saved_accent {
+    ($component:expr, $accent:expr) => {
+        if let Some(accent) = $accent {
+            let theme = $component.global::<Theme>();
+            theme.set_accent_cyan(accent);
+            theme.set_border_active(accent.with_alpha(0.8));
+            theme.set_accent_glow(accent.with_alpha(0.27));
+        }
+    };
+}
+
 struct WorkflowMeta {
     id: i32,
     label: &'static str,
@@ -2028,11 +2080,20 @@ fn route_agent_prompt(raw: &str) -> (Option<i32>, String, String) {
 }
 
 fn main() -> Result<(), slint::PlatformError> {
+    let saved_accent = match load_saved_accent() {
+        Ok(accent) => accent,
+        Err(error) => {
+            eprintln!("[mr-flow-shell] {error}; using the built-in Slint palette");
+            None
+        }
+    };
     let app = AppWindow::new()?;
+    apply_saved_accent!(app, saved_accent);
     app.window().set_maximized(true);
     app.window().show()?;
 
     let header = DesktopHeader::new()?;
+    apply_saved_accent!(header, saved_accent);
     header
         .window()
         .set_position(slint::PhysicalPosition::new(0, 0));
@@ -2071,6 +2132,7 @@ fn main() -> Result<(), slint::PlatformError> {
     }
 
     let applications_menu = ApplicationsMenu::new()?;
+    apply_saved_accent!(applications_menu, saved_accent);
     let applications = Rc::new(RefCell::new(installed_applications()));
     eprintln!(
         "[mr-flow-shell] loaded {} installed applications",
@@ -2097,6 +2159,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let menu_open = Rc::new(std::cell::Cell::new(false));
 
     let workspace_overview = WorkspaceOverview::new()?;
+    apply_saved_accent!(workspace_overview, saved_accent);
     workspace_overview
         .window()
         .set_position(slint::PhysicalPosition::new(0, 0));
@@ -2116,6 +2179,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let workspace_overview_open = Rc::new(std::cell::Cell::new(false));
 
     let quick_controls = QuickControlsPanel::new()?;
+    apply_saved_accent!(quick_controls, saved_accent);
     let quick_controls_open = Rc::new(std::cell::Cell::new(false));
 
     let windows_timer = Timer::default();
@@ -3116,6 +3180,16 @@ mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     struct TestDirectory(PathBuf);
+
+    #[test]
+    fn reads_primary_accent_from_saved_theme() {
+        assert_eq!(
+            parse_saved_accent(r##"{"accent_color":"#00ff66","secondary_color":"#00f2fe"}"##)
+                .unwrap(),
+            slint::Color::from_rgb_u8(0, 255, 102)
+        );
+        assert!(parse_saved_accent(r##"{"secondary_color":"#00f2fe"}"##).is_err());
+    }
 
     impl TestDirectory {
         fn new() -> Self {

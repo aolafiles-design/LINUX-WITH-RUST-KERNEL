@@ -232,18 +232,20 @@ check_prerequisites() {
         return 1
     fi
 
-    # 5b. Stock GTK/xfwm fallbacks + independent Flowork icon theme.
-    if grep -Fxq 'gtk-theme-name=Adwaita-dark' /etc/skel/.config/gtk-3.0/settings.ini 2>/dev/null \
-        && grep -q 'value="Adwaita-dark"' /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml 2>/dev/null \
+    # 5b. No Flowork GTK theme overrides; retain icon/cursor compatibility and stock XFWM.
+    if ! grep -Eq '^[[:space:]]*gtk-theme-name=' "${FLOWORK_ROOT}/session/flowork-session.sh" \
+        && ! grep -Eq 'Net/ThemeName|gtk-theme-name' "${FLOWORK_ROOT}/theme/apply-flowork-theme.sh" \
+        && ! grep -Eq '^[[:space:]]*theme-name=' "${FLOWORK_ROOT}/system/lightdm/slick-greeter.conf" \
+        && grep -Fxq 'gtk-icon-theme-name=Flowork-Quantum-Glass' "${FLOWORK_ROOT}/session/flowork-session.sh" \
         && grep -q 'value="Default"' /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml 2>/dev/null \
-        && grep -Fxq 'theme-name=Adwaita-dark' "${FLOWORK_ROOT}/system/lightdm/slick-greeter.conf" \
         && grep -Fxq 'cursor-theme-name=Adwaita' "${FLOWORK_ROOT}/system/lightdm/slick-greeter.conf" \
-        && [ -f "/usr/share/themes/Adwaita-dark/gtk-3.0/gtk.css" ] \
         && [ -f "/usr/share/themes/Default/xfwm4/themerc" ] \
         && [ -d "/usr/share/icons/Adwaita/cursors" ] \
         && [ -f "/usr/share/icons/Papirus-Dark/index.theme" ] \
         && [ -f "/usr/share/icons/Flowork-Quantum-Glass/index.theme" ] \
         && ! grep -Eq 'WhiteSur|breeze-dark' /usr/share/icons/Flowork-Quantum-Glass/index.theme \
+        && ! grep -Eq '"gtk_theme"[[:space:]]*:' "${FLOWORK_ROOT}/theme/themes.json" \
+        && ! grep -Eq '"gtk_theme"[[:space:]]*:' "${FLOWORK_ROOT}/theme/current-theme.json" \
         && [ ! -e "${FLOWORK_ROOT}/theme/themes/Flowork-Quantum-Glass" ] \
         && [ ! -e "${FLOWORK_ROOT}/theme/themes/WhiteSur-Dark" ] \
         && [ ! -e "${FLOWORK_ROOT}/theme/icons/WhiteSur-cursors" ] \
@@ -259,14 +261,10 @@ check_prerequisites() {
         && ! find /etc/skel/.themes -maxdepth 1 -iname 'WhiteSur*' -print -quit 2>/dev/null | grep -q . \
         && [ ! -e "${REAL_HOME}/.themes/Flowork-Quantum-Glass" ] \
         && ! find "${REAL_HOME}/.themes" -maxdepth 1 -iname 'WhiteSur*' -print -quit 2>/dev/null | grep -q . \
-        && [ ! -e "/etc/gtk-3.0/gtk.css" ] \
-        && [ ! -e "/etc/skel/.config/gtk-3.0/gtk.css" ] \
-        && [ ! -e "/etc/skel/.config/gtk-4.0/gtk.css" ] \
-        && [ ! -e "${REAL_HOME}/.config/gtk-3.0/gtk.css" ] \
-        && [ ! -e "${REAL_HOME}/.config/gtk-4.0/gtk.css" ]; then
-        echo "│ [✓] Adwaita GTK/xfwm/greeter + Flowork icons; legacy themes removed : OK"
+        && [ ! -e "/etc/gtk-3.0/gtk.css" ]; then
+        echo "│ [✓] Slint palette; profile GTK overrides sanitized during build; stock XFWM + Flowork icons : OK"
     else
-        echo "│ [✗] GTK/xfwm/greeter migration or legacy theme cleanup is incomplete!"
+        echo "│ [✗] GTK theme override remains or stock XFWM/icon compatibility is incomplete!"
         return 1
     fi
 
@@ -304,6 +302,13 @@ check_prerequisites() {
         echo "│ [✓] Minimal Desktop App Allowlist : OK"
     else
         echo "│ [✗] Minimal Desktop App Allowlist missing!"
+        return 1
+    fi
+
+    if [ -f "${FLOWORK_ROOT}/iso-builder/sanitize-desktop-profile.py" ]; then
+        echo "│ [✓] ISO GTK theme override sanitizer : OK"
+    else
+        echo "│ [✗] ISO GTK theme override sanitizer missing!"
         return 1
     fi
 
@@ -767,7 +772,7 @@ sync_host_desktop_to_skel_and_live_user() {
     sudo mkdir -p /home/flowork
 
     sudo python3 - "${ACTIVE_HOME}" << 'PY_SYNC_DESKTOP'
-import sys, os, shutil, glob, fnmatch
+import sys, os, shutil, glob, fnmatch, subprocess
 
 src_home = sys.argv[1]
 targets = ["/etc/skel", "/home/flowork"]
@@ -821,6 +826,17 @@ for cfg in configs_to_sync:
     if os.path.exists(src_cfg):
         for t in targets:
             shutil.copytree(src_cfg, f"{t}/.config/{cfg}", dirs_exist_ok=True)
+
+print("   → Removing legacy GTK theme overrides from ISO profiles...")
+for profile in targets:
+    subprocess.run(
+        [
+            sys.executable,
+            "/opt/floworkos/iso-builder/sanitize-desktop-profile.py",
+            profile,
+        ],
+        check=True,
+    )
 
 print("   → Synchronizing Desktop & Application Shortcuts...")
 for t in targets:

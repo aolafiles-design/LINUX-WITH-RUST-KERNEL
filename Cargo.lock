@@ -2415,6 +2415,7 @@ dependencies = [
 name = "mr-flow-shell"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
  "slint",
  "slint-build",
 ]
