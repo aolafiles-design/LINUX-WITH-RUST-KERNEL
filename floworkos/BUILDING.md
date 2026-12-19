@@ -17,7 +17,7 @@ sudo cp -a floworkos/. /opt/floworkos/
 ```
 
 For an existing installation, back it up and merge only reviewed source changes instead of blindly copying over it.
-The ISO builder reads its source files from `/opt/floworkos`, not from the Git checkout. Before building, make sure the reviewed versions of `session/flowork-session.sh`, `system/desktop-app-allowlist.txt`, and `theme/picom-quantum.conf` are staged there; preflight now fails if Cinnamon references remain in those desktop inputs. The user-profile gate, command palette, on-demand provisioner, action confirmation HUD, Click FX, Presentation Stage, and Flowork Files are Rust/Slint applications. Presentation Stage preserves its `--title`, `--file`, `--stdin`, and positional-content CLI and renders Markdown blocks and inline SVG without GTK/WebKit. Flowork Files owns the native sidebar bookmarks at `~/.config/flowork/bookmarks` and imports existing local GTK bookmarks on first launch. Click FX still needs X11 RECORD and XShape; this GTK migration does not remove its X11 dependency. Other GTK-backed apps and GTK compatibility settings remain until their replacements are ready.
+The ISO builder reads its source files from `/opt/floworkos`, not from the Git checkout. Before building, make sure the reviewed versions of `session/flowork-session.sh`, `system/desktop-app-allowlist.txt`, and `theme/picom-quantum.conf` are staged there; preflight now fails if Cinnamon references remain in those desktop inputs. The user-profile gate, command palette, on-demand provisioner, action confirmation HUD, Click FX, Presentation Stage, Screenshot utility, and Flowork Files are Rust/Slint applications. Presentation Stage preserves its `--title`, `--file`, `--stdin`, and positional-content CLI and renders Markdown blocks and raw SVG without GTK/WebKit. Screenshot preserves the existing `--area`, `--window`, `--fullscreen`, `--file`, and positional-output CLI, using `maim` on X11 and `grim` on Wayland. Flowork Files owns the native sidebar bookmarks at `~/.config/flowork/bookmarks` and imports existing local GTK bookmarks on first launch. Click FX still needs X11 RECORD and XShape; this GTK migration does not remove its X11 dependency. Other GTK-backed apps and GTK compatibility settings remain until their replacements are ready.
 
 ## Build Flowork Click FX
 
@@ -52,6 +52,26 @@ cargo build --release --locked
 Run `./build.sh` on the configured Flowork OS host to install the release
 binary at `/opt/floworkos/bin/flowork-present`. The ISO preflight verifies its
 GTK/WebKit-free linkage and keeps the Cargo `target/` directory out of the image.
+
+## Build Flowork Screenshot
+
+The native Slint screenshot utility replaces the former GTK/GDK/GdkPixbuf/Cairo
+UI while preserving its desktop launcher and CLI. No arguments launch area
+selection; `--file` or a positional output path capture silently. It needs
+`maim`, `xclip`, and `xdotool` on X11; `grim` is used for Wayland full-screen
+capture.
+Interactive area selection and the action preview are native Slint windows.
+
+```bash
+cd floworkos/apps/flowork-screenshot
+cargo fmt -- --check
+cargo test --locked
+cargo build --release --locked
+```
+
+Run `./build.sh` on the configured Flowork OS host to install
+`/opt/floworkos/bin/flowork-screenshot`. ISO preflight checks the GTK-free
+binary, launcher, capture tools, and exclusion of Cargo build artifacts.
 
 ## Build the Slint desktop shell
 

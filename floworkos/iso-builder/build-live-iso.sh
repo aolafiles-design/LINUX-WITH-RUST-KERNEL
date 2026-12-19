@@ -419,13 +419,38 @@ check_prerequisites() {
         return 1
     fi
 
-    if [ -x "${FLOWORK_ROOT}/bin/flowork-screenshot" ] \
+    local screenshot_app="${FLOWORK_ROOT}/apps/flowork-screenshot"
+    local screenshot_binary="${FLOWORK_ROOT}/bin/flowork-screenshot"
+    if [ -x "$screenshot_binary" ] \
+        && file "$screenshot_binary" | grep -q "ELF 64-bit LSB" \
+        && [ -f "${screenshot_app}/Cargo.toml" ] \
+        && [ -f "${screenshot_app}/Cargo.lock" ] \
+        && [ -f "${screenshot_app}/build.sh" ] \
+        && [ -f "${screenshot_app}/build.rs" ] \
+        && [ -f "${screenshot_app}/src/main.rs" ] \
+        && [ -f "${screenshot_app}/ui/main.slint" ] \
+        && grep -Fq 'backend-winit' "${screenshot_app}/Cargo.toml" \
+        && grep -Fq 'renderer-femtovg' "${screenshot_app}/Cargo.toml" \
+        && ! grep -Eiq 'gtk|gdk|webkit|pygobject|cairo' "${screenshot_app}/Cargo.toml" "${screenshot_app}/Cargo.lock" \
+        && ! env -u LD_PRELOAD ldd "$screenshot_binary" 2>&1 | grep -Eiq 'libgtk|libgdk|webkit' \
+        && grep -Fq 'grim' "${screenshot_app}/src/main.rs" \
+        && grep -Fq 'maim' "${screenshot_app}/src/main.rs" \
+        && command -v maim >/dev/null 2>&1 \
+        && command -v grim >/dev/null 2>&1 \
+        && command -v xclip >/dev/null 2>&1 \
+        && command -v xdotool >/dev/null 2>&1 \
+        && grep -Fxq 'opt/floworkos/apps/flowork-screenshot/target/*' "${BUILDER_DIR}/build-live-iso.sh" \
+        && grep -Fxq 'opt/floworkos/apps/flowork-screenshot/target' "${BUILDER_DIR}/build-live-iso.sh" \
         && [ -f "${FLOWORK_ROOT}/apps/flowork-screenshot.desktop" ] \
         && [ -f "${FLOWORK_ROOT}/icons/screenshot-camera.png" ] \
         && grep -Fxq "flowork-screenshot.desktop" "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt"; then
-        echo "│ [✓] Screenshot utility, launcher, icon, and ISO allowlist : ISO Ready"
+        if env -u LD_PRELOAD ldd "$screenshot_binary" 2>&1 | grep -q "not found"; then
+            echo "│ [✗] Flowork Screenshot binary has missing shared libraries!"
+            return 1
+        fi
+        echo "│ [✓] GTK-free Rust/Slint Screenshot, capture tools, launcher, and ISO allowlist : ISO Ready"
     else
-        echo "│ [✗] Screenshot utility, launcher, icon, or ISO allowlist entry missing!"
+        echo "│ [✗] GTK-free Screenshot app, capture tools, launcher, icon, or ISO allowlist entry missing!"
         return 1
     fi
 
@@ -1705,6 +1730,8 @@ opt/floworkos/apps/flowork-click-fx/target/*
 opt/floworkos/apps/flowork-click-fx/target
 opt/floworkos/apps/flowork-present/target/*
 opt/floworkos/apps/flowork-present/target
+opt/floworkos/apps/flowork-screenshot/target/*
+opt/floworkos/apps/flowork-screenshot/target
 opt/floworkos/apps/flowork-action-hud/target/*
 opt/floworkos/apps/flowork-action-hud/target
 opt/floworkos/apps/flowork-files/target/*

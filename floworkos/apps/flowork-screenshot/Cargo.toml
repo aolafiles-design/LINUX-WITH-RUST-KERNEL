@@ -1,0 +1,27 @@
+[package]
+name = "flowork-screenshot"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Native Slint screenshot and area selection utility for Flowork OS"
+
+[workspace]
+
+[dependencies]
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
+serde_json = "=1.0.149"
+slint = { version = "=1.19.1", default-features = false, features = [
+    "compat-1-2",
+    "backend-winit",
+    "renderer-femtovg",
+    "std",
+] }
+
+[build-dependencies]
+slint-build = "=1.19.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
