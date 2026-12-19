@@ -568,6 +568,7 @@ check_prerequisites() {
         && grep -Fq 'FileChooserPortal' "${files_app}/src/portal.rs" \
         && grep -Fq 'org.freedesktop.impl.portal.FileChooser' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn option_filters(' "${files_app}/src/portal.rs" \
+        && grep -Fq 'fn default_filter_index(' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn file_category(' "${files_app}/src/portal.rs" \
         && grep -Fq 'type-filter-requested(int)' "${files_app}/ui/portal_picker.slint" \
         && grep -Fq 'type-label: string' "${files_app}/ui/design/types.slint" \

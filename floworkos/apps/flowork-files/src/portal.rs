@@ -143,14 +143,8 @@ impl FileChooserPortal {
             Vec::new()
         };
         let filters = option_filters(&options)?;
-        let selected_filter = option_current_filter(&options)?
-            .and_then(|current| {
-                filters
-                    .iter()
-                    .position(|filter| filter == &current)
-                    .map(|index| FILTER_CATEGORY_LABELS.len() + index)
-            })
-            .unwrap_or(0);
+        let selected_filter =
+            default_filter_index(&filters, option_current_filter(&options)?.as_ref());
         if mode == PickerMode::SaveFiles && file_names.is_empty() {
             return Err(fdo::Error::Failed(
                 "SaveFiles requires at least one valid file name.".to_owned(),
@@ -262,6 +256,19 @@ fn picker_filter_label(filters: &[PortalFilter], index: usize) -> &str {
                 .map(|filter| filter.name.as_str())
         })
         .unwrap_or(FILTER_CATEGORY_LABELS[0])
+}
+
+fn default_filter_index(filters: &[PortalFilter], current_filter: Option<&PortalFilter>) -> usize {
+    if let Some(index) =
+        current_filter.and_then(|current| filters.iter().position(|filter| filter == current))
+    {
+        return FILTER_CATEGORY_LABELS.len() + index;
+    }
+    if filters.is_empty() {
+        0
+    } else {
+        FILTER_CATEGORY_LABELS.len()
+    }
 }
 
 fn picker_filter_matches(filters: &[PortalFilter], selected: usize, path: &Path) -> bool {
@@ -1150,6 +1157,42 @@ mod tests {
             &filters,
             FILTER_CATEGORY_LABELS.len() + 1,
             Path::new("report.docx")
+        ));
+    }
+
+    #[test]
+    fn application_filter_is_selected_by_default_instead_of_all_types() {
+        let filters = [
+            PortalFilter {
+                name: "Supported images".to_owned(),
+                rules: vec![FilterRule::Mime("image/*".to_owned())],
+            },
+            PortalFilter {
+                name: "Supported documents".to_owned(),
+                rules: vec![FilterRule::Glob("*.pdf".to_owned())],
+            },
+        ];
+
+        assert_eq!(
+            default_filter_index(&filters, None),
+            FILTER_CATEGORY_LABELS.len()
+        );
+        assert_eq!(
+            default_filter_index(&filters, Some(&filters[1])),
+            FILTER_CATEGORY_LABELS.len() + 1
+        );
+        assert_eq!(default_filter_index(&[], None), 0);
+
+        let selected = default_filter_index(&filters, None);
+        assert!(picker_filter_matches(
+            &filters,
+            selected,
+            Path::new("photo.png")
+        ));
+        assert!(!picker_filter_matches(
+            &filters,
+            selected,
+            Path::new("report.pdf")
         ));
     }
 
