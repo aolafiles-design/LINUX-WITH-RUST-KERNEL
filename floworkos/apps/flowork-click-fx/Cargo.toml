@@ -1,0 +1,31 @@
+[package]
+name = "flowork-click-fx"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Flowork click and focus effects built with Rust and Slint"
+
+[workspace]
+
+[dependencies]
+libc = "=0.2.191"
+signal-hook = "=0.3.18"
+slint = { version = "=1.19.1", default-features = false, features = [
+    "compat-1-2",
+    "backend-winit",
+    "renderer-femtovg",
+    "std",
+] }
+x11rb = { version = "=0.13.2", default-features = false, features = [
+    "record",
+    "shape",
+] }
+
+[build-dependencies]
+slint-build = "=1.19.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

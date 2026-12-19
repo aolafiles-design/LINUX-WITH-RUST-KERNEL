@@ -17,7 +17,22 @@ sudo cp -a floworkos/. /opt/floworkos/
 ```
 
 For an existing installation, back it up and merge only reviewed source changes instead of blindly copying over it.
-The ISO builder reads its source files from `/opt/floworkos`, not from the Git checkout. Before building, make sure the reviewed versions of `session/flowork-session.sh`, `system/desktop-app-allowlist.txt`, and `theme/picom-quantum.conf` are staged there; preflight now fails if Cinnamon references remain in those desktop inputs. The user-profile gate, command palette, on-demand provisioner, and action confirmation HUD are Rust/Slint applications; other GTK-backed apps and GTK compatibility settings remain until their replacements are ready.
+The ISO builder reads its source files from `/opt/floworkos`, not from the Git checkout. Before building, make sure the reviewed versions of `session/flowork-session.sh`, `system/desktop-app-allowlist.txt`, and `theme/picom-quantum.conf` are staged there; preflight now fails if Cinnamon references remain in those desktop inputs. The user-profile gate, command palette, on-demand provisioner, action confirmation HUD, and Click FX are Rust/Slint applications. Click FX still needs X11 RECORD and XShape; this GTK migration does not remove its X11 dependency. Other GTK-backed apps and GTK compatibility settings remain until their replacements are ready.
+
+## Build Flowork Click FX
+
+From the repository root, build and test the Slint overlay before installing it
+to the configured Flowork OS host:
+
+```bash
+cd floworkos/apps/flowork-click-fx
+cargo fmt -- --check
+cargo test --locked
+cargo build --release --locked
+```
+
+The ISO preflight verifies the installed GTK-free binary, its systemd service,
+and exclusion of the application's Cargo `target/` directory from the image.
 
 ## Build the Slint desktop shell
 

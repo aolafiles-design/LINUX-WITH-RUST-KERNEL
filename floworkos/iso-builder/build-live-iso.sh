@@ -597,6 +597,36 @@ check_prerequisites() {
         return 1
     fi
 
+    local click_fx_app="${FLOWORK_ROOT}/apps/flowork-click-fx"
+    local click_fx_binary="${FLOWORK_ROOT}/bin/flowork-click-fx"
+    local click_fx_service="${FLOWORK_ROOT}/system/systemd/flowork-click-fx.service"
+    if [ -x "$click_fx_binary" ] \
+        && file "$click_fx_binary" | grep -q "ELF 64-bit LSB" \
+        && [ -f "${click_fx_app}/Cargo.toml" ] \
+        && [ -f "${click_fx_app}/Cargo.lock" ] \
+        && [ -f "${click_fx_app}/build.sh" ] \
+        && [ -f "${click_fx_app}/build.rs" ] \
+        && [ -f "${click_fx_app}/src/main.rs" ] \
+        && [ -f "${click_fx_app}/ui/main.slint" ] \
+        && grep -Fq 'backend-winit' "${click_fx_app}/Cargo.toml" \
+        && grep -Fq 'renderer-femtovg' "${click_fx_app}/Cargo.toml" \
+        && ! grep -Eiq 'gtk|gdk|webkit|pygobject' "${click_fx_app}/Cargo.toml" "${click_fx_app}/Cargo.lock" \
+        && ! env -u LD_PRELOAD ldd "$click_fx_binary" 2>&1 | grep -Eiq 'libgtk|libgdk' \
+        && grep -Fq 'X11 RECORD listener' "${click_fx_app}/README.md" \
+        && grep -Fxq 'ExecStart=/opt/floworkos/bin/flowork-click-fx daemon' "$click_fx_service" \
+        && grep -Fxq 'WantedBy=graphical-session.target default.target' "$click_fx_service" \
+        && grep -Fxq 'opt/floworkos/apps/flowork-click-fx/target/*' "${BUILDER_DIR}/build-live-iso.sh" \
+        && grep -Fxq 'opt/floworkos/apps/flowork-click-fx/target' "${BUILDER_DIR}/build-live-iso.sh"; then
+        if env -u LD_PRELOAD ldd "$click_fx_binary" 2>&1 | grep -q "not found"; then
+            echo "│ [✗] Flowork Click FX binary has missing shared libraries!"
+            return 1
+        fi
+        echo "│ [✓] GTK-free Rust/Slint Click FX, X11 listener, service, and ISO target exclusion : OK"
+    else
+        echo "│ [✗] Flowork Click FX Rust/Slint build, GTK-free linkage, service, or ISO target exclusion missing!"
+        return 1
+    fi
+
     local removed_app
     for removed_app in \
         app-manager \
@@ -1635,6 +1665,8 @@ opt/floworkos/wm/target/*
 opt/floworkos/wm/target
 opt/floworkos/apps/flowork-start-menu/target/*
 opt/floworkos/apps/flowork-start-menu/target
+opt/floworkos/apps/flowork-click-fx/target/*
+opt/floworkos/apps/flowork-click-fx/target
 opt/floworkos/apps/flowork-action-hud/target/*
 opt/floworkos/apps/flowork-action-hud/target
 opt/floworkos/apps/flowork-files/target/*

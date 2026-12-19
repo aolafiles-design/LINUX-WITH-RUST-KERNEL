@@ -1,0 +1,88 @@
+export struct Ripple {
+    center-x: length,
+    center-y: length,
+    extent: length,
+    radius: length,
+    ring-width: length,
+    fade: float,
+    pulse: float,
+    tint: color,
+}
+
+component RippleVisual inherits Rectangle {
+    in property <Ripple> ripple;
+    x: root.ripple.center-x - root.ripple.extent;
+    y: root.ripple.center-y - root.ripple.extent;
+    width: root.ripple.extent * 2;
+    height: root.ripple.extent * 2;
+    background: transparent;
+
+    Rectangle {
+        x: root.ripple.extent - root.ripple.radius;
+        y: root.ripple.extent - root.ripple.radius;
+        width: root.ripple.radius * 2;
+        height: root.ripple.radius * 2;
+        border-radius: root.ripple.radius;
+        background: @radial-gradient(circle,
+            root.ripple.tint.transparentize(1.0 - 0.35 * root.ripple.fade * root.ripple.pulse) 0%,
+            root.ripple.tint.transparentize(1.0 - 0.22 * root.ripple.fade) 82%,
+            transparent 100%);
+    }
+
+    Rectangle {
+        x: root.ripple.extent - root.ripple.radius * 0.94;
+        y: root.ripple.extent - root.ripple.radius * 0.94;
+        width: root.ripple.radius * 1.88;
+        height: root.ripple.radius * 1.88;
+        border-radius: root.ripple.radius * 0.94;
+        border-width: root.ripple.ring-width * root.ripple.fade;
+        border-color: root.ripple.tint.transparentize(
+            1.0 - 0.90 * root.ripple.fade * root.ripple.pulse);
+        background: transparent;
+    }
+
+    Rectangle {
+        x: root.ripple.extent - root.ripple.radius;
+        y: root.ripple.extent - root.ripple.radius;
+        width: root.ripple.radius * 2;
+        height: root.ripple.radius * 2;
+        border-radius: root.ripple.radius;
+        border-width: 1.8px * root.ripple.fade;
+        border-color: #ffffff.transparentize(1.0 - 0.95 * root.ripple.fade);
+        background: transparent;
+    }
+
+    Rectangle {
+        x: root.ripple.extent - root.ripple.radius * 1.1;
+        y: root.ripple.extent - root.ripple.radius * 1.1;
+        width: root.ripple.radius * 2.2;
+        height: root.ripple.radius * 2.2;
+        border-radius: root.ripple.radius * 1.1;
+        border-width: 1px * root.ripple.fade;
+        border-color: root.ripple.tint.transparentize(
+            1.0 - 0.40 * root.ripple.fade * root.ripple.pulse);
+        background: transparent;
+    }
+}
+
+export component ClickFxOverlay inherits Window {
+    title: "FloworkClickOverlay";
+    always-on-top: true;
+    no-frame: true;
+    full-screen: true;
+    background: transparent;
+
+    in property <[Ripple]> ripples: [];
+    callback animation-frame-requested();
+    callback add-ripple(int, int, int);
+
+    for ripple in root.ripples: RippleVisual {
+        ripple: ripple;
+    }
+
+    Timer {
+        interval: 16ms;
+        running: root.ripples.length > 0;
+        triggered => { root.animation-frame-requested(); }
+    }
+}

@@ -195,6 +195,16 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="show the full mirror plan without changing files")
     parser.add_argument("--message", "-m", help="commit message")
     parser.add_argument("--repo-dir", help="override the local checkout recorded in REPO.MD")
+    parser.add_argument(
+        "--expected-origin",
+        help="explicitly pin the destination's origin URL and use it instead of the REPO.MD repository marker",
+    )
+    parser.add_argument(
+        "--exclude-path",
+        action="append",
+        default=[],
+        help="leave a repository-relative floworkos/ path out of the commit (can be repeated)",
+    )
     parser.add_argument("--no-push", action="store_true", help="sync and commit locally without pushing")
     parser.add_argument(
         "--resume-partial-sync",
@@ -215,11 +225,22 @@ def main():
 
     repo_url = git(repo, "remote", "get-url", "origin", capture_output=True).stdout.strip()
     expected = normalize_remote(repo_url)
-    marker_text = DEFAULT_MARKER.read_text(encoding="utf-8") if DEFAULT_MARKER.is_file() else ""
-    marker_match = re.search(r"https://github\.com/([^\s/]+/[^\s/]+)", marker_text)
-    marker_repo = marker_match.group(1).removesuffix(".git").lower() if marker_match else "mrflowork/agent-desktop"
-    if expected != marker_repo:
-        fail(f"origin points to {repo_url}, but REPO.MD specifies github.com/{marker_repo}")
+    if args.expected_origin:
+        expected_origin = normalize_remote(args.expected_origin)
+        if not expected_origin or expected != expected_origin:
+            fail(f"origin points to {repo_url}, but the explicitly configured destination is {args.expected_origin}")
+    else:
+        marker_text = DEFAULT_MARKER.read_text(encoding="utf-8") if DEFAULT_MARKER.is_file() else ""
+        marker_match = re.search(r"https://github\.com/([^\s/]+/[^\s/]+)", marker_text)
+        marker_repo = marker_match.group(1).removesuffix(".git").lower() if marker_match else "mrflowork/agent-desktop"
+        if expected != marker_repo:
+            fail(f"origin points to {repo_url}, but REPO.MD specifies github.com/{marker_repo}")
+    excluded_paths = set()
+    for path in args.exclude_path:
+        normalized = Path(path).as_posix()
+        if not normalized.startswith("floworkos/") or ".." in Path(normalized).parts:
+            fail(f"Excluded path must be inside floworkos/: {path}")
+        excluded_paths.add(normalized)
     branch = git(repo, "branch", "--show-current", capture_output=True).stdout.strip()
     if branch != "main":
         fail(f"Expected branch main, found {branch!r}")
@@ -306,14 +327,15 @@ def main():
     if blocked:
         fail("Refusing to stage private or excluded paths: " + ", ".join(blocked[:20]))
 
-    git(repo, "add", "-A", "--", "floworkos")
+    add_pathspecs = ["floworkos", *(f":(exclude){path}" for path in sorted(excluded_paths))]
+    git(repo, "add", "-A", "--", *add_pathspecs)
     staged = git(repo, "diff", "--cached", "--name-only", capture_output=True).stdout.splitlines()
     if not staged:
         print("No changes to commit; repository already matches the PC source.")
         return 0
 
     message = args.message or "sync: mirror FloworkOS from PC"
-    git(repo, "commit", "-m", message)
+    git(repo, "commit", "-m", message, "-m", "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>")
     if args.no_push:
         print("Committed locally; --no-push was requested.")
         return 0
