@@ -441,6 +441,9 @@ check_prerequisites() {
         && [ -f "${files_app}/build.rs" ] \
         && [ -f "${files_app}/src/main.rs" ] \
         && [ -f "${files_app}/ui/main.slint" ] \
+        && grep -Fq 'BookmarkEntry' "${files_app}/ui/main.slint" \
+        && grep -Fq 'home_dir().join(".config/flowork/bookmarks")' "${files_app}/src/main.rs" \
+        && grep -Fq 'home_dir().join(".config/gtk-3.0/bookmarks")' "${files_app}/src/main.rs" \
         && ! grep -Eiq 'gtk|gdk|cinnamon|nemo|webkit' "${files_app}/Cargo.toml" "${files_app}/Cargo.lock" \
         && [ -f "${FLOWORK_ROOT}/apps/flowork-files.desktop" ] \
         && [ -f "${FLOWORK_ROOT}/apps/flowork-computer.desktop" ] \
@@ -670,9 +673,11 @@ check_prerequisites() {
     fi
 
     if [ -x "${FLOWORK_ROOT}/bin/flowork-sync-bookmarks" ] \
-        && grep -qF "file:///opt/floworkos/apps" /etc/skel/.config/gtk-3.0/bookmarks 2>/dev/null \
-        && ! grep -q "/home/" /etc/skel/.config/gtk-3.0/bookmarks 2>/dev/null; then
-        echo "│ [✓] Dynamic File Manager Bookmarks (Downloads + Apps + Pillars) : OK"
+        && grep -qF 'CONFIG_DIR="$USER_HOME/.config/flowork"' "${FLOWORK_ROOT}/bin/flowork-sync-bookmarks" \
+        && ! grep -Eq '^BOOKMARKS_FILE=.*gtk-3\.0' "${FLOWORK_ROOT}/bin/flowork-sync-bookmarks" \
+        && grep -qF 'with open("/etc/skel/.config/flowork/bookmarks"' "${BUILDER_DIR}/build-live-iso.sh" \
+        && grep -qF 'file:///opt/floworkos/connector Connector Gateway' "${BUILDER_DIR}/build-live-iso.sh"; then
+        echo "│ [✓] Flowork Files native bookmarks and clean user skeleton : OK"
     else
         echo "│ [✗] Bookmark synchronizer or clean /etc/skel bookmarks missing!"
         return 1
@@ -1243,23 +1248,25 @@ for root, dirs, files in os.walk("/etc/skel"):
             except Exception:
                 pass
 
-# Write clean system pillar bookmarks to /etc/skel (zero /home/ paths)
-os.makedirs("/etc/skel/.config/gtk-3.0", exist_ok=True)
-with open("/etc/skel/.config/gtk-3.0/bookmarks", "w", encoding="utf-8") as bf:
+# Write clean Flowork Files bookmarks to /etc/skel (zero /home/ paths)
+os.makedirs("/etc/skel/.config/flowork", exist_ok=True)
+with open("/etc/skel/.config/flowork/bookmarks", "w", encoding="utf-8") as bf:
     bf.write("""file:///opt/floworkos/apps 🚀 Apps
-file:///opt/floworkos/screenshots 📸 Screenshots
-file:///opt/floworkos/system/system_promp/promps ⚡ Prompts
-file:///opt/floworkos/tools 🛠️ Tools
-file:///opt/floworkos/agents 🤖 Subagents
-file:///opt/floworkos/mcp 🔌 MCP Servers
-file:///opt/floworkos/policies ⚖️ Policies
-file:///opt/floworkos/skills 💡 Skills
-file:///opt/floworkos/system/triger 🎯 Active Triggers
-file:///opt/floworkos/system/system_promp 📜 Rules & Triggers
-file:///opt/floworkos/history/chats 💬 Chat History
-file:///opt/floworkos/connector ⚡ Connector Gateway
-file:///opt/floworkos/apk 📱 Android APKs
+file:///opt/floworkos/screenshots Screenshots
+file:///opt/floworkos/system/system_promp/promps Prompts
+file:///opt/floworkos/tools Tools
+file:///opt/floworkos/agents Subagents
+file:///opt/floworkos/mcp MCP Servers
+file:///opt/floworkos/policies Policies
+file:///opt/floworkos/skills Skills
+file:///opt/floworkos/system/triger Active Triggers
+file:///opt/floworkos/system/system_promp Rules & Triggers
+file:///opt/floworkos/history/chats Chat History
+file:///opt/floworkos/connector Connector Gateway
 """)
+legacy_bookmarks = "/etc/skel/.config/gtk-3.0/bookmarks"
+if os.path.exists(legacy_bookmarks):
+    os.remove(legacy_bookmarks)
 
 print("   ✓ Desktop, Panels, Docks, Themes, and Systemd user units synchronized.")
 PY_SYNC_DESKTOP

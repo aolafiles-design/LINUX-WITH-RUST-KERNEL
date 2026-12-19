@@ -45,7 +45,7 @@ Provide a deterministic standard operating procedure for configuring, installing
 ### Lock 1: Anchor the Session Boot Script
 Desktop environments in Flowork OS re-execute `/opt/floworkos/session/flowork-session.sh` on every display manager login.
 1. Inspect `flowork-session.sh` before editing user dotfiles to ensure no hardcoded legacy overwrite rules exist.
-2. If modifying GTK bookmarks (e.g. `~/.config/gtk-3.0/bookmarks`), update the generation logic in `flowork-session.sh` directly.
+2. Flowork Files bookmarks live at `~/.config/flowork/bookmarks`; update the native bookmark synchronizer and the ISO `/etc/skel/.config/flowork/bookmarks` seed together. The old GTK bookmark file is read only for one-time import.
 3. Establish canonical backward-compatibility symlinks under `/opt/floworkos/` if scripts reference legacy directory structures.
 
 ### Lock 2: Mirror into System Skeletons (`/etc/skel/` & `/etc/xdg/`)

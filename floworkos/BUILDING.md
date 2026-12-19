@@ -17,7 +17,7 @@ sudo cp -a floworkos/. /opt/floworkos/
 ```
 
 For an existing installation, back it up and merge only reviewed source changes instead of blindly copying over it.
-The ISO builder reads its source files from `/opt/floworkos`, not from the Git checkout. Before building, make sure the reviewed versions of `session/flowork-session.sh`, `system/desktop-app-allowlist.txt`, and `theme/picom-quantum.conf` are staged there; preflight now fails if Cinnamon references remain in those desktop inputs. The user-profile gate, command palette, on-demand provisioner, action confirmation HUD, and Click FX are Rust/Slint applications. Click FX still needs X11 RECORD and XShape; this GTK migration does not remove its X11 dependency. Other GTK-backed apps and GTK compatibility settings remain until their replacements are ready.
+The ISO builder reads its source files from `/opt/floworkos`, not from the Git checkout. Before building, make sure the reviewed versions of `session/flowork-session.sh`, `system/desktop-app-allowlist.txt`, and `theme/picom-quantum.conf` are staged there; preflight now fails if Cinnamon references remain in those desktop inputs. The user-profile gate, command palette, on-demand provisioner, action confirmation HUD, Click FX, and Flowork Files are Rust/Slint applications. Flowork Files owns the native sidebar bookmarks at `~/.config/flowork/bookmarks` and imports existing local GTK bookmarks on first launch. Click FX still needs X11 RECORD and XShape; this GTK migration does not remove its X11 dependency. Other GTK-backed apps and GTK compatibility settings remain until their replacements are ready.
 
 ## Build Flowork Click FX
 

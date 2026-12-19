@@ -6,6 +6,9 @@ does not use GTK, Cinnamon, WebKitGTK, or an embedded browser.
 Features:
 
 - Browse home, common user folders, mounted media, and local filesystem paths.
+- Show the 12 Flowork pillar bookmarks in a native Slint sidebar. Personal
+  bookmarks are stored in `~/.config/flowork/bookmarks`; existing local GTK
+  bookmarks are imported on first launch for backward-compatible migration.
 - Navigate with back, forward, parent, path entry, and sidebar locations.
 - Open files through the system's default application using `gio open`.
 - Create folders; copy, cut, paste, rename, and move selected items to the

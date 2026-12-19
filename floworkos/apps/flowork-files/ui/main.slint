@@ -6,6 +6,11 @@ export struct FileEntry {
     is-directory: bool,
 }
 
+export struct BookmarkEntry {
+    label: string,
+    path: string,
+}
+
 component ActionButton inherits Rectangle {
     in property <string> label;
     in property <bool> emphasized: false;
@@ -148,9 +153,11 @@ export component MainWindow inherits Window {
     in-out property <int> selected-index: -1;
     in-out property <int> list-content-height: 0;
     in-out property <[FileEntry]> entries;
+    in property <[BookmarkEntry]> bookmarks: [];
 
     callback navigate-requested(string);
     callback location-requested(string);
+    callback bookmark-requested(string);
     callback back-requested();
     callback forward-requested();
     callback parent-requested();
@@ -249,66 +256,81 @@ export component MainWindow inherits Window {
                     border-width: 1px;
                     border-color: #ffffff10;
 
-                    VerticalLayout {
-                        padding: 8px;
-                        spacing: 3px;
+                    Flickable {
+                        width: parent.width;
+                        height: parent.height;
+                        content-height: location-list.preferred-height;
 
-                        Text {
-                            text: "PLACES";
-                            color: #64748b;
-                            font-size: 9px;
-                            font-weight: 700;
-                            height: 22px;
-                            vertical-alignment: center;
-                        }
-                        LocationButton {
+                        location-list := VerticalLayout {
                             width: parent.width;
-                            label: "Home";
-                            clicked => { root.location-requested("home"); }
-                        }
-                        LocationButton {
-                            width: parent.width;
-                            label: "Desktop";
-                            clicked => { root.location-requested("desktop"); }
-                        }
-                        LocationButton {
-                            width: parent.width;
-                            label: "Documents";
-                            clicked => { root.location-requested("documents"); }
-                        }
-                        LocationButton {
-                            width: parent.width;
-                            label: "Downloads";
-                            clicked => { root.location-requested("downloads"); }
-                        }
-                        LocationButton {
-                            width: parent.width;
-                            label: "Music";
-                            clicked => { root.location-requested("music"); }
-                        }
-                        LocationButton {
-                            width: parent.width;
-                            label: "Pictures";
-                            clicked => { root.location-requested("pictures"); }
-                        }
-                        LocationButton {
-                            width: parent.width;
-                            label: "Videos";
-                            clicked => { root.location-requested("videos"); }
-                        }
-                        Rectangle {
-                            vertical-stretch: 1;
-                            background: transparent;
-                        }
-                        LocationButton {
-                            width: parent.width;
-                            label: "Filesystem";
-                            clicked => { root.location-requested("computer"); }
-                        }
-                        LocationButton {
-                            width: parent.width;
-                            label: "Removable media";
-                            clicked => { root.location-requested("media"); }
+                            spacing: 3px;
+
+                            Text {
+                                text: "PLACES";
+                                color: #64748b;
+                                font-size: 9px;
+                                font-weight: 700;
+                                height: 22px;
+                                vertical-alignment: center;
+                            }
+                            LocationButton {
+                                width: parent.width;
+                                label: "Home";
+                                clicked => { root.location-requested("home"); }
+                            }
+                            LocationButton {
+                                width: parent.width;
+                                label: "Desktop";
+                                clicked => { root.location-requested("desktop"); }
+                            }
+                            LocationButton {
+                                width: parent.width;
+                                label: "Documents";
+                                clicked => { root.location-requested("documents"); }
+                            }
+                            LocationButton {
+                                width: parent.width;
+                                label: "Downloads";
+                                clicked => { root.location-requested("downloads"); }
+                            }
+                            LocationButton {
+                                width: parent.width;
+                                label: "Music";
+                                clicked => { root.location-requested("music"); }
+                            }
+                            LocationButton {
+                                width: parent.width;
+                                label: "Pictures";
+                                clicked => { root.location-requested("pictures"); }
+                            }
+                            LocationButton {
+                                width: parent.width;
+                                label: "Videos";
+                                clicked => { root.location-requested("videos"); }
+                            }
+                            if root.bookmarks.length > 0 : Text {
+                                text: "FLOWORK";
+                                color: #64748b;
+                                font-size: 9px;
+                                font-weight: 700;
+                                height: 22px;
+                                vertical-alignment: center;
+                            }
+                            for bookmark in root.bookmarks : LocationButton {
+                                width: parent.width;
+                                label: bookmark.label;
+                                clicked => { root.bookmark-requested(bookmark.path); }
+                            }
+                            LocationButton {
+                                width: parent.width;
+                                label: "Filesystem";
+                                clicked => { root.location-requested("computer"); }
+                            }
+                            LocationButton {
+                                width: parent.width;
+                                label: "Removable media";
+                                clicked => { root.location-requested("media"); }
+                            }
                         }
                     }
                 }

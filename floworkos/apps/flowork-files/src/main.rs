@@ -9,7 +9,28 @@ mod file_manager_ui {
     include!(concat!(env!("OUT_DIR"), "/main.rs"));
 }
 
-use file_manager_ui::{FileEntry as UiFileEntry, MainWindow};
+use file_manager_ui::{BookmarkEntry as UiBookmarkEntry, FileEntry as UiFileEntry, MainWindow};
+
+const DEFAULT_BOOKMARKS: &[(&str, &str)] = &[
+    ("Apps", "/opt/floworkos/apps"),
+    ("Screenshots", "/opt/floworkos/screenshots"),
+    ("Prompts", "/opt/floworkos/system/system_promp/promps"),
+    ("Tools", "/opt/floworkos/tools"),
+    ("Subagents", "/opt/floworkos/agents"),
+    ("MCP Servers", "/opt/floworkos/mcp"),
+    ("Policies", "/opt/floworkos/policies"),
+    ("Skills", "/opt/floworkos/skills"),
+    ("Active Triggers", "/opt/floworkos/system/triger"),
+    ("Rules & Triggers", "/opt/floworkos/system/system_promp"),
+    ("Chat History", "/opt/floworkos/history/chats"),
+    ("Connector Gateway", "/opt/floworkos/connector"),
+];
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Bookmark {
+    label: String,
+    path: PathBuf,
+}
 
 #[derive(Clone, Debug)]
 struct Entry {
@@ -96,6 +117,114 @@ fn decode_file_uri(uri: &str) -> Result<PathBuf, String> {
 
     let path = String::from_utf8(decoded).map_err(|_| "File URI path is not valid UTF-8.")?;
     Ok(PathBuf::from(path))
+}
+
+fn encode_file_uri(path: &Path) -> String {
+    let path = path.to_string_lossy();
+    let mut uri = String::from("file://");
+    for byte in path.as_bytes() {
+        if byte.is_ascii_alphanumeric() || b"/-._~".contains(byte) {
+            uri.push(char::from(*byte));
+        } else {
+            uri.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    uri
+}
+
+fn default_bookmarks() -> Vec<Bookmark> {
+    DEFAULT_BOOKMARKS
+        .iter()
+        .map(|(label, path)| Bookmark {
+            label: (*label).to_owned(),
+            path: PathBuf::from(path),
+        })
+        .collect()
+}
+
+fn parse_bookmarks(contents: &str, bookmarks: &mut Vec<Bookmark>) -> Result<(), String> {
+    let home = home_dir();
+    for (line_number, line) in contents.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let Some((uri, label)) = line.split_once(' ') else {
+            continue;
+        };
+        let Some(label) = label.trim().split('\t').next() else {
+            continue;
+        };
+        if label.is_empty() || !uri.starts_with("file:///") {
+            continue;
+        }
+        let path = decode_file_uri(uri)
+            .map_err(|error| format!("invalid bookmark on line {}: {error}", line_number + 1))?;
+        if path.starts_with("/opt/floworkos") {
+            continue;
+        }
+        if path.starts_with("/home") && !path.starts_with(&home) {
+            continue;
+        }
+        if bookmarks.iter().any(|bookmark| bookmark.path == path) {
+            continue;
+        }
+        bookmarks.push(Bookmark {
+            label: label.to_owned(),
+            path,
+        });
+    }
+    Ok(())
+}
+
+fn bookmarks_file_path() -> PathBuf {
+    home_dir().join(".config/flowork/bookmarks")
+}
+
+fn load_bookmarks() -> Result<Vec<Bookmark>, String> {
+    let config_path = bookmarks_file_path();
+    let legacy_path = home_dir().join(".config/gtk-3.0/bookmarks");
+    let mut bookmarks = default_bookmarks();
+    let mut migrated = false;
+
+    if config_path.is_file() {
+        let contents = fs::read_to_string(&config_path)
+            .map_err(|error| format!("cannot read {}: {error}", config_path.display()))?;
+        parse_bookmarks(&contents, &mut bookmarks)?;
+    } else if legacy_path.is_file() {
+        let contents = fs::read_to_string(&legacy_path).map_err(|error| {
+            format!(
+                "cannot read legacy bookmarks {}: {error}",
+                legacy_path.display()
+            )
+        })?;
+        parse_bookmarks(&contents, &mut bookmarks)?;
+        migrated = true;
+    } else {
+        migrated = true;
+    }
+
+    if migrated {
+        let parent = config_path
+            .parent()
+            .ok_or_else(|| format!("invalid bookmark path: {}", config_path.display()))?;
+        fs::create_dir_all(parent)
+            .map_err(|error| format!("cannot create {}: {error}", parent.display()))?;
+        let temporary_path = config_path.with_extension(format!("tmp-{}", std::process::id()));
+        let mut contents = String::new();
+        for bookmark in &bookmarks {
+            contents.push_str(&encode_file_uri(&bookmark.path));
+            contents.push(' ');
+            contents.push_str(&bookmark.label);
+            contents.push('\n');
+        }
+        fs::write(&temporary_path, contents)
+            .map_err(|error| format!("cannot write {}: {error}", temporary_path.display()))?;
+        fs::rename(&temporary_path, &config_path)
+            .map_err(|error| format!("cannot install {}: {error}", config_path.display()))?;
+    }
+
+    Ok(bookmarks)
 }
 
 fn expand_home(value: &str) -> PathBuf {
@@ -404,6 +533,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let ui = MainWindow::new()?;
+    let bookmarks = load_bookmarks().map_err(std::io::Error::other)?;
+    ui.set_bookmarks(ModelRc::from(Rc::new(VecModel::from(
+        bookmarks
+            .iter()
+            .map(|bookmark| UiBookmarkEntry {
+                label: bookmark.label.clone().into(),
+                path: encode_file_uri(&bookmark.path).into(),
+            })
+            .collect::<Vec<_>>(),
+    ))));
     let state = Rc::new(RefCell::new(AppState {
         current_dir: home_dir(),
         history: vec![home_dir()],
@@ -435,6 +574,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if let Some(ui) = ui_weak.upgrade() {
                 let path = user_location(location.as_str());
                 navigate_to(&ui, &mut state.borrow_mut(), path, true);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let state = state.clone();
+        ui.on_bookmark_requested(move |uri| {
+            if let Some(ui) = ui_weak.upgrade() {
+                match decode_file_uri(uri.as_str()) {
+                    Ok(path) => navigate_to(&ui, &mut state.borrow_mut(), path, true),
+                    Err(error) => show_error(&ui, error),
+                }
             }
         });
     }
@@ -711,6 +862,36 @@ mod tests {
         assert_eq!(
             decode_file_uri("file:///tmp/Flowork%20Files").expect("URI decodes"),
             PathBuf::from("/tmp/Flowork Files")
+        );
+    }
+
+    #[test]
+    fn bookmark_uris_round_trip_spaces_and_unicode() {
+        let path = PathBuf::from("/tmp/Flowork Files/資料");
+        let uri = encode_file_uri(&path);
+        assert_eq!(decode_file_uri(&uri).expect("bookmark URI decodes"), path);
+    }
+
+    #[test]
+    fn bookmarks_keep_the_flowork_places_and_custom_local_entries() {
+        let mut bookmarks = default_bookmarks();
+        parse_bookmarks(
+            concat!(
+                "file:///opt/floworkos/apps Legacy Apps\n",
+                "file:///tmp/Custom%20Folder Custom Folder\n",
+                "https://example.test/ Remote\n",
+            ),
+            &mut bookmarks,
+        )
+        .expect("bookmark file parses");
+
+        assert_eq!(bookmarks.len(), DEFAULT_BOOKMARKS.len() + 1);
+        assert_eq!(
+            bookmarks.last(),
+            Some(&Bookmark {
+                label: "Custom Folder".to_owned(),
+                path: PathBuf::from("/tmp/Custom Folder"),
+            })
         );
     }
 

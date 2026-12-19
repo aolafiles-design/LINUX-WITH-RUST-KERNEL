@@ -38,7 +38,7 @@ Flowork OS operates as a unified vertical architecture spanning from bare-metal 
 graph TD
     subgraph Layer5["Layer 5: Sovereign UI & Desktop Shell"]
         UI_WM["Slint Shell + X11 transition (xfwm4; flowork-wm experimental)"]
-        UI_NEMO["Nemo File Manager (12 Pinned Sovereign Bookmarks)"]
+        UI_FILES["Flowork Files (Rust + Slint; native 12-bookmark sidebar)"]
         UI_HUD["Alacritty Glass HUD, Plank Dock, Launchpad & Companion Sidebar"]
     end
 
@@ -163,7 +163,7 @@ graph TD
 
 ## 4. The 12 Canonical Sovereign Pillars (Detailed Specifications)
 
-Flowork OS organizes all agent and desktop resources into **12 modular, bookmarked pillars** pinned in Nemo (`/etc/skel/.config/gtk-3.0/bookmarks`) alongside `README.md` and `ARCHITECT.md` (**14 canonical docs** referenced by `00_preamble.md`):
+Flowork OS organizes all agent and desktop resources into **12 modular, bookmarked pillars** shown in the native Flowork Files sidebar. User bookmarks are stored under `~/.config/flowork/bookmarks`; the ISO seeds `/etc/skel/.config/flowork/bookmarks`. Existing GTK bookmark files are imported once for user data migration and are no longer the active storage:
 
 ```text
 /opt/floworkos/
@@ -268,7 +268,7 @@ Flowork OS utilizes high-speed local communication fabrics across kernel, daemon
 To ensure Flowork OS builds into an ISO with **Zero Broken Paths**:
 - **Global Territory:** System subsystems reside in `/opt/floworkos/`, avoiding hardcoded `/home/<username>` strings in configs and scripts (user state resolves `$HOME` dynamically).
 - **Universal Write Access:** Runtime drop directories (`/opt/floworkos/screenshots/` and `/opt/floworkos/history/chats/`) carry `chmod 0777` permissions.
-- **Skel Template Synchronization:** `/etc/skel/.config/gtk-3.0/bookmarks` mirrors all **12** sovereign bookmarks (`Apps`, `Screenshots`, `Prompts`, `Tools`, `Subagents`, `MCP Servers`, `Policies`, `Skills`, `Active Triggers`, `Rules & Triggers`, `Chat History`, `Connector Gateway`), ensuring every newly provisioned user inherits the full environment.
+- **Flowork Files Bookmark Synchronization:** `/etc/skel/.config/flowork/bookmarks` seeds all **12** sovereign bookmarks (`Apps`, `Screenshots`, `Prompts`, `Tools`, `Subagents`, `MCP Servers`, `Policies`, `Skills`, `Active Triggers`, `Rules & Triggers`, `Chat History`, `Connector Gateway`), ensuring every newly provisioned user inherits the native Flowork Files sidebar without relying on Nemo or GTK.
 
 ### Live ISO Hybrid Mastering & Atomic Release Standards
 - **Automated Pre-Flight Auditing (`build-live-iso.sh`):** Comprehensive pre-build sentinel verifying kernel availability, DSP audio firmware (`firmware-sof-signed`, `alsa-ucm-conf`), autostart entries, and desktop shortcut validity before compilation. Fails fast with non-zero exit code if integrity checks are violated.
@@ -309,7 +309,7 @@ Flowork OS enforces a transparent overlay standard ([glass_hud_spec.md](file:///
                                     │
 ┌───────────────────────────────────▼────────────────────────────────────┐
 │                   FLOWORK SOVEREIGN DESKTOP SHELL                      │
-│   flowork-wm Compositor | Quantum Glass HUD | Plank | Nemo 12 Vault    │
+│   Flowork Slint Shell | Native Flowork Files | 12 Pillar Bookmarks     │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 

@@ -251,35 +251,20 @@ gsettings reset org.gnome.desktop.interface gtk-theme 2>/dev/null || true
 # Ensure custom GTK 3.0 CSS is initialized
 
 
-# Clean standard and sovereign bookmarks (Dynamic $HOME + Apps + 11 Canonical Pillars)
-mkdir -p "$HOME/.config/gtk-3.0"
+# Clean standard and sovereign Flowork Files bookmarks.
 mkdir -p "$HOME"/{Documents,Downloads,Music,Pictures,Videos,Games,Applications,Audio,Skills} 2>/dev/null || true
 mkdir -p "$HOME/Pictures/Screenshots"
 mkdir -p /opt/floworkos/{.fl_brain,history,history/chats,apps,screenshots,tools,agents,mcp,policies,skills,connector,system/triger,system/system_promp/promps} 2>/dev/null || true
 chmod 777 /opt/floworkos/.fl_brain /opt/floworkos/history /opt/floworkos/history/chats 2>/dev/null || true
 if [ -x "$FLOWORK_OS_ROOT/bin/flowork-sync-bookmarks" ]; then
-  "$FLOWORK_OS_ROOT/bin/flowork-sync-bookmarks" 2>/dev/null || true
+  if ! "$FLOWORK_OS_ROOT/bin/flowork-sync-bookmarks"; then
+    printf '[Flowork] Failed to synchronize Flowork Files bookmarks.\n' >&2
+    exit 1
+  fi
 else
-  cat << EOF > "$HOME/.config/gtk-3.0/bookmarks"
-file://${HOME}/Documents Documents
-file://${HOME}/Downloads Downloads
-file://${HOME}/Music Music
-file://${HOME}/Pictures Pictures
-file://${HOME}/Videos Videos
-file:///opt/floworkos 👑 /opt/floworkos
-file:///opt/floworkos/apps 🚀 Apps
-file:///opt/floworkos/screenshots 📸 Screenshots
-file:///opt/floworkos/system/system_promp/promps ⚡ Prompts
-file:///opt/floworkos/tools 🛠️ Tools
-file:///opt/floworkos/agents 🤖 Subagents
-file:///opt/floworkos/mcp 🔌 MCP Servers
-file:///opt/floworkos/policies ⚖️ Policies
-file:///opt/floworkos/skills 💡 Skills
-file:///opt/floworkos/system/triger 🎯 Active Triggers
-file:///opt/floworkos/system/system_promp 📜 Rules & Triggers
-file:///opt/floworkos/history/chats 💬 Chat History
-file:///opt/floworkos/connector ⚡ Connector Gateway
-EOF
+  printf '[Flowork] Bookmark synchronizer is missing: %s\n' \
+    "$FLOWORK_OS_ROOT/bin/flowork-sync-bookmarks" >&2
+  exit 1
 fi
 
 
