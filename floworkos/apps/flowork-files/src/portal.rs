@@ -1,4 +1,4 @@
-use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
+use slint::{CloseRequestResponse, ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
 use std::ffi::OsString;
@@ -543,6 +543,14 @@ fn run_picker_ui(request_rx: Receiver<PickerRequest>) -> Result<(), Box<dyn std:
 
     {
         let state = Rc::clone(&state);
+        ui.window().on_close_requested(move || {
+            cancel_active_request(&mut state.borrow_mut());
+            CloseRequestResponse::HideWindow
+        });
+    }
+
+    {
+        let state = Rc::clone(&state);
         let ui_weak = ui.as_weak();
         ui.on_navigate_requested(move |path| {
             let Some(ui) = ui_weak.upgrade() else {
@@ -1020,6 +1028,24 @@ fn finish_request(ui: &PortalPickerWindow, state: &Rc<RefCell<PickerState>>, res
     }
 }
 
+fn cancel_active_request(state: &mut PickerState) -> bool {
+    let Some(request) = state.active.take() else {
+        return false;
+    };
+    if request
+        .reply
+        .send(PickerResult {
+            accepted: false,
+            paths: Vec::new(),
+            selected_filter: None,
+        })
+        .is_err()
+    {
+        eprintln!("[Flowork File Picker] Request caller disconnected before cancellation.");
+    }
+    true
+}
+
 fn option_bool(options: &HashMap<String, OwnedValue>, name: &str) -> fdo::Result<bool> {
     options
         .get(name)
@@ -1287,6 +1313,33 @@ mod tests {
         );
         assert_eq!(active_place_index(&home.join("Documents")), 2);
         assert_eq!(active_place_index(Path::new("/tmp")), -1);
+    }
+
+    #[test]
+    fn closing_picker_replies_to_the_active_portal_request_with_cancellation() {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        let mut state = PickerState::default();
+        state.active = Some(PickerRequest {
+            title: "Upload video".to_owned(),
+            accept_label: String::new(),
+            mode: PickerMode::Open,
+            initial_directory: home_dir(),
+            initial_name: String::new(),
+            multiple: false,
+            file_names: Vec::new(),
+            filters: Vec::new(),
+            selected_filter: 0,
+            reply: reply_tx,
+        });
+
+        assert!(cancel_active_request(&mut state));
+        assert!(!cancel_active_request(&mut state));
+        let result = reply_rx
+            .try_recv()
+            .expect("closing the picker should answer the portal request");
+        assert!(!result.accepted);
+        assert!(result.paths.is_empty());
+        assert!(result.selected_filter.is_none());
     }
 
     #[test]
