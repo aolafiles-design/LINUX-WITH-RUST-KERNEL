@@ -651,6 +651,20 @@ fn application_columns(width: u32) -> i32 {
     ((width.saturating_sub(64) / 200).clamp(2, 10)) as i32
 }
 
+fn compact_taskbar_title(title: &str) -> String {
+    let title = title.trim_start_matches(['/', '-', ' ']);
+    let mut chars = title.chars();
+    let compact = chars.by_ref().take(8).collect::<String>();
+    if chars.next().is_some() {
+        let mut compact = title.chars().take(7).collect::<String>();
+        compact = compact.trim_end().to_string();
+        compact.push('…');
+        compact
+    } else {
+        compact
+    }
+}
+
 fn running_windows_model(own_pid: u32) -> Result<ModelRc<DesktopWindowEntry>, String> {
     let output = Command::new("wmctrl")
         .arg("-lp")
@@ -717,9 +731,11 @@ fn desktop_window_entries(
             {
                 return None;
             }
+            let taskbar_title = compact_taskbar_title(&title);
             Some(DesktopWindowEntry {
                 id: SharedString::from(id),
                 title: SharedString::from(title),
+                taskbar_title: SharedString::from(taskbar_title),
                 active: active_window_id.is_some_and(|active_id| window_ids_match(active_id, id)),
             })
         })
@@ -3816,6 +3832,23 @@ mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     struct TestDirectory(PathBuf);
+
+    #[test]
+    fn taskbar_titles_are_compact_and_never_exceed_eight_characters() {
+        assert_eq!(compact_taskbar_title("Terminal"), "Terminal");
+        assert_eq!(compact_taskbar_title("/ - Visual Studio Code"), "Visual…");
+        assert_eq!(compact_taskbar_title("Calculator"), "Calcula…");
+        assert_eq!(
+            compact_taskbar_title("应用程序标题过长了"),
+            "应用程序标题过…"
+        );
+        assert!(
+            compact_taskbar_title("a very long application title")
+                .chars()
+                .count()
+                <= 8
+        );
+    }
 
     #[test]
     fn reads_primary_accent_from_saved_theme() {

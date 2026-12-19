@@ -501,9 +501,9 @@ export component DesktopHeader inherits Window {
         width: root.width - 8px;
         height: 48px;
         border-radius: 16px;
-        background: #122538d9;
+        background: #5e7a90d9;
         border-width: 1px;
-        border-color: #b7e7ff42;
+        border-color: #d6f1ffb8;
         drop-shadow-blur: 20px;
         drop-shadow-color: #02081070;
     }
@@ -514,7 +514,7 @@ export component DesktopHeader inherits Window {
         width: root.width - 48px;
         height: 1px;
         border-radius: 1px;
-        background: #e8f7ff38;
+        background: #f4fbff99;
     }
 
     HeaderIconButton {
@@ -598,10 +598,10 @@ export component DesktopHeader inherits Window {
 
         task-list := HorizontalLayout {
             height: parent.height;
-            spacing: 6px;
+            spacing: 5px;
 
             for window in root.running-windows : Rectangle {
-                width: 170px;
+                width: 120px;
                 height: 38px;
                 y: 2px;
                 border-radius: 9px;
@@ -615,7 +615,7 @@ export component DesktopHeader inherits Window {
                     y: 0px;
                     width: parent.width - 46px;
                     height: parent.height;
-                    text: window.title;
+                    text: window.taskbar-title;
                     color: window.active ? Theme.text-primary : Theme.text-secondary;
                     font-family: Theme.font-body;
                     font-size: 12px;
