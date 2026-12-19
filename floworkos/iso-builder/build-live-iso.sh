@@ -71,6 +71,20 @@ check_prerequisites() {
     echo "│ 📀 FLOWORK OS: LIVE ISO BUILD PRE-FLIGHT AUDIT         │"
     echo "├────────────────────────────────────────────────────────┤"
 
+    if grep -Fq 'find "$FLOWORK_ROOT" -type d' "${BUILDER_DIR}/build-live-iso.sh" \
+        && grep -Fq -- '-name target' "${BUILDER_DIR}/build-live-iso.sh" \
+        && grep -Fq -- '-name cache' "${BUILDER_DIR}/build-live-iso.sh" \
+        && grep -Fq -- '-name scratch' "${BUILDER_DIR}/build-live-iso.sh" \
+        && grep -Fq -- '-name __pycache__' "${BUILDER_DIR}/build-live-iso.sh" \
+        && grep -Fq -- '-name node_modules' "${BUILDER_DIR}/build-live-iso.sh" \
+        && grep -Fq 'opt/floworkos/cache/*' "${BUILDER_DIR}/build-live-iso.sh" \
+        && grep -Fq 'opt/floworkos/scratch/*' "${BUILDER_DIR}/build-live-iso.sh"; then
+        echo "│ [✓] Generated Flowork build/cache folders excluded from ISO : OK"
+    else
+        echo "│ [✗] ISO generated-folder exclusion rules are missing!"
+        return 1
+    fi
+
     # 1. Boot skeleton
     if [ -d "${BUILDER_DIR}/boot-skeleton" ]; then
         echo "│ [✓] Boot Skeleton EFI / ISOLINUX / GRUB : OK"
@@ -1849,6 +1863,10 @@ opt/flowork-os-repo
 opt/floworkos/connector/data/*
 opt/floworkos/connector/logs/*
 opt/floworkos/history/chats/*
+opt/floworkos/cache
+opt/floworkos/cache/*
+opt/floworkos/scratch
+opt/floworkos/scratch/*
 opt/floworkos/screenshots/*
 *roadmap*
 *ROADMAP*
@@ -2036,6 +2054,25 @@ var/lib/ollama*
 opt/floworkos/crates/flowork-auditor/ROADMAP.md
 opt/floworkos/data/artex-legacy-backup.tar.gz
 EOF_EXCLUDE
+
+    while IFS= read -r -d '' generated_dir; do
+        relative_dir="${generated_dir#/}"
+        printf '%s/*\n%s\n' "$relative_dir" "$relative_dir" >> "$EXCLUDE_FILE"
+    done < <(
+        find "$FLOWORK_ROOT" -type d \( \
+            -name .git -o \
+            -name .cache -o \
+            -name .pytest_cache -o \
+            -name .ruff_cache -o \
+            -name __pycache__ -o \
+            -name cache -o \
+            -name scratch -o \
+            -name node_modules -o \
+            -name target -o \
+            -name tmp -o \
+            -name temp \
+        \) -prune -print0
+    )
 
     for _hdir in /home/*; do
         [ -d "$_hdir" ] || continue

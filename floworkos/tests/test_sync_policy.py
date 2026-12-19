@@ -28,6 +28,10 @@ class SyncPolicyTests(unittest.TestCase):
             "core/connector/data/vault.json",
             "core/apps/example/.env.production",
             "core/apps/example/credentials.json",
+            "core/apps/example/target/release/app",
+            "core/apps/example/cache/index.json",
+            "core/apps/example/tmp/build.log",
+            "core/scratch/design.png",
         )
         for path in excluded_paths:
             with self.subTest(path=path):

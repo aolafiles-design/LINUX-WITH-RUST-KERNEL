@@ -32,6 +32,8 @@ EXCLUDED_DIRS = {
     "runtime",
     "scratch",
     "target",
+    "temp",
+    "tmp",
     "venv",
     ".venv",
     "user_data",
