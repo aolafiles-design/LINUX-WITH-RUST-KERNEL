@@ -25,7 +25,7 @@ component SceneArtworkLayer inherits Rectangle {
         height: root.layer-h * root.s;
         source: root.sticker-glow;
         image-fit: fill;
-        opacity: layer-hover.has-hover ? 0.7 : 0.35;
+        opacity: layer-hover.has-hover ? 0.9 : 0.52;
         animate opacity { duration: 420ms; easing: ease-out; }
     }
 
@@ -37,7 +37,7 @@ component SceneArtworkLayer inherits Rectangle {
         source: root.layer-image;
         image-fit: fill;
         opacity: root.interactive
-            ? (layer-hover.has-hover ? 0.56 : 0.34)
+            ? (layer-hover.has-hover ? 0.9 : 0.68)
             : root.layer-opacity;
         animate opacity { duration: 420ms; easing: ease-out; }
     }
@@ -217,25 +217,25 @@ export component SpatialScene inherits Rectangle {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/scene-landscape.png");
         layer-x: 47.25px; layer-y: 396.56px; layer-w: 2105px; layer-h: 683px;
-        layer-opacity: 0.18;
+        layer-opacity: 0.34;
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/scene-wire-grid.png");
         layer-x: 627.77px; layer-y: 329.91px; layer-w: 1483px; layer-h: 404px;
-        layer-opacity: 0.12;
+        layer-opacity: 0.24;
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/scene-cyan-routes.png");
         layer-x: 594.01px; layer-y: 410.91px; layer-w: 1186px; layer-h: 476px;
-        layer-opacity: 0.16;
+        layer-opacity: 0.42;
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/scene-gold-routes.png");
         layer-x: 318.95px; layer-y: 455.62px; layer-w: 1972px; layer-h: 538px;
-        layer-opacity: 0.08;
+        layer-opacity: 0.2;
     }
 
     SceneCable {
@@ -398,7 +398,7 @@ export component SpatialScene inherits Rectangle {
             font-size: 11px * root.s;
             font-weight: 600;
             vertical-alignment: center;
-            opacity: system-readout-hover.has-hover ? 1.0 : 0.28;
+            opacity: system-readout-hover.has-hover ? 1.0 : 0.52;
             animate opacity { duration: 180ms; easing: ease-out; }
         }
 
@@ -413,7 +413,7 @@ export component SpatialScene inherits Rectangle {
             font-size: 13px * root.s;
             overflow: elide;
             vertical-alignment: center;
-            opacity: system-readout-hover.has-hover ? 1.0 : 0.28;
+            opacity: system-readout-hover.has-hover ? 1.0 : 0.52;
             animate opacity { duration: 180ms; easing: ease-out; }
         }
 
