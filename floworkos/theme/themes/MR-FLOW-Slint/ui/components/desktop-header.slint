@@ -674,9 +674,9 @@ export component DesktopHeader inherits Window {
         }
         HeaderIconButton {
             glyph: "folder";
-            description: "Open folder";
+            description: "Open Flowork Files";
             tooltip-below: true;
-            clicked => { root.quick-control-requested("folders"); }
+            clicked => { root.quick-control-requested("open-files"); }
         }
         HeaderIconButton {
             glyph: "screenshot";

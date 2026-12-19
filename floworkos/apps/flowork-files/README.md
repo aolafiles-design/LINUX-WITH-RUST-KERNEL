@@ -17,13 +17,20 @@ Features:
   bookmarks are stored in `~/.config/flowork/bookmarks`.
 - Navigate with back, forward, parent, path entry, and sidebar locations.
 - Open files through the system's default application using `gio open`.
-- Create folders with a name prompt; copy, cut, paste, rename, and move items
-  to the freedesktop Trash from the right-click menu or inspector.
+- Create empty files and folders by name.
+- Select items individually, add/remove with Ctrl-click, select ranges with
+  Shift-click, and select or clear all visible items. Ctrl+A/C/X/V, Delete,
+  F2, and Ctrl+Shift+N are also supported.
+- Copy, cut, paste, move to Trash, permanently delete, and create ZIP archives
+  for selected items. ZIP archives extract into a new sibling folder; unsafe
+  archive paths and symbolic links are rejected.
 - Open the Trash even before it exists, restore items using their `.trashinfo`
   metadata, and permanently delete items from inside the Trash.
 - Copy directories recursively without following symbolic links and refuse to
   overwrite existing files.
 - Accept local paths and `file://` URIs from desktop launchers.
+- The desktop header's folder icon launches Flowork Files at Home. The Explorer
+  window requests always-on-top behavior from the window manager.
 
 Build and install the executable into the repository's `bin/` directory:
 

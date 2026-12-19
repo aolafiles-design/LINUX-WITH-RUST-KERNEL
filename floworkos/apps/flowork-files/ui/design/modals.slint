@@ -13,6 +13,7 @@ component ModalBackdrop inherits Rectangle {
 
 export component NewFolderModal inherits Rectangle {
     background: transparent;
+    in property <string> title: "Create New Folder";
     in-out property <string> folder-name: "";
     in property <string> error-msg: "";
     callback cancel();
@@ -41,7 +42,7 @@ export component NewFolderModal inherits Rectangle {
             HorizontalLayout {
                 alignment: space-between;
                 Text {
-                    text: "Create New Folder";
+                    text: root.title;
                     color: #ffffff;
                     font-family: Theme.font-sans;
                     font-size: 15px;

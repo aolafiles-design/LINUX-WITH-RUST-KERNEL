@@ -616,131 +616,172 @@ export component Sidebar inherits VerticalLayout {
 
 }
 
+component ToolbarAction inherits Rectangle {
+    in property <string> label;
+    callback clicked();
+    width: 64px;
+    height: 36px;
+    border-radius: 10px;
+    background: action-touch.has-hover ? #384352e8 : #2d3642e0;
+    border-width: 1px;
+    border-color: #ffffff22;
+    accessible-role: button;
+    accessible-label: root.label;
+    action-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Text {
+        width: 100%;
+        height: 100%;
+        text: root.label;
+        color: Theme.text-primary;
+        font-family: Theme.font-sans;
+        font-size: 11.5px;
+        font-weight: 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
 export component Toolbar inherits Rectangle {
     in-out property <string> search-query: "";
+    out property <bool> search-focused: search-in.has-focus;
     in property <string> view-mode: "grid";
     in property <bool> in-trash: false;
+    in property <int> selected-count: 0;
+    in property <int> selected-zip-count: 0;
     in property <bool> inspector-open: true;
     in property <bool> sort-menu-open: false;
     callback search-changed(string);
     callback open-new-folder();
+    callback open-new-file();
+    callback select-all();
+    callback clear-selection();
+    callback create-zip();
+    callback extract-zip();
     callback toggle-sort-menu();
     callback set-view-mode(string);
     callback toggle-inspector();
 
-    height: 36px;
+    height: 78px;
     background: transparent;
 
-    HorizontalLayout {
-        spacing: 10px;
-        alignment: start;
+    VerticalLayout {
+        x: 0px;
+        y: 0px;
+        spacing: 6px;
 
-        // Search input
-        Rectangle {
-            horizontal-stretch: 1;
+        HorizontalLayout {
             height: 36px;
-            border-radius: 18px;
-            background: #28303ce8;
-            border-width: 1px;
-            border-color: search-in.has-focus ? Theme.border-cyan-soft : #ffffff24;
+            spacing: 10px;
+            alignment: start;
 
-            HorizontalLayout {
-                padding-left: 14px;
-                padding-right: 14px;
-                spacing: 8px;
+            // Search input
+            Rectangle {
+                horizontal-stretch: 1;
+                height: 36px;
+                border-radius: 18px;
+                background: #28303ce8;
+                border-width: 1px;
+                border-color: search-in.has-focus ? Theme.border-cyan-soft : #ffffff24;
 
-                IconPath {
-                    y: (parent.height - self.height) / 2;
-                    size: 15px;
-                    stroke-color: Theme.text-muted;
-                    d: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z m10 2-4.35-4.35";
-                }
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 8px;
 
-                Rectangle {
-                    background: transparent;
-                    horizontal-stretch: 1;
-                    if search-query == "" && !search-in.has-focus: Text {
-                        width: 100%;
-                        height: 100%;
-                        text: "Search files and folders...";
-                        color: Theme.text-muted;
-                        font-family: Theme.font-sans;
-                        font-size: 12.5px;
-                        vertical-alignment: center;
+                    IconPath {
+                        y: (parent.height - self.height) / 2;
+                        size: 15px;
+                        stroke-color: Theme.text-muted;
+                        d: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z m10 2-4.35-4.35";
                     }
-                    search-in := TextInput {
-                        width: 100%;
-                        height: 100%;
-                        text <=> search-query;
+
+                    Rectangle {
+                        background: transparent;
+                        horizontal-stretch: 1;
+                        if search-query == "" && !search-in.has-focus: Text {
+                            width: 100%;
+                            height: 100%;
+                            text: "Search files and folders...";
+                            color: Theme.text-muted;
+                            font-family: Theme.font-sans;
+                            font-size: 12.5px;
+                            vertical-alignment: center;
+                        }
+                        search-in := TextInput {
+                            width: 100%;
+                            height: 100%;
+                            text <=> search-query;
+                            color: Theme.text-primary;
+                            font-family: Theme.font-sans;
+                            font-size: 12.5px;
+                            vertical-alignment: center;
+                            single-line: true;
+                            edited => { search-changed(search-query); }
+                        }
+                    }
+
+                    if search-query != "": Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        width: 18px;
+                        height: 18px;
+                        border-radius: 9px;
+                        background: #ffffff1f;
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                search-query = "";
+                                search-changed("");
+                            }
+                        }
+                        IconPath {
+                            x: 4px;
+                            y: 4px;
+                            size: 10px;
+                            stroke-color: Theme.text-primary;
+                            d: "M18 6 6 18 M6 6l12 12";
+                        }
+                    }
+                }
+            }
+
+            if !in-trash: Rectangle {
+                width: 92px;
+                height: 36px;
+                border-radius: 10px;
+                background: nf-ta.has-hover ? #384352e8 : #2d3642e0;
+                border-width: 1px;
+                border-color: #ffffff22;
+                nf-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { open-new-folder(); }
+                }
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 14px;
+                    spacing: 7px;
+                    alignment: center;
+                    IconPath {
+                        y: (parent.height - self.height) / 2;
+                        size: 15px;
+                        stroke-color: Theme.text-secondary;
+                        d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M12 11v4 M10 13h4";
+                    }
+                    Text {
+                        text: "New Folder";
                         color: Theme.text-primary;
                         font-family: Theme.font-sans;
                         font-size: 12.5px;
+                        font-weight: 500;
                         vertical-alignment: center;
-                        single-line: true;
-                        edited => { search-changed(search-query); }
                     }
                 }
-
-                if search-query != "": Rectangle {
-                    y: (parent.height - self.height) / 2;
-                    width: 18px;
-                    height: 18px;
-                    border-radius: 9px;
-                    background: #ffffff1f;
-                    TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => {
-                            search-query = "";
-                            search-changed("");
-                        }
-                    }
-                    IconPath {
-                        x: 4px;
-                        y: 4px;
-                        size: 10px;
-                        stroke-color: Theme.text-primary;
-                        d: "M18 6 6 18 M6 6l12 12";
-                    }
-                }
-
             }
-        }
-
-        // New Folder
-        if !in-trash: Rectangle {
-            height: 36px;
-            border-radius: 10px;
-            background: nf-ta.has-hover ? #384352e8 : #2d3642e0;
-            border-width: 1px;
-            border-color: #ffffff22;
-            nf-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { open-new-folder(); }
-            }
-            HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 14px;
-                spacing: 7px;
-                alignment: center;
-                IconPath {
-                    y: (parent.height - self.height) / 2;
-                    size: 15px;
-                    stroke-color: Theme.text-secondary;
-                    d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M12 11v4 M10 13h4";
-                }
-                Text {
-                    text: "New Folder";
-                    color: Theme.text-primary;
-                    font-family: Theme.font-sans;
-                    font-size: 12.5px;
-                    font-weight: 500;
-                    vertical-alignment: center;
-                }
-            }
-        }
 
         // Sort & Filter
-        Rectangle {
+        if root.width > 420px: Rectangle {
             height: 36px;
             border-radius: 10px;
             background: sort-menu-open ? #1d3c4d : (sf-ta.has-hover ? #384352e8 : #2d3642e0);
@@ -773,7 +814,7 @@ export component Toolbar inherits Rectangle {
         }
 
         // View mode segmented toggle
-        Rectangle {
+        if root.width > 560px: Rectangle {
             height: 36px;
             border-radius: 10px;
             background: #28303ce8;
@@ -846,6 +887,37 @@ export component Toolbar inherits Rectangle {
                         d: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M15 3v18";
                     }
                 }
+
+            }
+        }
+    }
+
+        HorizontalLayout {
+            height: 36px;
+            spacing: 8px;
+            alignment: start;
+
+            if !in-trash: ToolbarAction {
+                label: "New File";
+                clicked => { open-new-file(); }
+            }
+            ToolbarAction {
+                label: selected-count > 0 ? "Clear" : "Select All";
+                clicked => {
+                    if selected-count > 0 {
+                        clear-selection();
+                    } else {
+                        select-all();
+                    }
+                }
+            }
+            if selected-count > 0 && !in-trash: ToolbarAction {
+                label: "ZIP";
+                clicked => { create-zip(); }
+            }
+            if selected-zip-count > 0 && !in-trash: ToolbarAction {
+                label: "Extract";
+                clicked => { extract-zip(); }
             }
         }
     }
@@ -855,7 +927,7 @@ export component FileCard inherits Rectangle {
     in property <FileEntry> entry;
     in property <bool> selected: false;
     in property <bool> in-trash: false;
-    callback clicked();
+    callback clicked(bool, bool);
     callback double-clicked();
     callback context-action(string);
 
@@ -876,6 +948,11 @@ export component FileCard inherits Rectangle {
             MenuItem { title: "Cut"; enabled: !in-trash; activated => { context-action("cut"); } }
             MenuItem { title: "Copy"; activated => { context-action("copy"); } }
             MenuItem { title: "Paste"; activated => { context-action("paste"); } }
+            if !in-trash: MenuItem { title: "Compress to ZIP"; activated => { context-action("zip"); } }
+            if entry.is-zip && !in-trash: MenuItem {
+                title: "Extract Here";
+                activated => { context-action("extract"); }
+            }
             MenuItem {
                 title: "Rename";
                 enabled: !in-trash;
@@ -896,11 +973,15 @@ export component FileCard inherits Rectangle {
 
         touch := TouchArea {
             mouse-cursor: pointer;
-            clicked => { root.clicked(); }
             double-clicked => { root.double-clicked(); }
             pointer-event(event) => {
+                if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                    root.clicked(event.modifiers.control || event.modifiers.meta, event.modifiers.shift);
+                }
                 if event.button == PointerEventButton.right && event.kind == PointerEventKind.down {
-                    root.clicked();
+                    if !entry.selected {
+                        root.clicked(false, false);
+                    }
                     context-menu.show({ x: self.mouse-x, y: self.mouse-y });
                 }
             }
@@ -962,7 +1043,7 @@ export component FileListRow inherits Rectangle {
     in property <FileEntry> entry;
     in property <bool> selected: false;
     in property <bool> in-trash: false;
-    callback clicked();
+    callback clicked(bool, bool);
     callback double-clicked();
     callback context-action(string);
 
@@ -978,6 +1059,11 @@ export component FileListRow inherits Rectangle {
             MenuItem { title: "Cut"; enabled: !in-trash; activated => { context-action("cut"); } }
             MenuItem { title: "Copy"; activated => { context-action("copy"); } }
             MenuItem { title: "Paste"; activated => { context-action("paste"); } }
+            if !in-trash: MenuItem { title: "Compress to ZIP"; activated => { context-action("zip"); } }
+            if entry.is-zip && !in-trash: MenuItem {
+                title: "Extract Here";
+                activated => { context-action("extract"); }
+            }
             MenuItem {
                 title: "Rename";
                 enabled: !in-trash;
@@ -998,11 +1084,15 @@ export component FileListRow inherits Rectangle {
 
         touch := TouchArea {
             mouse-cursor: pointer;
-            clicked => { root.clicked(); }
             double-clicked => { root.double-clicked(); }
             pointer-event(event) => {
+                if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                    root.clicked(event.modifiers.control || event.modifiers.meta, event.modifiers.shift);
+                }
                 if event.button == PointerEventButton.right && event.kind == PointerEventKind.down {
-                    root.clicked();
+                    if !entry.selected {
+                        root.clicked(false, false);
+                    }
                     context-menu.show({ x: self.mouse-x, y: self.mouse-y });
                 }
             }
@@ -1114,6 +1204,9 @@ component InspectorBtn inherits Rectangle {
 export component InspectorPane inherits Rectangle {
     in property <FileEntry> entry;
     in property <bool> has-selection: false;
+    in property <bool> has-multi-selection: false;
+    in property <int> selected-count: 0;
+    in property <int> selected-zip-count: 0;
     in property <string> text-snippet: "";
 
     callback open-item();
@@ -1129,7 +1222,7 @@ export component InspectorPane inherits Rectangle {
     border-width: 1px;
     border-color: #9db4cc2c;
 
-    if !has-selection: VerticalLayout {
+    if !has-selection && !has-multi-selection: VerticalLayout {
         alignment: center;
         spacing: 10px;
         padding: 20px;
@@ -1148,7 +1241,51 @@ export component InspectorPane inherits Rectangle {
         }
     }
 
-    if has-selection: Flickable {
+    if has-multi-selection: VerticalLayout {
+        padding: 18px;
+        spacing: 10px;
+        alignment: center;
+        Text {
+            text: selected-count + " items selected";
+            color: Theme.text-primary;
+            font-family: Theme.font-sans;
+            font-size: 15px;
+            font-weight: 700;
+            horizontal-alignment: center;
+        }
+        InspectorBtn {
+            label: "Cut selected";
+            icon-d: "M6 6l12 12 M18 6 6 18";
+            clicked => { action-requested("cut"); }
+        }
+        InspectorBtn {
+            label: "Copy selected";
+            icon-d: "M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z";
+            clicked => { action-requested("copy"); }
+        }
+        InspectorBtn {
+            label: in-trash ? "Delete permanently" : "Move to Trash";
+            icon-d: "M3 6h18 M8 6V4h8v2 M19 6l-1 14H6L5 6";
+            clicked => { action-requested("trash"); }
+        }
+        if !in-trash: InspectorBtn {
+            label: "Compress to ZIP";
+            icon-d: "M4 4h16v16H4z M8 4v4 M12 4v4 M16 4v4 M8 12h8";
+            clicked => { action-requested("zip"); }
+        }
+        if selected-zip-count > 0 && !in-trash: InspectorBtn {
+            label: "Extract selected ZIPs";
+            icon-d: "M4 4h16v16H4z M8 4v4 M12 4v4 M16 4v4 M8 12h8";
+            clicked => { action-requested("extract"); }
+        }
+        InspectorBtn {
+            label: "Clear selection";
+            icon-d: "M18 6 6 18 M6 6l12 12";
+            clicked => { action-requested("clear-selection"); }
+        }
+    }
+
+    if has-selection && !has-multi-selection: Flickable {
         width: parent.width;
         height: parent.height;
         content-height: insp-content.preferred-height + 24px;
@@ -1277,6 +1414,11 @@ export component InspectorPane inherits Rectangle {
                     label: "Properties";
                     icon-d: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h6";
                     clicked => { open-properties(); }
+                }
+                if entry.is-zip && !in-trash: InspectorBtn {
+                    label: "Extract to Folder";
+                    icon-d: "M4 4h16v16H4z M8 4v4 M12 4v4 M16 4v4 M8 12h8";
+                    clicked => { action-requested("extract"); }
                 }
             }
 

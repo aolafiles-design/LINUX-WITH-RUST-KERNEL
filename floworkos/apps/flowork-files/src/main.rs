@@ -1,9 +1,12 @@
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::fs;
+use std::io;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 use std::rc::Rc;
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 mod file_manager_ui {
     include!(concat!(env!("OUT_DIR"), "/main.rs"));
@@ -45,6 +48,7 @@ struct Entry {
     mime: String,
     path: PathBuf,
     is_directory: bool,
+    is_zip: bool,
 }
 
 #[derive(Default)]
@@ -55,7 +59,9 @@ struct AppState {
     entries: Vec<Entry>,
     visible_paths: Vec<PathBuf>,
     selected_path: Option<PathBuf>,
-    clipboard: Option<(PathBuf, bool)>,
+    selected_paths: Vec<PathBuf>,
+    selection_anchor: Option<PathBuf>,
+    clipboard: Option<(Vec<PathBuf>, bool)>,
 }
 
 fn home_dir() -> PathBuf {
@@ -368,6 +374,8 @@ fn ui_entry(entry: &Entry) -> UiFileEntry {
         tag_archive: false,
         has_thumb: false,
         thumb: slint::Image::default(),
+        selected: false,
+        is_zip: entry.is_zip,
     }
 }
 
@@ -415,6 +423,10 @@ fn list_directory(path: &Path) -> Result<Vec<Entry>, String> {
             }
         };
 
+        let is_zip = item_path
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("zip"));
         entries.push(Entry {
             name: file_name,
             size,
@@ -424,6 +436,7 @@ fn list_directory(path: &Path) -> Result<Vec<Entry>, String> {
             mime,
             path: item_path,
             is_directory,
+            is_zip,
         });
     }
 
@@ -478,12 +491,49 @@ fn set_view(ui: &MainWindow, state: &mut AppState, status: &str) {
         }
     });
     state.visible_paths = visible.iter().map(|entry| entry.path.clone()).collect();
+    ui.set_selected_count(state.selected_paths.len() as i32);
+    ui.set_has_multi_selection(state.selected_paths.len() > 1);
+    ui.set_selected_zip_count(
+        state
+            .selected_paths
+            .iter()
+            .filter(|path| {
+                path.extension()
+                    .and_then(|extension| extension.to_str())
+                    .is_some_and(|extension| extension.eq_ignore_ascii_case("zip"))
+            })
+            .count() as i32,
+    );
     ui.set_entries(ModelRc::new(VecModel::from(
         visible
             .into_iter()
-            .map(|entry| ui_entry(&entry))
+            .map(|entry| {
+                let mut ui_entry = ui_entry(&entry);
+                ui_entry.selected = state.selected_paths.contains(&entry.path);
+                ui_entry
+            })
             .collect::<Vec<_>>(),
     )));
+    if let Some(selected) = state.selected_path.as_ref() {
+        if let Some(entry) = state.entries.iter().find(|entry| &entry.path == selected) {
+            ui.set_selected_entry(ui_entry(entry));
+            ui.set_has_selection(true);
+            ui.set_selected_index(
+                state
+                    .visible_paths
+                    .iter()
+                    .position(|path| path == selected)
+                    .and_then(|index| i32::try_from(index).ok())
+                    .unwrap_or(-1),
+            );
+        } else {
+            ui.set_has_selection(false);
+            ui.set_selected_index(-1);
+        }
+    } else {
+        ui.set_has_selection(false);
+        ui.set_selected_index(-1);
+    }
     let current_path = state.current_dir.to_string_lossy().into_owned();
     ui.set_current_path(current_path.clone().into());
     ui.set_home_path(home_dir().to_string_lossy().into_owned().into());
@@ -521,13 +571,13 @@ fn set_view(ui: &MainWindow, state: &mut AppState, status: &str) {
     ui.set_crumbs(ModelRc::new(VecModel::from(crumbs)));
     ui.set_can_back(state.history_index > 0);
     ui.set_can_forward(state.history_index + 1 < state.history.len());
-    ui.set_selected_index(-1);
-    ui.set_has_selection(false);
     ui.set_status_message(status.into());
-    state.selected_path = None;
 }
 
 fn refresh_directory(ui: &MainWindow, state: &mut AppState, status: &str) {
+    state.selected_path = None;
+    state.selected_paths.clear();
+    state.selection_anchor = None;
     match list_directory(&state.current_dir) {
         Ok(entries) => {
             state.entries = entries;
@@ -538,6 +588,96 @@ fn refresh_directory(ui: &MainWindow, state: &mut AppState, status: &str) {
             set_view(ui, state, &error);
         }
     }
+}
+
+fn update_selection(
+    ui: &MainWindow,
+    state: &mut AppState,
+    index: i32,
+    additive: bool,
+    range: bool,
+) {
+    let Some(path) = state.visible_paths.get(index as usize).cloned() else {
+        return;
+    };
+    let Some((selected_paths, anchor)) = selection_after_click(
+        &state.visible_paths,
+        &state.selected_paths,
+        state.selection_anchor.as_deref(),
+        index as usize,
+        additive,
+        range,
+    ) else {
+        return;
+    };
+    state.selected_paths = selected_paths;
+    state.selection_anchor = anchor;
+
+    state.selected_path = if state.selected_paths.contains(&path) {
+        Some(path)
+    } else {
+        state.selected_paths.last().cloned()
+    };
+    let status = format!("{} item(s) selected", state.selected_paths.len());
+    set_view(ui, state, &status);
+}
+
+fn selection_after_click(
+    visible_paths: &[PathBuf],
+    current_selection: &[PathBuf],
+    current_anchor: Option<&Path>,
+    index: usize,
+    additive: bool,
+    range: bool,
+) -> Option<(Vec<PathBuf>, Option<PathBuf>)> {
+    let path = visible_paths.get(index)?.clone();
+    let mut selected = current_selection.to_vec();
+    let anchor = current_anchor.map(Path::to_path_buf);
+    if range {
+        let anchor_index = anchor
+            .as_ref()
+            .and_then(|anchor| {
+                visible_paths
+                    .iter()
+                    .position(|candidate| candidate == anchor)
+            })
+            .unwrap_or(index);
+        let range_paths = &visible_paths[anchor_index.min(index)..=anchor_index.max(index)];
+        if additive {
+            for path in range_paths {
+                if !selected.contains(path) {
+                    selected.push(path.clone());
+                }
+            }
+        } else {
+            selected = range_paths.to_vec();
+        }
+        Some((selected, anchor.or(Some(path))))
+    } else if additive {
+        if let Some(selected_index) = selected.iter().position(|selected| selected == &path) {
+            selected.remove(selected_index);
+        } else {
+            selected.push(path.clone());
+        }
+        Some((selected, anchor.or(Some(path))))
+    } else {
+        Some((vec![path.clone()], Some(path)))
+    }
+}
+
+fn select_all_visible(ui: &MainWindow, state: &mut AppState) {
+    state.selected_paths = state.visible_paths.clone();
+    state.selected_path = state.selected_paths.last().cloned();
+    state.selection_anchor = state.selected_paths.first().cloned();
+    let status = format!("Selected {} item(s)", state.selected_paths.len());
+    set_view(ui, state, &status);
+}
+
+fn clear_selection(ui: &MainWindow, state: &mut AppState) {
+    state.selected_path = None;
+    state.selected_paths.clear();
+    state.selection_anchor = None;
+    set_view(ui, state, "Selection cleared");
 }
 
 fn navigate_to(ui: &MainWindow, state: &mut AppState, path: PathBuf, record_history: bool) {
@@ -592,6 +732,220 @@ fn create_named_directory(parent: &Path, name: &str) -> Result<PathBuf, String> 
     }
     fs::create_dir(&target)
         .map_err(|error| format!("Cannot create {}: {error}", target.display()))?;
+    Ok(target)
+}
+
+fn create_named_file(parent: &Path, name: &str) -> Result<PathBuf, String> {
+    let target = parent.join(validated_name(name)?);
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&target)
+        .map_err(|error| format!("Cannot create {}: {error}", target.display()))?;
+    Ok(target)
+}
+
+fn zip_entry_name(path: &Path) -> Result<String, String> {
+    let name = path
+        .components()
+        .map(|component| component.as_os_str().to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("/");
+    if name.is_empty() || name.starts_with('/') || name.split('/').any(|part| part == "..") {
+        return Err(format!("Unsafe archive entry name: {}", path.display()));
+    }
+    Ok(name)
+}
+
+fn add_path_to_zip(
+    writer: &mut ZipWriter<fs::File>,
+    source: &Path,
+    archive_name: &str,
+) -> Result<(), String> {
+    let metadata = fs::symlink_metadata(source)
+        .map_err(|error| format!("Cannot inspect {}: {error}", source.display()))?;
+    if metadata.file_type().is_symlink() {
+        return Err(format!(
+            "Cannot add symbolic links to an archive: {}",
+            source.display()
+        ));
+    }
+
+    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+    if metadata.is_dir() {
+        writer
+            .add_directory(format!("{archive_name}/"), options)
+            .map_err(|error| format!("Cannot add folder to ZIP: {error}"))?;
+        for item in fs::read_dir(source)
+            .map_err(|error| format!("Cannot read {}: {error}", source.display()))?
+        {
+            let item =
+                item.map_err(|error| format!("Cannot inspect a directory entry: {error}"))?;
+            let child_name = format!("{archive_name}/{}", item.file_name().to_string_lossy());
+            add_path_to_zip(writer, &item.path(), &child_name)?;
+        }
+    } else if metadata.is_file() {
+        writer
+            .start_file(archive_name, options)
+            .map_err(|error| format!("Cannot add file to ZIP: {error}"))?;
+        let mut file = fs::File::open(source)
+            .map_err(|error| format!("Cannot read {}: {error}", source.display()))?;
+        io::copy(&mut file, writer)
+            .map_err(|error| format!("Cannot compress {}: {error}", source.display()))?;
+    } else {
+        return Err(format!("Unsupported filesystem item: {}", source.display()));
+    }
+    Ok(())
+}
+
+fn archive_output_path(directory: &Path, selected: &[PathBuf]) -> Result<PathBuf, String> {
+    let stem = if selected.len() == 1 {
+        selected[0]
+            .file_name()
+            .ok_or_else(|| "Cannot archive a filesystem root.".to_owned())?
+            .to_string_lossy()
+            .into_owned()
+    } else {
+        "Archive".to_owned()
+    };
+    let base_name = format!("{stem}.zip");
+    for suffix in 0.. {
+        let name = if suffix == 0 {
+            base_name.clone()
+        } else {
+            format!("{stem} ({suffix}).zip")
+        };
+        let candidate = directory.join(name);
+        if !candidate.exists() && fs::symlink_metadata(&candidate).is_err() {
+            return Ok(candidate);
+        }
+    }
+    unreachable!()
+}
+
+fn create_zip_archive(directory: &Path, selected: &[PathBuf]) -> Result<PathBuf, String> {
+    if selected.is_empty() {
+        return Err("Select one or more items to compress.".to_owned());
+    }
+    for source in selected {
+        if source.parent() != Some(directory) {
+            return Err(format!(
+                "Only items in the current folder can be compressed: {}",
+                source.display()
+            ));
+        }
+    }
+    let output_path = archive_output_path(directory, selected)?;
+    let output = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&output_path)
+        .map_err(|error| format!("Cannot create {}: {error}", output_path.display()))?;
+    let result = (|| {
+        let mut writer = ZipWriter::new(output);
+        for source in selected {
+            let name = zip_entry_name(Path::new(
+                source
+                    .file_name()
+                    .ok_or_else(|| "Cannot archive a filesystem root.".to_owned())?,
+            ))?;
+            add_path_to_zip(&mut writer, source, &name)?;
+        }
+        writer
+            .finish()
+            .map_err(|error| format!("Cannot finish ZIP archive: {error}"))?;
+        Ok(())
+    })();
+    if let Err(error) = result {
+        return match fs::remove_file(&output_path) {
+            Ok(()) => Err(error),
+            Err(cleanup_error) if cleanup_error.kind() == io::ErrorKind::NotFound => Err(error),
+            Err(cleanup_error) => Err(format!(
+                "{error}; could not remove partial archive {}: {cleanup_error}",
+                output_path.display()
+            )),
+        };
+    }
+    Ok(output_path)
+}
+
+fn extracted_directory_path(directory: &Path, archive_path: &Path) -> Result<PathBuf, String> {
+    let stem = archive_path
+        .file_stem()
+        .ok_or_else(|| "ZIP archive has no file name.".to_owned())?
+        .to_string_lossy();
+    let base_name = format!("{stem} extracted");
+    for suffix in 0.. {
+        let name = if suffix == 0 {
+            base_name.clone()
+        } else {
+            format!("{base_name} ({suffix})")
+        };
+        let candidate = directory.join(name);
+        if !candidate.exists() && fs::symlink_metadata(&candidate).is_err() {
+            return Ok(candidate);
+        }
+    }
+    unreachable!()
+}
+
+fn extract_zip_archive(archive_path: &Path, directory: &Path) -> Result<PathBuf, String> {
+    let target = extracted_directory_path(directory, archive_path)?;
+    let file = fs::File::open(archive_path)
+        .map_err(|error| format!("Cannot open {}: {error}", archive_path.display()))?;
+    let mut archive = ZipArchive::new(file)
+        .map_err(|error| format!("Invalid ZIP archive {}: {error}", archive_path.display()))?;
+    fs::create_dir(&target)
+        .map_err(|error| format!("Cannot create {}: {error}", target.display()))?;
+
+    let extraction = (|| {
+        for index in 0..archive.len() {
+            let mut item = archive
+                .by_index(index)
+                .map_err(|error| format!("Cannot read ZIP entry {index}: {error}"))?;
+            let relative = item
+                .enclosed_name()
+                .ok_or_else(|| format!("ZIP contains an unsafe path: {}", item.name()))?
+                .to_path_buf();
+            if item
+                .unix_mode()
+                .is_some_and(|mode| mode & 0o170000 == 0o120000)
+            {
+                return Err(format!(
+                    "ZIP symbolic links are not extracted: {}",
+                    item.name()
+                ));
+            }
+            let output = target.join(relative);
+            if item.is_dir() {
+                fs::create_dir_all(&output)
+                    .map_err(|error| format!("Cannot create {}: {error}", output.display()))?;
+                continue;
+            }
+            let parent = output
+                .parent()
+                .ok_or_else(|| "ZIP entry has no parent directory.".to_owned())?;
+            fs::create_dir_all(parent)
+                .map_err(|error| format!("Cannot create {}: {error}", parent.display()))?;
+            let mut destination = fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&output)
+                .map_err(|error| format!("Cannot create {}: {error}", output.display()))?;
+            io::copy(&mut item, &mut destination)
+                .map_err(|error| format!("Cannot extract {}: {error}", output.display()))?;
+        }
+        Ok(())
+    })();
+    if let Err(error) = extraction {
+        if let Err(cleanup_error) = fs::remove_dir_all(&target) {
+            return Err(format!(
+                "{error}; also could not remove partial extraction {}: {cleanup_error}",
+                target.display()
+            ));
+        }
+        return Err(error);
+    }
     Ok(target)
 }
 
@@ -959,22 +1313,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         let ui_weak = ui.as_weak();
         let state = state.clone();
-        ui.on_entry_selected(move |index| {
+        ui.on_entry_selected(move |index, additive, range| {
             if let Some(ui) = ui_weak.upgrade() {
-                let entry = {
-                    let state = state.borrow();
-                    state
-                        .visible_paths
-                        .get(index as usize)
-                        .and_then(|path| state.entries.iter().find(|entry| &entry.path == path))
-                        .cloned()
-                };
-                if let Some(entry) = entry {
-                    state.borrow_mut().selected_path = Some(entry.path.clone());
-                    ui.set_selected_index(index);
-                    ui.set_selected_entry(ui_entry(&entry));
-                    ui.set_has_selection(true);
-                }
+                update_selection(&ui, &mut state.borrow_mut(), index, additive, range);
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let state = state.clone();
+        ui.on_select_all_requested(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                select_all_visible(&ui, &mut state.borrow_mut());
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let state = state.clone();
+        ui.on_clear_selection_requested(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                clear_selection(&ui, &mut state.borrow_mut());
             }
         });
     }
@@ -1011,7 +1370,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let state = state.clone();
         ui.on_action_requested(move |action| {
             if let Some(ui) = ui_weak.upgrade() {
+                if action == "clear-selection" {
+                    clear_selection(&ui, &mut state.borrow_mut());
+                    return;
+                }
                 let selected = state.borrow().selected_path.clone();
+                let selected_paths = state.borrow().selected_paths.clone();
+                let current_dir = state.borrow().current_dir.clone();
                 let result = match action.as_str() {
                     "open" => selected
                         .as_deref()
@@ -1025,94 +1390,172 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 Ok(format!("Opened {}", path.display()))
                             }
                         }),
-                    "copy" | "cut" => selected
-                        .ok_or_else(|| "Select a file or folder first.".to_owned())
-                        .and_then(|path| {
-                            if action == "cut" && is_trash_directory(&state.borrow().current_dir) {
-                                return Err("Use Restore to move items out of Trash.".to_owned());
-                            }
-                            state.borrow_mut().clipboard = Some((path.clone(), action == "cut"));
+                    "copy" | "cut" => {
+                        if selected_paths.is_empty() {
+                            Err("Select one or more items first.".to_owned())
+                        } else if action == "cut" && is_trash_directory(&current_dir) {
+                            Err("Use Restore to move items out of Trash.".to_owned())
+                        } else {
+                            state.borrow_mut().clipboard =
+                                Some((selected_paths.clone(), action == "cut"));
                             Ok(format!(
-                                "{} {}",
+                                "{} {} item(s)",
                                 if action == "cut" { "Cut" } else { "Copied" },
-                                path.file_name().unwrap_or_default().to_string_lossy()
+                                selected_paths.len()
                             ))
-                        }),
+                        }
+                    }
                     "paste" => {
                         let clipboard = state.borrow().clipboard.clone();
                         match clipboard {
                             None => Err("Clipboard is empty.".to_owned()),
-                            Some((source, cut)) => {
-                                let name = source
-                                    .file_name()
-                                    .ok_or_else(|| "Cannot paste a filesystem root.".to_owned());
-                                match name {
-                                    Err(error) => Err(error),
-                                    Ok(name) => {
-                                        let current_dir = state.borrow().current_dir.clone();
-                                        let selected_dir = selected
-                                            .as_deref()
-                                            .filter(|path| path.is_dir())
-                                            .map(Path::to_path_buf);
-                                        let destination = selected_dir.unwrap_or(current_dir);
-                                        if is_trash_directory(&destination) {
-                                            Err("Cannot paste items into Trash.".to_owned())
+                            Some((sources, cut)) => {
+                                let selected_dir = if selected_paths.len() == 1 {
+                                    selected
+                                        .as_deref()
+                                        .filter(|path| path.is_dir())
+                                        .map(Path::to_path_buf)
+                                } else {
+                                    None
+                                };
+                                let destination = selected_dir.unwrap_or(current_dir);
+                                if is_trash_directory(&destination) {
+                                    Err("Cannot paste items into Trash.".to_owned())
+                                } else {
+                                    let mut completed = 0;
+                                    let mut failure = None;
+                                    for source in &sources {
+                                        let Some(name) = source.file_name() else {
+                                            failure =
+                                                Some("Cannot paste a filesystem root.".to_owned());
+                                            break;
+                                        };
+                                        let target = destination.join(name);
+                                        let operation = if cut && source == &target {
+                                            Ok(())
+                                        } else if cut {
+                                            move_item(source, &target, &destination)
                                         } else {
-                                            let target = destination.join(name);
-                                            if cut && source == target {
-                                                state.borrow_mut().clipboard = None;
-                                                Ok(())
-                                            } else if cut {
-                                                move_item(&source, &target, &destination)
-                                            } else {
-                                                copy_item(&source, &target)
-                                            }
-                                            .map(
-                                                |()| {
-                                                    if cut {
-                                                        state.borrow_mut().clipboard = None;
-                                                    }
-                                                    if cut && source == target {
-                                                        format!(
-                                                            "{} is already in this folder",
-                                                            source.display()
-                                                        )
-                                                    } else {
-                                                        format!("Pasted {}", target.display())
-                                                    }
-                                                },
-                                            )
+                                            copy_item(source, &target)
+                                        };
+                                        if let Err(error) = operation {
+                                            failure = Some(error);
+                                            break;
                                         }
+                                        completed += 1;
+                                    }
+                                    if let Some(error) = failure {
+                                        Err(if completed == 0 {
+                                            error
+                                        } else {
+                                            format!(
+                                                "Pasted {completed}/{} item(s); stopped: {error}",
+                                                sources.len()
+                                            )
+                                        })
+                                    } else {
+                                        if cut {
+                                            state.borrow_mut().clipboard = None;
+                                        }
+                                        Ok(format!("Pasted {completed} item(s)"))
                                     }
                                 }
                             }
                         }
                     }
-                    "trash" => selected
-                        .as_deref()
-                        .ok_or_else(|| "Select a file or folder first.".to_owned())
-                        .and_then(|path| {
-                            if is_trash_directory(&state.borrow().current_dir) {
-                                permanently_delete(path)?;
-                                Ok(format!("Permanently deleted {}", path.display()))
-                            } else {
-                                move_to_trash(path)?;
-                                Ok(format!("Moved {} to Trash", path.display()))
+                    "trash" | "restore" => {
+                        if selected_paths.is_empty() {
+                            Err("Select one or more items first.".to_owned())
+                        } else {
+                            let in_trash = is_trash_directory(&current_dir);
+                            let mut completed = 0;
+                            let mut failure = None;
+                            for path in &selected_paths {
+                                let operation = if action == "restore" {
+                                    restore_from_trash(path).map(|_| ())
+                                } else if in_trash {
+                                    permanently_delete(path)
+                                } else {
+                                    move_to_trash(path)
+                                };
+                                if let Err(error) = operation {
+                                    failure = Some(error);
+                                    break;
+                                }
+                                completed += 1;
                             }
-                        }),
-                    "restore" => selected
-                        .as_deref()
-                        .ok_or_else(|| "Select a file or folder first.".to_owned())
-                        .and_then(|path| {
-                            restore_from_trash(path)
-                                .map(|target| format!("Restored {}", target.display()))
-                        }),
+                            match failure {
+                                Some(error) if completed == 0 => Err(error),
+                                Some(error) => Err(format!(
+                                    "Processed {completed}/{} item(s); stopped: {error}",
+                                    selected_paths.len()
+                                )),
+                                None => Ok(format!(
+                                    "{} {} item(s)",
+                                    match action.as_str() {
+                                        "restore" => "Restored",
+                                        _ if in_trash => "Permanently deleted",
+                                        _ => "Moved to Trash",
+                                    },
+                                    completed
+                                )),
+                            }
+                        }
+                    }
+                    "zip" => create_zip_archive(&current_dir, &selected_paths)
+                        .map(|path| format!("Created {}", path.display())),
+                    "extract" => {
+                        let archives = selected_paths
+                            .iter()
+                            .filter(|path| {
+                                path.extension()
+                                    .and_then(|extension| extension.to_str())
+                                    .is_some_and(|extension| extension.eq_ignore_ascii_case("zip"))
+                            })
+                            .cloned()
+                            .collect::<Vec<_>>();
+                        if archives.is_empty() {
+                            Err("Select one or more ZIP archives first.".to_owned())
+                        } else if is_trash_directory(&current_dir) {
+                            Err("ZIP archives cannot be extracted in Trash.".to_owned())
+                        } else {
+                            let mut completed = Vec::new();
+                            let mut failure = None;
+                            for archive in &archives {
+                                match extract_zip_archive(archive, &current_dir) {
+                                    Ok(path) => completed.push(path),
+                                    Err(error) => {
+                                        failure = Some(error);
+                                        break;
+                                    }
+                                }
+                            }
+                            match failure {
+                                Some(error) if completed.is_empty() => Err(error),
+                                Some(error) => Err(format!(
+                                    "Extracted {}/{} archive(s); stopped: {error}",
+                                    completed.len(),
+                                    archives.len()
+                                )),
+                                None => Ok(format!("Extracted {} archive(s)", completed.len())),
+                            }
+                        }
+                    }
                     _ => Err(format!("Unsupported action: {action}")),
                 };
 
                 match result {
                     Ok(message) => refresh_directory(&ui, &mut state.borrow_mut(), &message),
-                    Err(error) => show_error(&ui, error),
+                    Err(error) => {
+                        if matches!(action.as_str(), "paste" | "trash" | "restore" | "extract") {
+                            refresh_directory(
+                                &ui,
+                                &mut state.borrow_mut(),
+                                "Refreshed after incomplete operation",
+                            );
+                        }
+                        show_error(&ui, error);
+                    }
                 }
             }
         });
@@ -1138,6 +1581,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     Err(error) => {
                         ui.set_new_folder_error(error.into());
+                    }
+                }
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let state = state.clone();
+        ui.on_create_file_requested(move |name| {
+            if let Some(ui) = ui_weak.upgrade() {
+                let result = if is_trash_directory(&state.borrow().current_dir) {
+                    Err("Cannot create files in Trash.".to_owned())
+                } else {
+                    create_named_file(&state.borrow().current_dir, name.as_str())
+                };
+                match result {
+                    Ok(path) => {
+                        ui.set_new_file_dialog_open(false);
+                        refresh_directory(
+                            &ui,
+                            &mut state.borrow_mut(),
+                            &format!("Created {}", path.display()),
+                        );
+                    }
+                    Err(error) => {
+                        ui.set_new_file_error(error.into());
                     }
                 }
             }
@@ -1276,6 +1745,36 @@ mod tests {
     }
 
     #[test]
+    fn selection_supports_single_toggle_and_shift_ranges() {
+        let visible = (0..4)
+            .map(|index| PathBuf::from(format!("/tmp/item-{index}")))
+            .collect::<Vec<_>>();
+        let (selected, anchor) =
+            selection_after_click(&visible, &[], None, 1, false, false).expect("item selected");
+        assert_eq!(selected, vec![visible[1].clone()]);
+        assert_eq!(anchor, Some(visible[1].clone()));
+
+        let (selected, anchor) =
+            selection_after_click(&visible, &selected, anchor.as_deref(), 3, true, false)
+                .expect("second item added");
+        assert_eq!(selected, vec![visible[1].clone(), visible[3].clone()]);
+
+        let (selected, anchor) =
+            selection_after_click(&visible, &selected, anchor.as_deref(), 3, false, true)
+                .expect("range selected");
+        assert_eq!(
+            selected,
+            vec![visible[1].clone(), visible[2].clone(), visible[3].clone()]
+        );
+        assert_eq!(anchor, Some(visible[1].clone()));
+
+        let (selected, _) =
+            selection_after_click(&visible, &selected, anchor.as_deref(), 3, true, false)
+                .expect("selected item toggled off");
+        assert_eq!(selected, vec![visible[1].clone(), visible[2].clone()]);
+    }
+
+    #[test]
     fn copies_nested_directory_and_refuses_to_overwrite() {
         let root = temporary_directory();
         let source = root.join("source");
@@ -1321,6 +1820,53 @@ mod tests {
         assert_eq!(created.file_name().unwrap(), "New Folder");
         assert!(create_named_directory(&root, "New Folder").is_err());
         assert!(create_named_directory(&root, "../outside").is_err());
+        fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn new_file_uses_the_requested_name_and_rejects_collisions() {
+        let root = temporary_directory();
+        let created = create_named_file(&root, "notes.txt").expect("file created");
+        assert_eq!(created.file_name().unwrap(), "notes.txt");
+        assert_eq!(fs::read(&created).expect("new file is readable"), b"");
+        assert!(create_named_file(&root, "notes.txt").is_err());
+        assert!(create_named_file(&root, "../outside.txt").is_err());
+        fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn zip_creation_and_extraction_preserve_nested_contents() {
+        let root = temporary_directory();
+        let source = root.join("source");
+        fs::create_dir_all(source.join("nested")).expect("nested folder created");
+        fs::write(source.join("nested/data.txt"), "Flowork ZIP").expect("source file created");
+        let archive =
+            create_zip_archive(&root, std::slice::from_ref(&source)).expect("ZIP archive created");
+        let extracted = extract_zip_archive(&archive, &root).expect("archive extracted");
+        assert_eq!(
+            fs::read_to_string(extracted.join("source/nested/data.txt"))
+                .expect("extracted file is readable"),
+            "Flowork ZIP"
+        );
+        assert!(create_zip_archive(&root, std::slice::from_ref(&source)).is_ok());
+        fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn zip_extraction_rejects_parent_paths_and_removes_partial_output() {
+        let root = temporary_directory();
+        let archive_path = root.join("unsafe.zip");
+        let file = fs::File::create(&archive_path).expect("archive file created");
+        let mut writer = ZipWriter::new(file);
+        writer
+            .start_file("../escape.txt", SimpleFileOptions::default())
+            .expect("unsafe test entry written");
+        io::Write::write_all(&mut writer, b"outside").expect("test entry contents written");
+        writer.finish().expect("test archive completed");
+
+        assert!(extract_zip_archive(&archive_path, &root).is_err());
+        assert!(!root.join("escape.txt").exists());
+        assert!(!root.join("unsafe extracted").exists());
         fs::remove_dir_all(root).expect("test directory removed");
     }
 

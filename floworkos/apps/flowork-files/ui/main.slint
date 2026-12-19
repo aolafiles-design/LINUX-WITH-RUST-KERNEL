@@ -10,6 +10,7 @@ import { NewFolderModal, PropertiesModal, SettingsModal, SortFilterPopover } fro
 
 export component MainWindow inherits Window {
     title: "Flowork Files";
+    always-on-top: true;
     default-font-family: "Inter";
     preferred-width: 1360px;
     preferred-height: 820px;
@@ -22,6 +23,9 @@ export component MainWindow inherits Window {
     in-out property <[DesignFileEntry]> entries;
     in-out property <DesignFileEntry> selected-entry;
     in-out property <bool> has-selection: false;
+    in-out property <bool> has-multi-selection: false;
+    in-out property <int> selected-count: 0;
+    in-out property <int> selected-zip-count: 0;
     in-out property <int> selected-index: -1;
     in-out property <string> current-path: "";
     in-out property <string> home-path: "";
@@ -32,6 +36,9 @@ export component MainWindow inherits Window {
     in-out property <string> new-folder-name: "New Folder";
     in-out property <string> new-folder-error: "";
     in-out property <bool> new-folder-dialog-open: false;
+    in-out property <string> new-file-name: "New File.txt";
+    in-out property <string> new-file-error: "";
+    in-out property <bool> new-file-dialog-open: false;
     in-out property <bool> settings-dialog-open: false;
     in-out property <bool> is-trash: false;
     in-out property <string> trash-path: "";
@@ -54,10 +61,13 @@ export component MainWindow inherits Window {
     callback parent-requested();
     callback refresh-requested();
     callback search-changed(string);
-    callback entry-selected(int);
+    callback entry-selected(int, bool, bool);
     callback entry-activated(int);
     callback action-requested(string);
     callback create-folder-requested(string);
+    callback create-file-requested(string);
+    callback select-all-requested();
+    callback clear-selection-requested();
     callback rename-requested();
     callback rename-confirmed(string);
     callback rename-cancelled();
@@ -69,20 +79,60 @@ export component MainWindow inherits Window {
         image-fit: cover;
     }
 
-    VerticalLayout {
-        width: 100%;
-        height: 100%;
-        spacing: 0px;
+    forward-focus: app-key-handler;
+    app-key-handler := FocusScope {
+        capture-key-pressed(event) => {
+            if !file-toolbar.search-focused
+                && !root.rename-dialog-open
+                && !root.new-folder-dialog-open
+                && !root.new-file-dialog-open {
+                if (event.modifiers.control || event.modifiers.meta) && (event.text == "a" || event.text == "A") {
+                    root.select-all-requested();
+                    EventResult.accept
+                } else if (event.modifiers.control || event.modifiers.meta) && (event.text == "c" || event.text == "C") {
+                    root.action-requested("copy");
+                    EventResult.accept
+                } else if (event.modifiers.control || event.modifiers.meta) && (event.text == "x" || event.text == "X") {
+                    root.action-requested("cut");
+                    EventResult.accept
+                } else if (event.modifiers.control || event.modifiers.meta) && (event.text == "v" || event.text == "V") {
+                    root.action-requested("paste");
+                    EventResult.accept
+                } else if (event.modifiers.control || event.modifiers.meta) && event.modifiers.shift && (event.text == "n" || event.text == "N") {
+                    root.new-folder-name = "New Folder";
+                    root.new-folder-error = "";
+                    root.new-folder-dialog-open = true;
+                    EventResult.accept
+                } else if event.text == Key.Delete {
+                    root.action-requested("trash");
+                    EventResult.accept
+                } else if event.text == Key.F2 {
+                    root.rename-requested();
+                    EventResult.accept
+                } else {
+                    EventResult.reject
+                }
+            } else {
+                EventResult.reject
+            }
+        }
 
-        TopBar {
+        VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: 100%;
+            height: 100%;
+            spacing: 0px;
+
+            TopBar {
             tabs: root.tabs;
             sidebar-open: root.sidebar-open;
             tab-clicked(id) => { root.navigate-requested(root.current-path); }
             toggle-sidebar => { root.sidebar-open = !root.sidebar-open; }
             open-settings => { root.settings-dialog-open = true; }
-        }
+            }
 
-        BreadcrumbBar {
+            BreadcrumbBar {
             crumbs: root.crumbs;
             can-back: root.can-back;
             can-forward: root.can-forward;
@@ -95,11 +145,11 @@ export component MainWindow inherits Window {
                     root.location-requested(path);
                 } else {
                     root.navigate-requested(path);
-                }
+                    }
             }
         }
 
-        HorizontalLayout {
+            HorizontalLayout {
             vertical-stretch: 1;
             padding-left: 16px;
             padding-right: 16px;
@@ -126,10 +176,12 @@ export component MainWindow inherits Window {
                 horizontal-stretch: 1;
                 spacing: 14px;
 
-                Toolbar {
+                file-toolbar := Toolbar {
                     search-query <=> root.search-query;
                     view-mode: root.view-mode;
                     in-trash: root.is-trash;
+                    selected-count: root.selected-count;
+                    selected-zip-count: root.selected-zip-count;
                     inspector-open: root.inspector-open;
                     sort-menu-open: root.sort-menu-open;
                     search-changed(query) => { root.search-changed(query); }
@@ -138,6 +190,20 @@ export component MainWindow inherits Window {
                         root.new-folder-error = "";
                         root.new-folder-dialog-open = true;
                     }
+                    open-new-file => {
+                        root.new-file-name = "New File.txt";
+                        root.new-file-error = "";
+                        root.new-file-dialog-open = true;
+                    }
+                    select-all => {
+                        if root.selected-count > 0 {
+                            root.clear-selection-requested();
+                        } else {
+                            root.select-all-requested();
+                        }
+                    }
+                    create-zip => { root.action-requested("zip"); }
+                    extract-zip => { root.action-requested("extract"); }
                     toggle-sort-menu => { root.sort-menu-open = !root.sort-menu-open; }
                     set-view-mode(mode) => { root.view-mode = mode; }
                     toggle-inspector => { root.inspector-open = !root.inspector-open; }
@@ -178,12 +244,14 @@ export component MainWindow inherits Window {
                             width: file-grid.card-width;
                             height: file-grid.card-height;
                             entry: entry;
-                            selected: index == root.selected-index;
+                            selected: entry.selected;
                             in-trash: root.is-trash;
-                            clicked => { root.entry-selected(index); }
+                            clicked(additive, range) => { root.entry-selected(index, additive, range); }
                             double-clicked => { root.entry-activated(index); }
                             context-action(action) => {
-                                root.entry-selected(index);
+                                if !entry.selected {
+                                    root.entry-selected(index, false, false);
+                                }
                                 if action == "rename" || action == "properties" {
                                     root.rename-requested();
                                 } else {
@@ -211,12 +279,14 @@ export component MainWindow inherits Window {
                                 spacing: 4px;
                                 for entry[index] in root.entries: FileListRow {
                                     entry: entry;
-                                    selected: index == root.selected-index;
+                                    selected: entry.selected;
                                     in-trash: root.is-trash;
-                                    clicked => { root.entry-selected(index); }
+                                    clicked(additive, range) => { root.entry-selected(index, additive, range); }
                                     double-clicked => { root.entry-activated(index); }
                                     context-action(action) => {
-                                        root.entry-selected(index);
+                                        if !entry.selected {
+                                            root.entry-selected(index, false, false);
+                                        }
                                         if action == "rename" || action == "properties" {
                                             root.rename-requested();
                                         } else {
@@ -233,15 +303,19 @@ export component MainWindow inherits Window {
             if root.inspector-open: InspectorPane {
                 entry: root.selected-entry;
                 has-selection: root.has-selection;
+                has-multi-selection: root.has-multi-selection;
+                selected-count: root.selected-count;
+                selected-zip-count: root.selected-zip-count;
                 in-trash: root.is-trash;
                 open-item => { root.action-requested("open"); }
                 action-requested(action) => { root.action-requested(action); }
                 open-properties => { root.rename-requested(); }
             }
-        }
+            }
 
-        StatusBar {
-            status-text: root.status-message;
+            StatusBar {
+                status-text: root.status-message;
+            }
         }
     }
 
@@ -281,10 +355,19 @@ export component MainWindow inherits Window {
     }
 
     if root.new-folder-dialog-open: NewFolderModal {
+        title: "Create New Folder";
         folder-name <=> root.new-folder-name;
         error-msg: root.new-folder-error;
         cancel => { root.new-folder-dialog-open = false; }
         confirm(name) => { root.create-folder-requested(name); }
+    }
+
+    if root.new-file-dialog-open: NewFolderModal {
+        title: "Create New File";
+        folder-name <=> root.new-file-name;
+        error-msg: root.new-file-error;
+        cancel => { root.new-file-dialog-open = false; }
+        confirm(name) => { root.create-file-requested(name); }
     }
 
     if root.settings-dialog-open: SettingsModal {

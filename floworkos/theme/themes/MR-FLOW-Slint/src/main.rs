@@ -3714,6 +3714,28 @@ fn main() -> Result<(), slint::PlatformError> {
     let quick_controls_menu_open = menu_open.clone();
     let app_weak_quick_toggle = app.as_weak();
     header.on_quick_control_requested(move |mode| {
+        if mode == "open-files" {
+            quick_controls_open_toggle.set(false);
+            quick_controls_focused_toggle.set(false);
+            if let Some(controls) = quick_controls_weak_toggle.upgrade() {
+                if let Err(error) = controls.window().hide() {
+                    eprintln!("[mr-flow-shell] could not close quick controls: {error}");
+                }
+            }
+            quick_controls_menu_open.set(false);
+            if let Some(menu) = quick_controls_applications_menu.upgrade() {
+                if let Err(error) = menu.hide() {
+                    eprintln!("[mr-flow-shell] could not close Applications menu: {error}");
+                }
+            }
+            if let Some(header) = quick_controls_header.upgrade() {
+                header.set_menu_open(false);
+            }
+            if let Err(error) = launch_folder("home") {
+                eprintln!("[mr-flow-shell] {error}");
+            }
+            return;
+        }
         let Some(controls) = quick_controls_weak_toggle.upgrade() else {
             return;
         };
