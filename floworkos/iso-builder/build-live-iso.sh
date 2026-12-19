@@ -540,7 +540,9 @@ check_prerequisites() {
         && [ -f "${files_app}/build.sh" ] \
         && [ -f "${files_app}/build.rs" ] \
         && [ -f "${files_app}/src/main.rs" ] \
+        && [ -f "${files_app}/src/portal.rs" ] \
         && [ -f "${files_app}/ui/main.slint" ] \
+        && [ -f "${files_app}/ui/portal_picker.slint" ] \
         && [ -f "${files_app}/ui/design/components.slint" ] \
         && [ -f "${files_app}/ui/design/icons.slint" ] \
         && [ -f "${files_app}/ui/design/modals.slint" ] \
@@ -562,6 +564,16 @@ check_prerequisites() {
         && grep -Fq 'fn sort_entries(' "${files_app}/src/main.rs" \
         && grep -Fq 'right.is_directory.cmp(&left.is_directory)' "${files_app}/src/main.rs" \
         && grep -Fq 'Command::new("gio")' "${files_app}/src/main.rs" \
+        && grep -Fq 'mod portal;' "${files_app}/src/main.rs" \
+        && grep -Fq 'FileChooserPortal' "${files_app}/src/portal.rs" \
+        && grep -Fq 'org.freedesktop.impl.portal.FileChooser' "${files_app}/src/portal.rs" \
+        && [ -f "${FLOWORK_ROOT}/system/xdg-desktop-portal/flowork.portal" ] \
+        && [ -f "${FLOWORK_ROOT}/system/xdg-desktop-portal/flowork-portals.conf" ] \
+        && [ -f "${FLOWORK_ROOT}/system/dbus-1/services/org.freedesktop.impl.portal.desktop.flowork.service" ] \
+        && grep -Fq 'org.freedesktop.impl.portal.FileChooser=flowork;gtk;' "${FLOWORK_ROOT}/system/xdg-desktop-portal/flowork-portals.conf" \
+        && grep -Fq 'export GTK_USE_PORTAL=1' "${FLOWORK_ROOT}/session/flowork-session.sh" \
+        && grep -Fq 'install -D -m 0644 "$PORTAL_SERVICE_SOURCE"' "${FLOWORK_ROOT}/session/flowork-session.sh" \
+        && grep -Fq 'restart xdg-desktop-portal.service' "${FLOWORK_ROOT}/session/flowork-session.sh" \
         && grep -Fq 'standard::content-type' "${files_app}/src/main.rs" \
         && grep -Fq '.arg("open")' "${files_app}/src/main.rs" \
         && grep -Fq 'select-all-requested' "${files_app}/ui/main.slint" \
@@ -622,9 +634,9 @@ check_prerequisites() {
             echo "│ [✗] Flowork Files binary has missing shared libraries!"
             return 1
         fi
-        echo "│ [✓] Flowork Files, file-type application handlers, MIME defaults, and session integration : OK"
+        echo "│ [✓] Flowork Files, Slint FileChooser portal, file-type handlers, and session/ISO integration : OK"
     else
-        echo "│ [✗] Flowork Files build, launcher, MIME default, or allowlist integration missing!"
+        echo "│ [✗] Flowork Files build, Slint FileChooser portal, MIME default, or session/ISO integration missing!"
         return 1
     fi
 
@@ -2288,6 +2300,16 @@ opt/floworkos/pipelines m 777 1000 1000
 opt/floworkos/documents m 777 1000 1000
 opt/floworkos/artifacts m 777 1000 1000
 EOF_PSEUDO
+    if [ -f "${FLOWORK_ROOT}/system/xdg-desktop-portal/flowork.portal" ]; then
+        echo "usr/share/xdg-desktop-portal/portals d 755 0 0" >> "$PSEUDO_FILE"
+        echo "usr/share/xdg-desktop-portal/portals/flowork.portal f 644 0 0 cat ${FLOWORK_ROOT}/system/xdg-desktop-portal/flowork.portal" >> "$PSEUDO_FILE"
+        echo "etc/skel/.config/xdg-desktop-portal d 755 0 0" >> "$PSEUDO_FILE"
+        echo "etc/skel/.config/xdg-desktop-portal/flowork-portals.conf f 644 0 0 cat ${FLOWORK_ROOT}/system/xdg-desktop-portal/flowork-portals.conf" >> "$PSEUDO_FILE"
+    fi
+    if [ -f "${FLOWORK_ROOT}/system/dbus-1/services/org.freedesktop.impl.portal.desktop.flowork.service" ]; then
+        echo "usr/share/dbus-1/services d 755 0 0" >> "$PSEUDO_FILE"
+        echo "usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.flowork.service f 644 0 0 cat ${FLOWORK_ROOT}/system/dbus-1/services/org.freedesktop.impl.portal.desktop.flowork.service" >> "$PSEUDO_FILE"
+    fi
     if [ -f "${FLOWORK_ROOT}/connector/data/vault.clean.json" ]; then
         echo "opt/floworkos/connector/data/vault.json f 600 1000 1000 cat ${FLOWORK_ROOT}/connector/data/vault.clean.json" >> "$PSEUDO_FILE"
     fi

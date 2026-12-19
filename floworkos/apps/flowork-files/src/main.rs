@@ -13,6 +13,8 @@ mod file_manager_ui {
     include!(concat!(env!("OUT_DIR"), "/main.rs"));
 }
 
+mod portal;
+
 use file_manager_ui::{
     BookmarkEntry as UiBookmarkEntry, BreadcrumbItem as UiBreadcrumbItem, FileEntry as UiFileEntry,
     MainWindow, TabItem as UiTabItem,
@@ -2422,6 +2424,9 @@ fn show_error(ui: &MainWindow, error: String) {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.iter().any(|arg| arg == "--portal") {
+        return portal::run();
+    }
     let initial_path = if args.iter().any(|arg| arg == "--computer") {
         PathBuf::from("/")
     } else if let Some(argument) = args.iter().find(|arg| !arg.starts_with('-')) {

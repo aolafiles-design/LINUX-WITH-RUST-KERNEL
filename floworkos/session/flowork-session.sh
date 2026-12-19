@@ -28,6 +28,7 @@ export FLOWORK_VERSION="1.0.0"
 export XDG_CURRENT_DESKTOP="Flowork"
 export XDG_SESSION_DESKTOP="flowork"
 export DESKTOP_SESSION="flowork"
+export GTK_USE_PORTAL=1
 
 for obsolete_profile_alias in "$HOME/.local/bin/mugshot" "$HOME/.local/bin/flowork-profile"; do
   if [ -L "$obsolete_profile_alias" ] \
@@ -52,7 +53,7 @@ if [ -f "/usr/lib/x86_64-linux-gnu/libflowork-glass.so" ]; then
 fi
 
 # Propagate environment to systemd user session so all services inherit PATH & display vars
-systemctl --user import-environment PATH DISPLAY XDG_CURRENT_DESKTOP FLOWORK_OS_ROOT LD_PRELOAD 2>/dev/null || true
+systemctl --user import-environment PATH DISPLAY XDG_CURRENT_DESKTOP FLOWORK_OS_ROOT LD_PRELOAD GTK_USE_PORTAL 2>/dev/null || true
 
 # Load Mr. Flow Sovereign Engine Configuration
 if [ -f "$FLOWORK_OS_ROOT/system/mrflow.env" ]; then
@@ -330,6 +331,28 @@ done < <(awk '
   /^\[/ { in_defaults = 0 }
   in_defaults && /=/ { print }
 ' "$MIME_APPS_SOURCE")
+
+PORTAL_SOURCE="$FLOWORK_OS_ROOT/system/xdg-desktop-portal"
+PORTAL_SERVICE_SOURCE="$FLOWORK_OS_ROOT/system/dbus-1/services/org.freedesktop.impl.portal.desktop.flowork.service"
+if [ ! -r "$PORTAL_SOURCE/flowork.portal" ] \
+  || [ ! -r "$PORTAL_SOURCE/flowork-portals.conf" ] \
+  || [ ! -r "$PORTAL_SERVICE_SOURCE" ]; then
+  printf '[Flowork] Slint file chooser portal configuration is incomplete.\n' >&2
+  exit 1
+fi
+install -D -m 0644 "$PORTAL_SOURCE/flowork.portal" \
+  "$HOME/.local/share/xdg-desktop-portal/portals/flowork.portal"
+install -D -m 0644 "$PORTAL_SOURCE/flowork-portals.conf" \
+  "$HOME/.config/xdg-desktop-portal/flowork-portals.conf"
+install -D -m 0644 "$PORTAL_SERVICE_SOURCE" \
+  "$HOME/.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.flowork.service"
+if command -v systemctl >/dev/null 2>&1 \
+  && systemctl --user is-active --quiet xdg-desktop-portal.service; then
+  if ! systemctl --user restart xdg-desktop-portal.service; then
+    printf '[Flowork] Failed to reload xdg-desktop-portal with the Flowork FileChooser backend.\n' >&2
+    exit 1
+  fi
+fi
 
 # Enforce clean Start Menu: suppress duplicate and legacy system entries
 for hidden_entry in \

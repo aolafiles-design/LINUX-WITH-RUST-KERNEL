@@ -38,6 +38,14 @@ export struct BookmarkEntry {
     path: string,
 }
 
+export struct PickerEntry {
+    name: string,
+    path: string,
+    is-dir: bool,
+    size-label: string,
+    selected: bool,
+}
+
 export struct TerminalLine {
     text: string,
     is-cmd: bool,

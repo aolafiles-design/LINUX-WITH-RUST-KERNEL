@@ -24,6 +24,10 @@ Features:
   open`. The session registers the maintained mappings for text/code (VS Code),
   web/PDF/images (Chrome), archives (Flowork Archive), audio/video (Flowork
   Media Player), and directories (Flowork Files).
+- Provide the Flowork Slint file/folder picker as the `FileChooser` backend for
+  xdg-desktop-portal clients. Other portal interfaces retain the system GTK
+  backend as a fallback; the session installs the backend registration and
+  selects it only for `FileChooser`.
 - Double-click files to open them and directories to navigate; selection
   updates preserve the file model so the first click does not cancel the
   second click.
