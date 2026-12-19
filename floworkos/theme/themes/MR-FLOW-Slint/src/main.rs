@@ -51,6 +51,166 @@ fn parse_saved_accent(contents: &str) -> Result<slint::Color, String> {
     parse_theme_color(accent).map_err(|error| format!("invalid accent_color: {error}"))
 }
 
+fn cpu_counters(contents: &str) -> Result<(u64, u64), String> {
+    let cpu_line = contents
+        .lines()
+        .find(|line| line.starts_with("cpu "))
+        .ok_or_else(|| "/proc/stat does not contain aggregate CPU counters".to_string())?;
+    let values = cpu_line
+        .split_whitespace()
+        .skip(1)
+        .map(|value| {
+            value
+                .parse::<u64>()
+                .map_err(|error| format!("invalid CPU counter '{value}': {error}"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if values.len() < 4 {
+        return Err("aggregate CPU counters are incomplete".to_string());
+    }
+    let total = values.iter().take(8).try_fold(0_u64, |total, value| {
+        total
+            .checked_add(*value)
+            .ok_or_else(|| "aggregate CPU counters overflowed".to_string())
+    })?;
+    let idle = values[3]
+        .checked_add(values.get(4).copied().unwrap_or_default())
+        .ok_or_else(|| "CPU idle counters overflowed".to_string())?;
+    Ok((total, idle))
+}
+
+fn cpu_usage_percent(previous: (u64, u64), current: (u64, u64)) -> Option<f32> {
+    let total_delta = current.0.checked_sub(previous.0)?;
+    let idle_delta = current.1.checked_sub(previous.1)?;
+    if total_delta == 0 {
+        return None;
+    }
+    Some((1.0 - idle_delta.min(total_delta) as f32 / total_delta as f32) * 100.0)
+}
+
+fn processor_model(contents: &str) -> Result<String, String> {
+    contents
+        .lines()
+        .filter_map(|line| line.split_once(':'))
+        .find_map(|(key, value)| {
+            matches!(key.trim(), "model name" | "Hardware" | "Processor")
+                .then(|| value.trim())
+                .filter(|value| !value.is_empty())
+        })
+        .map(str::to_string)
+        .ok_or_else(|| "/proc/cpuinfo does not report a processor model".to_string())
+}
+
+fn processor_thread_count(contents: &str) -> usize {
+    contents
+        .lines()
+        .filter(|line| line.starts_with("processor\t") || line.starts_with("processor "))
+        .count()
+}
+
+fn memory_usage(contents: &str) -> Result<String, String> {
+    let mut total_kib = None;
+    let mut available_kib = None;
+    for line in contents.lines() {
+        let Some((key, value)) = line.split_once(':') else {
+            continue;
+        };
+        let value = value
+            .split_whitespace()
+            .next()
+            .and_then(|value| value.parse::<u64>().ok());
+        match key {
+            "MemTotal" => total_kib = value,
+            "MemAvailable" => available_kib = value,
+            _ => {}
+        }
+    }
+    let total_kib = total_kib.ok_or_else(|| "/proc/meminfo has no MemTotal value".to_string())?;
+    let available_kib =
+        available_kib.ok_or_else(|| "/proc/meminfo has no MemAvailable value".to_string())?;
+    if total_kib == 0 {
+        return Err("/proc/meminfo reports zero total memory".to_string());
+    }
+    let used_kib = total_kib.saturating_sub(available_kib.min(total_kib));
+    let kib_per_gib = 1024.0 * 1024.0;
+    let used_gib = used_kib as f64 / kib_per_gib;
+    let total_gib = total_kib as f64 / kib_per_gib;
+    let used_percent = used_kib as f64 / total_kib as f64 * 100.0;
+    Ok(format!(
+        "{used_gib:.1} / {total_gib:.1} GiB · {used_percent:.0}%"
+    ))
+}
+
+fn gpu_info_from_nvidia_csv(contents: &str) -> Result<String, String> {
+    let line = contents
+        .lines()
+        .find(|line| !line.trim().is_empty())
+        .ok_or_else(|| "nvidia-smi returned no GPU metrics".to_string())?;
+    let fields = line.split(',').map(str::trim).collect::<Vec<_>>();
+    if fields.len() < 4 {
+        return Err("nvidia-smi returned an incomplete GPU metric row".to_string());
+    }
+    let utilization = fields[1]
+        .parse::<u32>()
+        .map_err(|error| format!("invalid GPU utilization '{}': {error}", fields[1]))?;
+    let memory_used_mib = fields[2]
+        .parse::<u64>()
+        .map_err(|error| format!("invalid GPU memory use '{}': {error}", fields[2]))?;
+    let memory_total_mib = fields[3]
+        .parse::<u64>()
+        .map_err(|error| format!("invalid GPU memory total '{}': {error}", fields[3]))?;
+    if fields[0].is_empty() || memory_total_mib == 0 {
+        return Err("nvidia-smi returned invalid GPU name or memory capacity".to_string());
+    }
+    Ok(format!(
+        "{} · {}% · {:.1}/{:.1} GiB",
+        fields[0],
+        utilization,
+        memory_used_mib as f64 / 1024.0,
+        memory_total_mib as f64 / 1024.0
+    ))
+}
+
+fn read_gpu_info() -> Result<String, String> {
+    match Command::new("nvidia-smi")
+        .args([
+            "--query-gpu=name,utilization.gpu,memory.used,memory.total",
+            "--format=csv,noheader,nounits",
+        ])
+        .output()
+    {
+        Ok(output) if output.status.success() => {
+            return gpu_info_from_nvidia_csv(&String::from_utf8_lossy(&output.stdout));
+        }
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(format!("could not run nvidia-smi: {error}")),
+    }
+
+    let output = Command::new("lspci")
+        .arg("-mm")
+        .output()
+        .map_err(|error| format!("could not inspect installed GPU: {error}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "lspci could not inspect installed GPU: {}",
+            output.status
+        ));
+    }
+    let listing = String::from_utf8_lossy(&output.stdout);
+    for line in listing.lines() {
+        let fields = line.split('"').collect::<Vec<_>>();
+        if fields.len() >= 4
+            && (fields[1].contains("VGA compatible controller")
+                || fields[1].contains("3D controller")
+                || fields[1].contains("Display controller"))
+        {
+            return Ok(format!("{} {} · load unavailable", fields[2], fields[3]));
+        }
+    }
+    Err("no supported GPU monitoring source was found".to_string())
+}
+
 macro_rules! apply_saved_accent {
     ($component:expr, $accent:expr) => {
         if let Some(accent) = $accent {
@@ -2729,6 +2889,78 @@ fn main() -> Result<(), slint::PlatformError> {
         "",
         initial_columns,
     ));
+    let processor_result = fs::read_to_string("/proc/cpuinfo")
+        .map_err(|error| error.to_string())
+        .and_then(|contents| processor_model(&contents));
+    match processor_result {
+        Ok(model) => app.set_processor_info(SharedString::from(model)),
+        Err(error) => {
+            eprintln!("[mr-flow-shell] could not read processor model: {error}");
+            app.set_processor_info(SharedString::from("Processor info unavailable"));
+        }
+    }
+    let system_metrics_timer = Timer::default();
+    let app_weak_system_metrics = app.as_weak();
+    let mut previous_cpu_counters = fs::read_to_string("/proc/stat")
+        .ok()
+        .and_then(|contents| cpu_counters(&contents).ok());
+    let mut gpu_metrics_unavailable = false;
+    system_metrics_timer.start(TimerMode::Repeated, Duration::from_secs(2), move || {
+        let Some(ui) = app_weak_system_metrics.upgrade() else {
+            return;
+        };
+
+        match fs::read_to_string("/proc/stat")
+            .map_err(|error| error.to_string())
+            .and_then(|contents| cpu_counters(&contents))
+        {
+            Ok(current) => {
+                if let Some(percent) =
+                    previous_cpu_counters.and_then(|previous| cpu_usage_percent(previous, current))
+                {
+                    let thread_count = fs::read_to_string("/proc/cpuinfo")
+                        .map(|contents| processor_thread_count(&contents))
+                        .unwrap_or_default();
+                    ui.set_cpu_info(SharedString::from(format!(
+                        "{percent:.0}% load · {thread_count} threads"
+                    )));
+                } else {
+                    ui.set_cpu_info(SharedString::from("Sampling CPU load..."));
+                }
+                previous_cpu_counters = Some(current);
+            }
+            Err(error) => {
+                eprintln!("[mr-flow-shell] could not read CPU metrics: {error}");
+                previous_cpu_counters = None;
+                ui.set_cpu_info(SharedString::from("CPU metrics unavailable"));
+            }
+        }
+
+        match fs::read_to_string("/proc/meminfo")
+            .map_err(|error| error.to_string())
+            .and_then(|contents| memory_usage(&contents))
+        {
+            Ok(metrics) => ui.set_memory_info(SharedString::from(metrics)),
+            Err(error) => {
+                eprintln!("[mr-flow-shell] could not read memory metrics: {error}");
+                ui.set_memory_info(SharedString::from("Memory metrics unavailable"));
+            }
+        }
+
+        match read_gpu_info() {
+            Ok(metrics) => {
+                gpu_metrics_unavailable = false;
+                ui.set_gpu_info(SharedString::from(metrics));
+            }
+            Err(error) => {
+                if !gpu_metrics_unavailable {
+                    eprintln!("[mr-flow-shell] {error}");
+                }
+                gpu_metrics_unavailable = true;
+                ui.set_gpu_info(SharedString::from("GPU metrics unavailable"));
+            }
+        }
+    });
     match audio_status() {
         Ok((volume, muted)) => {
             quick_controls.set_volume_level(volume);
@@ -3832,6 +4064,32 @@ mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     struct TestDirectory(PathBuf);
+
+    #[test]
+    fn system_monitor_parses_cpu_memory_and_gpu_metrics() {
+        let previous = cpu_counters("cpu 100 20 30 400 50 0 0 0 0 0\n").unwrap();
+        let current = cpu_counters("cpu 120 30 60 490 60 0 0 0 0 0\n").unwrap();
+        assert_eq!(previous, (600, 450));
+        assert_eq!(cpu_usage_percent(previous, current), Some(37.5));
+        assert_eq!(
+            processor_thread_count("processor\t: 0\nprocessor\t: 1\n"),
+            2
+        );
+        assert_eq!(
+            processor_model("vendor_id : GenuineIntel\nmodel name : Example CPU\n").unwrap(),
+            "Example CPU"
+        );
+        assert_eq!(
+            memory_usage("MemTotal: 2097152 kB\nMemAvailable: 524288 kB\n").unwrap(),
+            "1.5 / 2.0 GiB · 75%"
+        );
+        assert_eq!(
+            gpu_info_from_nvidia_csv("NVIDIA Example, 17, 2048, 8192\n").unwrap(),
+            "NVIDIA Example · 17% · 2.0/8.0 GiB"
+        );
+        assert!(cpu_counters("intr 42\n").is_err());
+        assert!(gpu_info_from_nvidia_csv("NVIDIA Example, N/A\n").is_err());
+    }
 
     #[test]
     fn taskbar_titles_are_compact_and_never_exceed_eight_characters() {

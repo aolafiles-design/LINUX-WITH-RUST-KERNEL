@@ -1,3 +1,5 @@
+import { Theme } from "../theme.slint";
+
 component SceneArtworkLayer inherits Rectangle {
     in property <float> s: 1.0;
     in property <image> layer-image;
@@ -12,6 +14,16 @@ component SceneArtworkLayer inherits Rectangle {
     width: 2560px * root.s;
     height: 1080px * root.s;
     background: transparent;
+
+    Rectangle {
+        x: root.layer-x * root.s;
+        y: root.layer-y * root.s;
+        width: root.layer-w * root.s;
+        height: root.layer-h * root.s;
+        background: @radial-gradient(ellipse, #48eaff55 0%, #32b9ff20 60%, #00000000 100%);
+        opacity: root.interactive && layer-hover.has-hover ? 1.0 : 0.0;
+        animate opacity { duration: 180ms; easing: ease-out; }
+    }
 
     Image {
         x: root.layer-x * root.s;
@@ -53,7 +65,9 @@ component SceneCable inherits Rectangle {
     in property <color> core-color: #e8ffff;
 
     property <bool> lit: cable-sensor-start.has-hover
+        || cable-sensor-quarter.has-hover
         || cable-sensor-mid.has-hover
+        || cable-sensor-three-quarter.has-hover
         || cable-sensor-end.has-hover;
 
     width: 2560px * root.s;
@@ -131,6 +145,24 @@ component SceneCable inherits Rectangle {
         height: 36px * root.s;
         mouse-cursor: pointer;
     }
+    cable-sensor-quarter := TouchArea {
+        x: ((0.421875 * root.x0 + 0.421875 * root.control-1-x
+            + 0.140625 * root.control-2-x + 0.015625 * root.x1) - 26) * 1px * root.s;
+        y: ((0.421875 * root.y0 + 0.421875 * root.control-1-y
+            + 0.140625 * root.control-2-y + 0.015625 * root.y1) - 22) * 1px * root.s;
+        width: 52px * root.s;
+        height: 44px * root.s;
+        mouse-cursor: pointer;
+    }
+    cable-sensor-three-quarter := TouchArea {
+        x: ((0.015625 * root.x0 + 0.140625 * root.control-1-x
+            + 0.421875 * root.control-2-x + 0.421875 * root.x1) - 26) * 1px * root.s;
+        y: ((0.015625 * root.y0 + 0.140625 * root.control-1-y
+            + 0.421875 * root.control-2-y + 0.421875 * root.y1) - 22) * 1px * root.s;
+        width: 52px * root.s;
+        height: 44px * root.s;
+        mouse-cursor: pointer;
+    }
     cable-sensor-end := TouchArea {
         x: ((root.sensor-x + root.x1) / 2 - 22) * 1px * root.s;
         y: ((root.sensor-y + root.y1) / 2 - 18) * 1px * root.s;
@@ -142,6 +174,10 @@ component SceneCable inherits Rectangle {
 
 export component SpatialScene inherits Rectangle {
     in property <float> s: 1.0;
+    in property <string> processor-info: "Reading processor...";
+    in property <string> cpu-info: "Sampling load...";
+    in property <string> memory-info: "Reading memory...";
+    in property <string> gpu-info: "Reading graphics...";
     callback folder-selected(string);
 
     width: 2560px * root.s;
@@ -289,5 +325,48 @@ export component SpatialScene inherits Rectangle {
         interactive: true;
         location: "skills";
         selected(location) => { root.folder-selected(location); }
+    }
+
+    Rectangle {
+        x: 82px * root.s;
+        y: 82px * root.s;
+        width: 620px * root.s;
+        height: 104px * root.s;
+        background: transparent;
+
+        for row[index] in ["PROCESSOR", "CPU", "RAM", "GPU"]: Text {
+            x: 0px;
+            y: index * 23px * root.s;
+            width: 88px * root.s;
+            height: 20px * root.s;
+            text: row;
+            color: system-readout-hover.has-hover ? #8feaff : #88b5cb;
+            font-family: Theme.font-ui;
+            font-size: 11px * root.s;
+            font-weight: 600;
+            vertical-alignment: center;
+            opacity: system-readout-hover.has-hover ? 1.0 : 0.28;
+            animate opacity { duration: 180ms; easing: ease-out; }
+        }
+
+        for metric[index] in [root.processor-info, root.cpu-info, root.memory-info, root.gpu-info]: Text {
+            x: 96px * root.s;
+            y: index * 23px * root.s;
+            width: 520px * root.s;
+            height: 20px * root.s;
+            text: metric;
+            color: system-readout-hover.has-hover ? #e4faff : #b4c9d6;
+            font-family: Theme.font-ui;
+            font-size: 13px * root.s;
+            overflow: elide;
+            vertical-alignment: center;
+            opacity: system-readout-hover.has-hover ? 1.0 : 0.28;
+            animate opacity { duration: 180ms; easing: ease-out; }
+        }
+
+        system-readout-hover := TouchArea {
+            width: 620px * root.s;
+            height: 104px * root.s;
+        }
     }
 }

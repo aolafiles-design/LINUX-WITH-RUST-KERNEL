@@ -49,6 +49,10 @@ export component AppWindow inherits Window {
     // Sound/voice reactivity driven from Rust (PipeWire / ALSA / CPAL)
     in-out property <bool> voice-active: false;
     in-out property <float> audio-level: 0.0;
+    in property <string> processor-info: "Reading processor...";
+    in property <string> cpu-info: "Sampling load...";
+    in property <string> memory-info: "Reading memory...";
+    in property <string> gpu-info: "Reading graphics...";
     in-out property <string> search-query: "";
     in-out property <bool> search-open: false;
     in property <[ApplicationEntry]> search-results: [];
@@ -124,6 +128,10 @@ export component AppWindow inherits Window {
             x: 0px;
             y: 0px;
             s: root.scale;
+            processor-info: root.processor-info;
+            cpu-info: root.cpu-info;
+            memory-info: root.memory-info;
+            gpu-info: root.gpu-info;
             folder-selected(location) => { root.open-folder-requested(location); }
         }
 

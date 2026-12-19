@@ -28,6 +28,8 @@ cargo build --release
 
 Empat belas layer scene Slint yang sudah dipotong dan diskalakan tersedia di `assets/scene-layers/`. `scripts/setup-assets.sh` memvalidasi aset ini dan menyiapkan layer menu/search/Agent yang masih dipakai dari repositori aset upstream; untuk membuat ulang scene dari PNG asli, berikan direktori sumber ke script. Pipeline memangkas area transparan, mempertahankan padding untuk bayangan, dan mengubah ukuran layer ke kanvas 2560×1080. Aset UI upstream tetap tunduk pada ketentuan penggunaan masing-masing.
 
+Widget performa desktop menampilkan model prosesor, beban CPU, penggunaan RAM, dan GPU sebagai teks tanpa panel/frame di kiri atas. Teks dibuat samar dan menyala saat pointer berada di atasnya. Nilai CPU/RAM diperbarui setiap dua detik; GPU memakai `nvidia-smi` bila tersedia dan fallback `lspci` untuk nama perangkat. Objek kotak scene memiliki cahaya hover lembut, sementara kabel vektor menyala saat pointer mendekati sepanjang jalurnya.
+
 Untuk mengganti objek Games atau Screenshots, jalankan `python3 scripts/crop-scene-assets.py --games "/path/to/Gemini_Generated_Image (1).png"` atau `python3 scripts/crop-scene-assets.py --screenshot /path/to/Gemini_Generated_Image.png`. Perintah khusus ini hanya memperbarui layer yang dipilih dan tidak ditimpa saat layer lain diregenerasi.
 
 Search shell membaca aplikasi terpasang dari direktori `applications` milik XDG (user dan sistem). Ketik nama aplikasi, lalu pilih hasil atau tekan Enter untuk membukanya melalui `gio launch`. Peluncuran berjalan di worker terpisah tanpa pipe stdio agar proses aplikasi yang berjalan lama tidak membekukan event loop shell.
