@@ -619,9 +619,14 @@ fn run_picker_ui(request_rx: Receiver<PickerRequest>) -> Result<(), Box<dyn std:
         let state = Rc::clone(&state);
         let ui_weak = ui.as_weak();
         ui.on_save_name_changed(move |name| {
-            state.borrow_mut().save_name = name.to_string();
+            let mut state = state.borrow_mut();
+            state.save_name = name.to_string();
+            let can_accept = state
+                .active
+                .as_ref()
+                .is_some_and(|request| can_accept_action(request.mode, &state.save_name));
             if let Some(ui) = ui_weak.upgrade() {
-                ui.set_can_accept(!state.borrow().save_name.trim().is_empty());
+                ui.set_can_accept(can_accept);
             }
         });
     }
@@ -719,10 +724,7 @@ fn activate_next_request(ui: &PortalPickerWindow, state: &Rc<RefCell<PickerState
         PickerMode::Directory | PickerMode::SaveFiles
     ));
     ui.set_save_files_mode(request.mode == PickerMode::SaveFiles);
-    ui.set_can_accept(
-        (request.mode == PickerMode::Save && !request.initial_name.trim().is_empty())
-            || request.mode == PickerMode::SaveFiles,
-    );
+    ui.set_can_accept(can_accept_action(request.mode, &state.save_name));
     ui.set_save_name(request.initial_name.clone().into());
     ui.set_selected_name("".into());
     ui.set_status_message("".into());
@@ -754,7 +756,7 @@ fn select_picker_filter(ui: &PortalPickerWindow, state: &Rc<RefCell<PickerState>
     ui.set_type_filter_index(index as i32);
     ui.set_type_filter_label(label.into());
     ui.set_selected_name("".into());
-    ui.set_can_accept(mode == PickerMode::Save && !state.save_name.trim().is_empty());
+    ui.set_can_accept(can_accept_action(mode, &state.save_name));
     update_picker_entries(ui, &mut state);
 }
 
@@ -773,11 +775,11 @@ fn navigate_picker(
             ui.set_current_path(path.to_string_lossy().to_string().into());
             ui.set_active_place_index(active_place_index(&path));
             ui.set_selected_name("".into());
-            let can_accept_current_directory = state
+            let can_accept = state
                 .active
                 .as_ref()
-                .is_some_and(|request| request.mode == PickerMode::SaveFiles);
-            ui.set_can_accept(can_accept_current_directory);
+                .is_some_and(|request| can_accept_action(request.mode, &state.save_name));
+            ui.set_can_accept(can_accept);
             ui.set_status_message("".into());
             reload_picker_directory(ui, &mut state);
         }
@@ -1026,6 +1028,14 @@ fn save_files_target_directory<'a>(
     selected_path
         .filter(|path| path.is_dir())
         .unwrap_or(current_directory)
+}
+
+fn can_accept_action(mode: PickerMode, save_name: &str) -> bool {
+    match mode {
+        PickerMode::Save => !save_name.trim().is_empty(),
+        PickerMode::SaveFiles => true,
+        PickerMode::Open | PickerMode::Directory => false,
+    }
 }
 
 fn unique_save_paths(directory: &Path, names: &[OsString]) -> Result<Vec<PathBuf>, String> {
@@ -1551,5 +1561,14 @@ mod tests {
             current_directory.as_path()
         );
         fs::remove_dir_all(&parent_directory).expect("temporary folders should be removed");
+    }
+
+    #[test]
+    fn save_action_stays_enabled_after_entering_another_folder() {
+        assert!(can_accept_action(PickerMode::Save, "Instagram.html"));
+        assert!(!can_accept_action(PickerMode::Save, "  "));
+        assert!(can_accept_action(PickerMode::SaveFiles, ""));
+        assert!(!can_accept_action(PickerMode::Open, "Instagram.html"));
+        assert!(!can_accept_action(PickerMode::Directory, "Instagram.html"));
     }
 }
