@@ -516,6 +516,13 @@ check_prerequisites() {
         return 1
     fi
 
+    if [ ! -e "${FLOWORK_ROOT}/bin/flowork-ask-popup" ]; then
+        echo "│ [✓] Unreferenced GTK ask-popup removed : OK"
+    else
+        echo "│ [✗] Retired GTK ask-popup executable remains!"
+        return 1
+    fi
+
     local removed_app
     for removed_app in \
         app-manager \
