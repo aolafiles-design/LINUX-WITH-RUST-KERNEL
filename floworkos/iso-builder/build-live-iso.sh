@@ -617,7 +617,8 @@ check_prerequisites() {
         && grep -Fq 'ensure_trash_directories' "${files_app}/src/main.rs" \
         && grep -Fq 'restore_from_trash' "${files_app}/src/main.rs" \
         && grep -Fq 'create_zip_archive' "${files_app}/src/main.rs" \
-        && grep -Fq 'extract_archive_here' "${files_app}/src/main.rs" \
+        && grep -Fq 'begin_archive_extraction' "${files_app}/src/main.rs" \
+        && grep -Fq 'extract_prepared_archives' "${files_app}/src/main.rs" \
         && grep -Fq 'archive_conflict_paths' "${files_app}/src/main.rs" \
         && grep -Fq 'ConflictPolicy::KeepBoth' "${files_app}/src/main.rs" \
         && grep -Fq 'paste_conflict_paths' "${files_app}/src/main.rs" \
