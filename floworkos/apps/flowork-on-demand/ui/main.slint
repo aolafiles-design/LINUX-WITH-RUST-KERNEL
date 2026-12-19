@@ -1,0 +1,100 @@
+export component ProvisionerWindow inherits Window {
+    title: "Flowork On-Demand Provisioner";
+    preferred-width: 500px;
+    preferred-height: 270px;
+    min-width: 420px;
+    min-height: 240px;
+    background: #070e19;
+
+    in property <string> application-title: "";
+    in property <string> status-message: "Connecting to verified package source...";
+    in property <bool> finished: false;
+    in property <bool> failed: false;
+    in property <int> progress: 0;
+    callback close-requested();
+
+    Rectangle {
+        x: 12px;
+        y: 12px;
+        width: parent.width - 24px;
+        height: parent.height - 24px;
+        border-radius: 18px;
+        border-width: 1px;
+        border-color: #00ff6655;
+        background: #0b151f;
+
+        VerticalLayout {
+            padding: 22px;
+            spacing: 12px;
+
+            Text {
+                text: "FLOWORK SOVEREIGN ON-DEMAND";
+                color: #00ff66;
+                font-size: 13px;
+                font-weight: 700;
+            }
+
+            Text {
+                text: root.application-title;
+                color: #ffffff;
+                font-size: 18px;
+                font-weight: 800;
+                overflow: elide;
+            }
+
+            Text {
+                text: root.finished ? "First-time setup complete." :
+                    "Initializing from the Flowork package service...";
+                color: #b8d4e3;
+                font-size: 11px;
+            }
+
+            Rectangle {
+                height: 12px;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: #ffffff28;
+                background: #ffffff12;
+
+                Rectangle {
+                    width: parent.width * root.progress / 100;
+                    height: parent.height;
+                    border-radius: 6px;
+                    background: root.failed ? #ff3366 : #00d978;
+                }
+            }
+
+            Text {
+                text: root.status-message;
+                color: root.failed ? #ff758f : #00f2fe;
+                font-size: 11px;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+
+            HorizontalLayout {
+                Rectangle { horizontal-stretch: 1; background: transparent; }
+
+                if root.finished: Rectangle {
+                    width: 88px;
+                    height: 36px;
+                    border-radius: 8px;
+                    background: #173144;
+
+                    Text {
+                        text: "Close";
+                        color: #e2e8f0;
+                        font-size: 12px;
+                        font-weight: 650;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        clicked => { root.close-requested(); }
+                    }
+                }
+            }
+        }
+    }
+}

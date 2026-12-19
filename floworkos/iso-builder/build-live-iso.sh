@@ -547,6 +547,31 @@ check_prerequisites() {
         return 1
     fi
 
+    local on_demand_app="${FLOWORK_ROOT}/apps/flowork-on-demand"
+    local on_demand_binary="${FLOWORK_ROOT}/bin/flowork-on-demand"
+    if [ -x "$on_demand_binary" ] \
+        && file "$on_demand_binary" | grep -q "ELF 64-bit LSB" \
+        && [ -f "${on_demand_app}/Cargo.toml" ] \
+        && [ -f "${on_demand_app}/Cargo.lock" ] \
+        && [ -f "${on_demand_app}/build.sh" ] \
+        && [ -f "${on_demand_app}/build.rs" ] \
+        && [ -f "${on_demand_app}/src/main.rs" ] \
+        && [ -f "${on_demand_app}/ui/main.slint" ] \
+        && grep -Fq 'backend-winit' "${on_demand_app}/Cargo.toml" \
+        && grep -Fq 'renderer-femtovg' "${on_demand_app}/Cargo.toml" \
+        && ! grep -Eiq 'gtk|gdk|webkit|pygobject' "${on_demand_app}/Cargo.toml" "${on_demand_app}/Cargo.lock" \
+        && ! env -u LD_PRELOAD ldd "$on_demand_binary" 2>&1 | grep -Eiq 'libgtk|libgdk' \
+        && grep -Fq '/opt/floworkos/bin/flowork-on-demand wine "Wine Compatibility Layer"' "${FLOWORK_ROOT}/bin/wine"; then
+        if env -u LD_PRELOAD ldd "$on_demand_binary" 2>&1 | grep -q "not found"; then
+            echo "│ [✗] Flowork On-Demand binary has missing shared libraries!"
+            return 1
+        fi
+        echo "│ [✓] GTK-free Rust/Slint On-Demand provisioner and Wine wrapper : OK"
+    else
+        echo "│ [✗] Flowork On-Demand Rust/Slint build, GTK-free linkage, or wrapper integration missing!"
+        return 1
+    fi
+
     local removed_app
     for removed_app in \
         app-manager \
