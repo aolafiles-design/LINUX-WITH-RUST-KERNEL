@@ -1,0 +1,26 @@
+[package]
+name = "flowork-system-monitor"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Native Slint process and memory monitor for Flowork OS"
+build = "build.rs"
+
+[workspace]
+
+[dependencies]
+slint = { version = "=1.19.1", default-features = false, features = [
+    "compat-1-2",
+    "backend-winit",
+    "renderer-femtovg",
+    "std",
+] }
+
+[build-dependencies]
+slint-build = "=1.19.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

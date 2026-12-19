@@ -1,0 +1,67 @@
+import { Button, ScrollView } from "std-widgets.slint";
+
+export component MonitorWindow inherits Window {
+    title: "Flowork System Monitor";
+    preferred-width: 820px;
+    preferred-height: 600px;
+    min-width: 520px;
+    min-height: 360px;
+    background: #0b0f1a;
+
+    in property <string> summary;
+    in property <[string]> processes;
+    callback refresh-requested();
+
+    VerticalLayout {
+        padding: 18px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            Text {
+                text: "FLOWORK SYSTEM MONITOR";
+                color: #38bdf8;
+                font-size: 13px;
+                font-weight: 700;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+            }
+            Button {
+                text: "Refresh";
+                clicked => { root.refresh-requested(); }
+            }
+        }
+
+        Text {
+            text: root.summary;
+            color: #cbd5e1;
+            font-size: 13px;
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+            Text { text: "PID"; color: #64748b; width: 70px; }
+            Text { text: "PROCESS"; color: #64748b; horizontal-stretch: 1; }
+            Text { text: "RSS"; color: #64748b; width: 100px; horizontal-alignment: right; }
+        }
+
+        ScrollView {
+            VerticalLayout {
+                spacing: 3px;
+                for process in root.processes: Text {
+                    text: process;
+                    color: #e2e8f0;
+                    font-size: 12px;
+                    font-family: "monospace";
+                    overflow: elide;
+                }
+            }
+        }
+
+        Text {
+            text: "Read-only process and memory view";
+            color: #64748b;
+            font-size: 11px;
+        }
+    }
+}

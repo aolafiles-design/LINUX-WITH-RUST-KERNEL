@@ -368,8 +368,25 @@ check_prerequisites() {
     legacy_desktop_packages="$(
         dpkg-query -W -f='${db:Status-Abbrev} ${binary:Package}\n' 2>/dev/null \
             | awk '$1 ~ /^ii/ {print $2}' \
-            | grep -E '^(cinnamon|gnome|gir1\.2-gtk|libgtk|python3-gi$|file-roller|baobab|eog|evince)' \
+            | grep -Ei 'cinnamon|gnome|gtk|lightdm|slick-greeter|xfce4|file-roller|baobab|eog|evince|python3-gi|zenity|yelp|libadwaita' \
             | sort -u || true
+    )"
+    local legacy_desktop_entries
+    legacy_desktop_entries="$(
+        find /usr/share/applications /usr/local/share/applications \
+            -maxdepth 1 -type f \
+            \( -iname 'cinnamon*.desktop' -o -iname 'org.gnome.*.desktop' \
+                -o -iname 'gnome-*.desktop' -o -iname '*file*roller*.desktop' \
+                -o -iname '*baobab*.desktop' -o -iname '*eog*.desktop' \
+                -o -iname '*evince*.desktop' \) \
+            -printf '%p\n' 2>/dev/null | sort -u || true
+    )"
+    local legacy_source_launchers
+    legacy_source_launchers="$(
+        find "${FLOWORK_ROOT}/apps" "${FLOWORK_ROOT}/system/applications" \
+            -maxdepth 1 -type f -name '*.desktop' \
+            -exec grep -El 'org\.gnome\.|gnome-system-monitor|file-roller\.desktop|org\.cinnamon\.|cinnamon[^[:space:]]*\.desktop' {} + \
+            2>/dev/null || true
     )"
     if grep -Eiq 'org\.gnome\.|gnome-system-monitor|file-roller\.desktop' \
         "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" \
@@ -377,12 +394,20 @@ check_prerequisites() {
         "${FLOWORK_ROOT}/theme/picom-quantum.conf"; then
         echo "│ [✗] GNOME launchers, MIME defaults, or compositor rules remain in desktop sources!"
         return 1
+    elif [ -n "$legacy_source_launchers" ]; then
+        echo "│ [✗] Legacy GNOME/Cinnamon launchers remain in packaged application sources:"
+        printf '%s\n' "$legacy_source_launchers" | sed 's/^/│     /'
+        return 1
     elif [ -n "$legacy_desktop_packages" ]; then
-        echo "│ [✗] Cinnamon/GNOME/GTK packages would be included in the live image:"
+        echo "│ [✗] Cinnamon/GNOME/GTK/XFCE/LightDM packages would be included in the live image:"
         printf '%s\n' "$legacy_desktop_packages" | sed 's/^/│     /'
         return 1
+    elif [ -n "$legacy_desktop_entries" ]; then
+        echo "│ [✗] Cinnamon/GNOME application launchers would be included in the live image:"
+        printf '%s\n' "$legacy_desktop_entries" | sed 's/^/│     /'
+        return 1
     fi
-    echo "│ [✓] Cinnamon, GNOME, GTK packages and GNOME launchers excluded : OK"
+    echo "│ [✓] Cinnamon, GNOME, GTK, XFCE, LightDM packages and legacy launchers excluded : OK"
 
     local removed_component
     for removed_component in \
@@ -510,6 +535,69 @@ check_prerequisites() {
         echo "│ [✓] GTK-free Flowork Files binary, launchers, MIME defaults, and session integration : OK"
     else
         echo "│ [✗] Flowork Files build, launcher, MIME default, or allowlist integration missing!"
+        return 1
+    fi
+
+    local archive_app="${FLOWORK_ROOT}/apps/flowork-archive"
+    local archive_binary="${FLOWORK_ROOT}/bin/flowork-archive"
+    if [ -x "$archive_binary" ] \
+        && file "$archive_binary" | grep -q "ELF 64-bit LSB" \
+        && [ -f "${archive_app}/Cargo.toml" ] \
+        && [ -f "${archive_app}/Cargo.lock" ] \
+        && [ -f "${archive_app}/build.sh" ] \
+        && [ -f "${archive_app}/build.rs" ] \
+        && [ -f "${archive_app}/src/main.rs" ] \
+        && [ -f "${archive_app}/ui/main.slint" ] \
+        && [ -f "${FLOWORK_ROOT}/apps/flowork-archive.desktop" ] \
+        && grep -Fxq 'flowork-archive.desktop' "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" \
+        && grep -Fxq 'application/zip=flowork-archive.desktop' "${FLOWORK_ROOT}/theme/mimeapps.list" \
+        && grep -Fxq 'application/zip=flowork-archive.desktop;' "${FLOWORK_ROOT}/apps/mimeinfo.cache" \
+        && grep -Fq 'backend-winit' "${archive_app}/Cargo.toml" \
+        && grep -Fq 'renderer-femtovg' "${archive_app}/Cargo.toml" \
+        && ! grep -Eiq 'gtk|gdk|webkit|pygobject|cairo' "${archive_app}/Cargo.toml" "${archive_app}/Cargo.lock" \
+        && command -v 7z >/dev/null 2>&1 \
+        && grep -Fxq 'opt/floworkos/apps/flowork-archive/target/*' "${BUILDER_DIR}/build-live-iso.sh" \
+        && grep -Fxq 'opt/floworkos/apps/flowork-archive/target' "${BUILDER_DIR}/build-live-iso.sh"; then
+        if env -u LD_PRELOAD ldd "$archive_binary" 2>&1 | grep -Eiq 'libgtk|libgdk|webkit'; then
+            echo "│ [✗] Flowork Archive binary links to GTK or WebKit!"
+            return 1
+        elif env -u LD_PRELOAD ldd "$archive_binary" 2>&1 | grep -q "not found"; then
+            echo "│ [✗] Flowork Archive binary has missing shared libraries!"
+            return 1
+        fi
+        echo "│ [✓] Native Slint Archive, safe extraction backend, launcher, and MIME defaults : OK"
+    else
+        echo "│ [✗] Native Archive app, 7z backend, binary, MIME defaults, or ISO allowlist missing!"
+        return 1
+    fi
+
+    local monitor_app="${FLOWORK_ROOT}/apps/flowork-system-monitor"
+    local monitor_binary="${FLOWORK_ROOT}/bin/flowork-system-monitor"
+    if [ -x "$monitor_binary" ] \
+        && file "$monitor_binary" | grep -q "ELF 64-bit LSB" \
+        && [ -f "${monitor_app}/Cargo.toml" ] \
+        && [ -f "${monitor_app}/Cargo.lock" ] \
+        && [ -f "${monitor_app}/build.sh" ] \
+        && [ -f "${monitor_app}/build.rs" ] \
+        && [ -f "${monitor_app}/src/main.rs" ] \
+        && [ -f "${monitor_app}/ui/main.slint" ] \
+        && [ -f "${FLOWORK_ROOT}/apps/flowork-system-monitor.desktop" ] \
+        && grep -Fxq 'flowork-system-monitor.desktop' "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" \
+        && grep -Fq 'backend-winit' "${monitor_app}/Cargo.toml" \
+        && grep -Fq 'renderer-femtovg' "${monitor_app}/Cargo.toml" \
+        && ! grep -Eiq 'gtk|gdk|webkit|pygobject|cairo' "${monitor_app}/Cargo.toml" "${monitor_app}/Cargo.lock" \
+        && grep -Fxq 'opt/floworkos/apps/flowork-system-monitor/target/*' "${BUILDER_DIR}/build-live-iso.sh" \
+        && grep -Fxq 'opt/floworkos/apps/flowork-system-monitor/target' "${BUILDER_DIR}/build-live-iso.sh"; then
+        if env -u LD_PRELOAD ldd "$monitor_binary" 2>&1 | grep -Eiq 'libgtk|libgdk|webkit'; then
+            echo "│ [✗] Flowork System Monitor binary links to GTK or WebKit!"
+            return 1
+        elif env -u LD_PRELOAD ldd "$monitor_binary" 2>&1 | grep -q "not found"; then
+            echo "│ [✗] Flowork System Monitor binary has missing shared libraries!"
+            return 1
+        fi
+        echo "│ [✓] Native Slint System Monitor, launcher, and GTK-free binary : OK"
+    else
+        echo "│ [✗] Native System Monitor app, binary, or ISO allowlist missing!"
         return 1
     fi
 
@@ -1183,13 +1271,6 @@ for t in targets:
     if os.path.exists("/opt/floworkos/iso-builder/.gitignore"):
         shutil.copy2("/opt/floworkos/iso-builder/.gitignore", f"{t}/.gitignore")
 
-print("   → Synchronizing Dconf & GNOME/GTK preferences...")
-for t in targets:
-    os.makedirs(f"{t}/.config/dconf", exist_ok=True)
-if os.path.exists(f"{src_home}/.config/dconf/user"):
-    for t in targets:
-        shutil.copy2(f"{src_home}/.config/dconf/user", f"{t}/.config/dconf/user")
-
 print("   → Synchronizing XFCE4, XFWM4, Plank, and Flowork configurations...")
 configs_to_sync = [
     "xfce4", "plank", "alacritty", "flowork", "flowork-apk", "menus",
@@ -1211,6 +1292,10 @@ for profile in targets:
         ],
         check=True,
     )
+
+print("   → Removing legacy GNOME Dconf settings from ISO profiles...")
+for profile in targets:
+    shutil.rmtree(os.path.join(profile, ".config", "dconf"), ignore_errors=True)
 
 print("   → Synchronizing Desktop & Application Shortcuts...")
 for t in targets:
@@ -1750,6 +1835,10 @@ opt/floworkos/wm/target/*
 opt/floworkos/wm/target
 opt/floworkos/apps/flowork-start-menu/target/*
 opt/floworkos/apps/flowork-start-menu/target
+opt/floworkos/apps/flowork-archive/target/*
+opt/floworkos/apps/flowork-archive/target
+opt/floworkos/apps/flowork-system-monitor/target/*
+opt/floworkos/apps/flowork-system-monitor/target
 opt/floworkos/apps/flowork-click-fx/target/*
 opt/floworkos/apps/flowork-click-fx/target
 opt/floworkos/apps/flowork-present/target/*

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Flowork System Monitor
+Comment=Inspect process and memory usage
+Exec=/opt/floworkos/bin/flowork-system-monitor
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;

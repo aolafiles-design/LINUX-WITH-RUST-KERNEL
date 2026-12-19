@@ -1,4 +1,13 @@
 [MIME Cache]
+application/zip=flowork-archive.desktop;
+application/x-tar=flowork-archive.desktop;
+application/gzip=flowork-archive.desktop;
+application/x-gzip=flowork-archive.desktop;
+application/x-bzip2=flowork-archive.desktop;
+application/x-xz=flowork-archive.desktop;
+application/x-7z-compressed=flowork-archive.desktop;
+application/x-rar=flowork-archive.desktop;
+application/vnd.rar=flowork-archive.desktop;
 application/pdf=google-chrome.desktop;
 application/rdf+xml=google-chrome.desktop;
 application/rss+xml=google-chrome.desktop;

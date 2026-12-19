@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Flowork Archive
+Comment=Browse and extract archive files
+Exec=/opt/floworkos/bin/flowork-archive %f
+Icon=package-x-generic
+Terminal=false
+Categories=Utility;Archiving;
+MimeType=application/zip;application/x-tar;application/gzip;application/x-gzip;application/x-bzip2;application/x-xz;application/x-7z-compressed;application/vnd.rar;application/x-rar;

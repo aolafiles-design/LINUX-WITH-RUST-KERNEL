@@ -1,0 +1,75 @@
+import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+
+export component ArchiveWindow inherits Window {
+    title: "Flowork Archive";
+    preferred-width: 860px;
+    preferred-height: 620px;
+    min-width: 520px;
+    min-height: 400px;
+    background: #0b0f1a;
+
+    in property <string> archive-name;
+    in property <[string]> entries;
+    in property <string> status;
+    in-out property <string> output-directory;
+    in property <bool> can-extract;
+    callback extract-requested();
+
+    VerticalLayout {
+        padding: 18px;
+        spacing: 12px;
+
+        Text {
+            text: "FLOWORK ARCHIVE";
+            color: #38bdf8;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        Text {
+            text: root.archive-name;
+            color: #f1f5f9;
+            font-size: 16px;
+            font-weight: 600;
+            overflow: elide;
+        }
+
+        ScrollView {
+            VerticalLayout {
+                spacing: 3px;
+                for entry in root.entries: Text {
+                    text: entry;
+                    color: #cbd5e1;
+                    font-size: 12px;
+                    font-family: "monospace";
+                    overflow: elide;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: "Extract to";
+                color: #94a3b8;
+                vertical-alignment: center;
+            }
+            LineEdit {
+                text <=> root.output-directory;
+                horizontal-stretch: 1;
+            }
+            Button {
+                text: "Extract";
+                enabled: root.can-extract;
+                clicked => { root.extract-requested(); }
+            }
+        }
+
+        Text {
+            text: root.status;
+            color: #94a3b8;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+}

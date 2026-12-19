@@ -265,7 +265,7 @@ def clean_orphaned_app_configs(dry_run: bool = False) -> tuple[int, int]:
             pass
     cfg_dir = os.path.expanduser("~/.config")
     protected_cfg = {
-        "xfce4", "gtk-3.0", "gtk-4.0", "systemd", "autostart", "pulse", "pipewire",
+        "xfce4", "systemd", "autostart", "pulse", "pipewire",
         "dconf", "fontconfig", "mimeapps.list", "user-dirs.dirs", "flowork", "mrflow",
         "google-chrome", "chromium", "code", "Code", "picom", "menus",
     }

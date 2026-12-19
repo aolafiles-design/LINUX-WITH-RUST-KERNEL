@@ -62,5 +62,16 @@ audio/aac=mpv.desktop
 audio/m4a=mpv.desktop
 audio/x-m4a=mpv.desktop
 
+# Archive Formats
+application/zip=flowork-archive.desktop
+application/x-tar=flowork-archive.desktop
+application/gzip=flowork-archive.desktop
+application/x-gzip=flowork-archive.desktop
+application/x-bzip2=flowork-archive.desktop
+application/x-xz=flowork-archive.desktop
+application/x-7z-compressed=flowork-archive.desktop
+application/x-rar=flowork-archive.desktop
+application/vnd.rar=flowork-archive.desktop
+
 # File System / Directory
 inode/directory=flowork-files.desktop
