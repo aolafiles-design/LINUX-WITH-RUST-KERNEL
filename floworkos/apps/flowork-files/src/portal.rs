@@ -31,6 +31,18 @@ enum PickerMode {
     SaveFiles,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct PortalFilter {
+    name: String,
+    rules: Vec<FilterRule>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum FilterRule {
+    Glob(String),
+    Mime(String),
+}
+
 struct PickerRequest {
     title: String,
     accept_label: String,
@@ -39,12 +51,15 @@ struct PickerRequest {
     initial_name: String,
     multiple: bool,
     file_names: Vec<OsString>,
+    filters: Vec<PortalFilter>,
+    selected_filter: usize,
     reply: SyncSender<PickerResult>,
 }
 
 struct PickerResult {
     accepted: bool,
     paths: Vec<PathBuf>,
+    selected_filter: Option<PortalFilter>,
 }
 
 #[derive(Default)]
@@ -53,9 +68,11 @@ struct PickerState {
     queued: VecDeque<PickerRequest>,
     current_directory: PathBuf,
     entries: Vec<PathBuf>,
+    visible_entries: Vec<PathBuf>,
     selected_path: Option<PathBuf>,
     selected_paths: Vec<PathBuf>,
     save_name: String,
+    selected_filter: usize,
 }
 
 struct FileChooserPortal {
@@ -110,9 +127,7 @@ impl FileChooserPortal {
         } else {
             mode
         };
-        let initial_directory =
-            option_path(&options, "current_folder", mode == PickerMode::SaveFiles)?
-                .unwrap_or_else(home_dir);
+        let initial_directory = option_path(&options, "current_folder")?.unwrap_or_else(home_dir);
         let initial_directory = fs::canonicalize(&initial_directory).map_err(|error| {
             fdo::Error::Failed(format!(
                 "Cannot open initial folder {}: {error}",
@@ -127,6 +142,15 @@ impl FileChooserPortal {
         } else {
             Vec::new()
         };
+        let filters = option_filters(&options)?;
+        let selected_filter = option_current_filter(&options)?
+            .and_then(|current| {
+                filters
+                    .iter()
+                    .position(|filter| filter == &current)
+                    .map(|index| FILTER_CATEGORY_LABELS.len() + index)
+            })
+            .unwrap_or(0);
         if mode == PickerMode::SaveFiles && file_names.is_empty() {
             return Err(fdo::Error::Failed(
                 "SaveFiles requires at least one valid file name.".to_owned(),
@@ -151,6 +175,8 @@ impl FileChooserPortal {
                 initial_name,
                 multiple,
                 file_names,
+                filters: filters.into(),
+                selected_filter,
                 reply: reply_tx,
             })
             .map_err(|error| fdo::Error::Failed(format!("Cannot open file picker: {error}")))?;
@@ -172,10 +198,271 @@ impl FileChooserPortal {
             fdo::Error::Failed(format!("Cannot encode selected paths: {error}"))
         })?;
         values.insert("uris".to_owned(), uris_value);
+        if let Some(filter) = result.selected_filter {
+            let value = OwnedValue::try_from(Value::from(filter.to_raw())).map_err(|error| {
+                fdo::Error::Failed(format!("Cannot encode selected file type filter: {error}"))
+            })?;
+            values.insert("current_filter".to_owned(), value);
+        }
         Ok((0, values))
     }
 }
 
+const FILTER_CATEGORY_LABELS: [&str; 7] = [
+    "All types",
+    "Documents",
+    "Images",
+    "Audio",
+    "Video",
+    "Archives",
+    "Other",
+];
+
+impl PortalFilter {
+    fn from_raw((name, rules): (String, Vec<(u32, String)>)) -> Result<Self, String> {
+        let rules = rules
+            .into_iter()
+            .map(|(kind, pattern)| match kind {
+                0 => Ok(FilterRule::Glob(pattern)),
+                1 => Ok(FilterRule::Mime(pattern)),
+                _ => Err(format!("Unsupported portal file filter type: {kind}")),
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Self { name, rules })
+    }
+
+    fn to_raw(&self) -> (String, Vec<(u32, String)>) {
+        let rules = self
+            .rules
+            .iter()
+            .map(|rule| match rule {
+                FilterRule::Glob(pattern) => (0, pattern.clone()),
+                FilterRule::Mime(pattern) => (1, pattern.clone()),
+            })
+            .collect();
+        (self.name.clone(), rules)
+    }
+}
+
+fn picker_filter_labels(filters: &[PortalFilter]) -> Vec<String> {
+    FILTER_CATEGORY_LABELS
+        .iter()
+        .map(|label| (*label).to_owned())
+        .chain(filters.iter().map(|filter| filter.name.clone()))
+        .collect()
+}
+
+fn picker_filter_label(filters: &[PortalFilter], index: usize) -> &str {
+    FILTER_CATEGORY_LABELS
+        .get(index)
+        .copied()
+        .or_else(|| {
+            filters
+                .get(index.saturating_sub(FILTER_CATEGORY_LABELS.len()))
+                .map(|filter| filter.name.as_str())
+        })
+        .unwrap_or(FILTER_CATEGORY_LABELS[0])
+}
+
+fn picker_filter_matches(filters: &[PortalFilter], selected: usize, path: &Path) -> bool {
+    if selected == 0 {
+        return true;
+    }
+    if selected < FILTER_CATEGORY_LABELS.len() {
+        return file_category(path) == selected;
+    }
+    filters
+        .get(selected - FILTER_CATEGORY_LABELS.len())
+        .is_some_and(|filter| {
+            filter.rules.is_empty()
+                || filter.rules.iter().any(|rule| match rule {
+                    FilterRule::Glob(pattern) => path
+                        .file_name()
+                        .is_some_and(|name| glob_matches(pattern, &name.to_string_lossy())),
+                    FilterRule::Mime(pattern) => mime_matches(pattern, file_mime_type(path)),
+                })
+        })
+}
+
+fn glob_matches(pattern: &str, value: &str) -> bool {
+    fn matches(pattern: &[char], value: &[char]) -> bool {
+        match pattern.split_first() {
+            None => value.is_empty(),
+            Some(('*', rest)) => {
+                matches(rest, value)
+                    || value
+                        .split_first()
+                        .is_some_and(|(_, remaining)| matches(pattern, remaining))
+            }
+            Some(('?', rest)) => value
+                .split_first()
+                .is_some_and(|(_, remaining)| matches(rest, remaining)),
+            Some((expected, rest)) => value.split_first().is_some_and(|(actual, remaining)| {
+                expected.eq_ignore_ascii_case(actual) && matches(rest, remaining)
+            }),
+        }
+    }
+    matches(
+        &pattern.chars().collect::<Vec<_>>(),
+        &value.chars().collect::<Vec<_>>(),
+    )
+}
+
+fn mime_matches(pattern: &str, mime: &str) -> bool {
+    if let Some(prefix) = pattern.strip_suffix("/*") {
+        mime.starts_with(&format!("{prefix}/"))
+    } else {
+        pattern.eq_ignore_ascii_case(mime)
+    }
+}
+
+fn file_mime_type(path: &Path) -> &'static str {
+    match path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "txt" | "md" | "markdown" | "log" | "rst" => "text/plain",
+        "csv" => "text/csv",
+        "html" | "htm" => "text/html",
+        "json" => "application/json",
+        "xml" => "application/xml",
+        "pdf" => "application/pdf",
+        "rtf" => "application/rtf",
+        "doc" => "application/msword",
+        "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "xls" => "application/vnd.ms-excel",
+        "xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "ppt" => "application/vnd.ms-powerpoint",
+        "pptx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "odt" => "application/vnd.oasis.opendocument.text",
+        "ods" => "application/vnd.oasis.opendocument.spreadsheet",
+        "odp" => "application/vnd.oasis.opendocument.presentation",
+        "jpg" | "jpeg" | "jpe" => "image/jpeg",
+        "png" => "image/png",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "svg" => "image/svg+xml",
+        "bmp" => "image/bmp",
+        "tif" | "tiff" => "image/tiff",
+        "mp3" => "audio/mpeg",
+        "wav" => "audio/wav",
+        "ogg" | "oga" => "audio/ogg",
+        "flac" => "audio/flac",
+        "m4a" => "audio/mp4",
+        "mp4" | "m4v" => "video/mp4",
+        "mkv" => "video/x-matroska",
+        "mov" => "video/quicktime",
+        "webm" => "video/webm",
+        "avi" => "video/x-msvideo",
+        "zip" => "application/zip",
+        "7z" => "application/x-7z-compressed",
+        "rar" => "application/vnd.rar",
+        "tar" => "application/x-tar",
+        "gz" | "gzip" => "application/gzip",
+        "bz2" => "application/x-bzip2",
+        "xz" => "application/x-xz",
+        _ => "application/octet-stream",
+    }
+}
+
+fn file_category(path: &Path) -> usize {
+    let mime = file_mime_type(path);
+    if mime.starts_with("text/")
+        || matches!(
+            mime,
+            "application/pdf"
+                | "application/rtf"
+                | "application/msword"
+                | "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                | "application/vnd.ms-excel"
+                | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                | "application/vnd.ms-powerpoint"
+                | "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                | "application/vnd.oasis.opendocument.text"
+                | "application/vnd.oasis.opendocument.spreadsheet"
+                | "application/vnd.oasis.opendocument.presentation"
+                | "application/json"
+                | "application/xml"
+        )
+    {
+        1
+    } else if mime.starts_with("image/") {
+        2
+    } else if mime.starts_with("audio/") {
+        3
+    } else if mime.starts_with("video/") {
+        4
+    } else if matches!(
+        mime,
+        "application/zip"
+            | "application/x-7z-compressed"
+            | "application/vnd.rar"
+            | "application/x-tar"
+            | "application/gzip"
+            | "application/x-bzip2"
+            | "application/x-xz"
+    ) {
+        5
+    } else {
+        6
+    }
+}
+
+fn file_type_label(path: &Path) -> String {
+    let extension = path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .unwrap_or_default()
+        .to_ascii_uppercase();
+    let noun = match file_category(path) {
+        1 => "document",
+        2 => "image",
+        3 => "audio",
+        4 => "video",
+        5 => "archive",
+        _ => {
+            return if extension.is_empty() {
+                "File".to_owned()
+            } else {
+                format!("{extension} file")
+            }
+        }
+    };
+    if extension.is_empty() {
+        noun.to_owned()
+    } else {
+        format!("{extension} {noun}")
+    }
+}
+
+fn option_filters(options: &HashMap<String, OwnedValue>) -> fdo::Result<Vec<PortalFilter>> {
+    let Some(value) = options.get("filters") else {
+        return Ok(Vec::new());
+    };
+    let raw = Vec::<(String, Vec<(u32, String)>)>::try_from(value.clone())
+        .map_err(|error| fdo::Error::Failed(format!("Invalid filters portal option: {error}")))?;
+    raw.into_iter()
+        .map(|filter| {
+            PortalFilter::from_raw(filter).map_err(|error| fdo::Error::Failed(error.to_owned()))
+        })
+        .collect()
+}
+
+fn option_current_filter(
+    options: &HashMap<String, OwnedValue>,
+) -> fdo::Result<Option<PortalFilter>> {
+    let Some(value) = options.get("current_filter") else {
+        return Ok(None);
+    };
+    let raw = <(String, Vec<(u32, String)>)>::try_from(value.clone())
+        .map_err(|error| fdo::Error::Failed(format!("Invalid current_filter option: {error}")))?;
+    PortalFilter::from_raw(raw)
+        .map(Some)
+        .map_err(|error| fdo::Error::Failed(error.to_owned()))
+}
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let (request_tx, request_rx) = mpsc::channel();
     let (ready_tx, ready_rx) = mpsc::sync_channel(1);
@@ -231,7 +518,7 @@ fn run_picker_ui(request_rx: Receiver<PickerRequest>) -> Result<(), Box<dyn std:
             let Some(ui) = ui_weak.upgrade() else {
                 return;
             };
-            let path = state.borrow().entries.get(index as usize).cloned();
+            let path = state.borrow().visible_entries.get(index as usize).cloned();
             let Some(path) = path else {
                 return;
             };
@@ -245,7 +532,7 @@ fn run_picker_ui(request_rx: Receiver<PickerRequest>) -> Result<(), Box<dyn std:
             let Some(ui) = ui_weak.upgrade() else {
                 return;
             };
-            let path = state.borrow().entries.get(index as usize).cloned();
+            let path = state.borrow().visible_entries.get(index as usize).cloned();
             if let Some(path) = path {
                 if path.is_dir() {
                     navigate_picker(&ui, &state, path);
@@ -257,6 +544,16 @@ fn run_picker_ui(request_rx: Receiver<PickerRequest>) -> Result<(), Box<dyn std:
                     }
                 }
             }
+        });
+    }
+    {
+        let state = Rc::clone(&state);
+        let ui_weak = ui.as_weak();
+        ui.on_type_filter_requested(move |index| {
+            let Some(ui) = ui_weak.upgrade() else {
+                return;
+            };
+            select_picker_filter(&ui, &state, index as usize);
         });
     }
     {
@@ -292,6 +589,7 @@ fn run_picker_ui(request_rx: Receiver<PickerRequest>) -> Result<(), Box<dyn std:
                 PickerResult {
                     accepted: false,
                     paths: vec![],
+                    selected_filter: None,
                 },
             );
         });
@@ -328,8 +626,26 @@ fn activate_next_request(ui: &PortalPickerWindow, state: &Rc<RefCell<PickerState
     state.selected_path = None;
     state.selected_paths.clear();
     state.save_name = request.initial_name.clone();
+    state.selected_filter = request.selected_filter;
     ui.set_dialog_title(request.title.clone().into());
     ui.set_accept_label(request.accept_label.clone().into());
+    ui.set_type_filters(ModelRc::from(Rc::new(VecModel::from(
+        picker_filter_labels(&request.filters)
+            .into_iter()
+            .map(Into::into)
+            .collect::<Vec<_>>(),
+    ))));
+    ui.set_type_filter_index(request.selected_filter as i32);
+    ui.set_type_filter_label(
+        picker_filter_label(&request.filters, request.selected_filter)
+            .to_owned()
+            .into(),
+    );
+    ui.set_show_type_filter(!matches!(
+        request.mode,
+        PickerMode::Directory | PickerMode::SaveFiles
+    ));
+    ui.set_type_filter_open(false);
     ui.set_current_path(
         request
             .initial_directory
@@ -352,6 +668,31 @@ fn activate_next_request(ui: &PortalPickerWindow, state: &Rc<RefCell<PickerState
     if let Err(error) = ui.window().show() {
         ui.set_status_message(format!("Cannot show file picker: {error}").into());
     }
+}
+
+fn select_picker_filter(ui: &PortalPickerWindow, state: &Rc<RefCell<PickerState>>, index: usize) {
+    let mut state = state.borrow_mut();
+    let Some((filter_count, mode, label)) = state.active.as_ref().map(|request| {
+        (
+            FILTER_CATEGORY_LABELS.len() + request.filters.len(),
+            request.mode,
+            picker_filter_label(&request.filters, index).to_owned(),
+        )
+    }) else {
+        return;
+    };
+    if index >= filter_count {
+        ui.set_status_message("The selected file type filter is not available.".into());
+        return;
+    }
+    state.selected_filter = index;
+    state.selected_path = None;
+    state.selected_paths.clear();
+    ui.set_type_filter_index(index as i32);
+    ui.set_type_filter_label(label.into());
+    ui.set_selected_name("".into());
+    ui.set_can_accept(mode == PickerMode::Save && !state.save_name.trim().is_empty());
+    update_picker_entries(ui, &mut state);
 }
 
 fn navigate_picker(
@@ -437,7 +778,7 @@ fn select_picker_entry(
     };
     ui.set_selected_name(selected_name.into());
     ui.set_can_accept(can_accept);
-    update_picker_entries(ui, &state);
+    update_picker_entries(ui, &mut state);
 }
 
 fn reload_picker_directory(ui: &PortalPickerWindow, state: &mut PickerState) {
@@ -466,9 +807,15 @@ fn reload_picker_directory(ui: &PortalPickerWindow, state: &mut PickerState) {
     update_picker_entries(ui, state);
 }
 
-fn update_picker_entries(ui: &PortalPickerWindow, state: &PickerState) {
+fn update_picker_entries(ui: &PortalPickerWindow, state: &mut PickerState) {
+    let filters = state
+        .active
+        .as_ref()
+        .map(|request| request.filters.clone())
+        .unwrap_or_default();
+    state.visible_entries = visible_picker_paths(&state.entries, &filters, state.selected_filter);
     let entries = state
-        .entries
+        .visible_entries
         .iter()
         .map(|path| {
             let metadata = fs::metadata(path).ok();
@@ -486,11 +833,28 @@ fn update_picker_entries(ui: &PortalPickerWindow, state: &PickerState) {
                     .map(|metadata| format_size(metadata.len()))
                     .unwrap_or_default()
                     .into(),
+                type_label: if path.is_dir() {
+                    "Folder".to_owned().into()
+                } else {
+                    file_type_label(path).into()
+                },
                 selected: state.selected_paths.contains(path),
             }
         })
         .collect::<Vec<_>>();
     ui.set_entries(ModelRc::from(Rc::new(VecModel::from(entries))));
+}
+
+fn visible_picker_paths(
+    entries: &[PathBuf],
+    filters: &[PortalFilter],
+    selected_filter: usize,
+) -> Vec<PathBuf> {
+    entries
+        .iter()
+        .filter(|path| path.is_dir() || picker_filter_matches(filters, selected_filter, path))
+        .cloned()
+        .collect()
 }
 
 fn accept_request(ui: &PortalPickerWindow, state: &Rc<RefCell<PickerState>>) {
@@ -550,6 +914,14 @@ fn accept_request(ui: &PortalPickerWindow, state: &Rc<RefCell<PickerState>>) {
             }
         }
     };
+    let selected_filter = (state_ref.selected_filter >= FILTER_CATEGORY_LABELS.len())
+        .then(|| {
+            request
+                .filters
+                .get(state_ref.selected_filter - FILTER_CATEGORY_LABELS.len())
+                .cloned()
+        })
+        .flatten();
     drop(state_ref);
     finish_request(
         ui,
@@ -557,6 +929,7 @@ fn accept_request(ui: &PortalPickerWindow, state: &Rc<RefCell<PickerState>>) {
         PickerResult {
             accepted: true,
             paths,
+            selected_filter,
         },
     );
 }
@@ -627,17 +1000,13 @@ fn option_string(options: &HashMap<String, OwnedValue>, name: &str) -> fdo::Resu
         .transpose()
 }
 
-fn option_path(
-    options: &HashMap<String, OwnedValue>,
-    name: &str,
-    null_terminated: bool,
-) -> fdo::Result<Option<PathBuf>> {
+fn option_path(options: &HashMap<String, OwnedValue>, name: &str) -> fdo::Result<Option<PathBuf>> {
     let Some(value) = options.get(name) else {
         return Ok(None);
     };
     let mut bytes = Vec::<u8>::try_from(value.clone())
         .map_err(|error| fdo::Error::Failed(format!("Invalid {name} portal option: {error}")))?;
-    if null_terminated && bytes.last() == Some(&0) {
+    if bytes.last() == Some(&0) {
         bytes.pop();
     }
     if bytes.is_empty() {
@@ -738,6 +1107,119 @@ fn format_size(bytes: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn file_type_filters_classify_common_download_formats() {
+        assert_eq!(file_category(Path::new("invoice.pdf")), 1);
+        assert_eq!(file_category(Path::new("photo.JPG")), 2);
+        assert_eq!(file_category(Path::new("recording.mp3")), 3);
+        assert_eq!(file_category(Path::new("movie.mp4")), 4);
+        assert_eq!(file_category(Path::new("backup.tar.gz")), 5);
+        assert_eq!(file_category(Path::new("unknown.bin")), 6);
+        assert_eq!(file_type_label(Path::new("photo.JPG")), "JPG image");
+    }
+
+    #[test]
+    fn portal_filters_match_globs_and_mime_wildcards() {
+        let filters = [
+            PortalFilter {
+                name: "Images".to_owned(),
+                rules: vec![FilterRule::Mime("image/*".to_owned())],
+            },
+            PortalFilter {
+                name: "Documents".to_owned(),
+                rules: vec![FilterRule::Glob("*.pdf".to_owned())],
+            },
+        ];
+        assert!(picker_filter_matches(
+            &filters,
+            FILTER_CATEGORY_LABELS.len(),
+            Path::new("photo.PNG")
+        ));
+        assert!(!picker_filter_matches(
+            &filters,
+            FILTER_CATEGORY_LABELS.len(),
+            Path::new("notes.txt")
+        ));
+        assert!(picker_filter_matches(
+            &filters,
+            FILTER_CATEGORY_LABELS.len() + 1,
+            Path::new("report.PDF")
+        ));
+        assert!(!picker_filter_matches(
+            &filters,
+            FILTER_CATEGORY_LABELS.len() + 1,
+            Path::new("report.docx")
+        ));
+    }
+
+    #[test]
+    fn filtered_visible_entry_indices_keep_the_selected_path_aligned() {
+        let directory = std::env::temp_dir().join(format!(
+            "flowork-picker-filter-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("system clock should be after Unix epoch")
+                .as_nanos()
+        ));
+        fs::create_dir(&directory).expect("temporary filter directory should be created");
+        let text = directory.join("notes.txt");
+        let image = directory.join("photo.png");
+        let folder = directory.join("folder");
+        fs::write(&text, b"text").expect("text file should be created");
+        fs::write(&image, b"image").expect("image file should be created");
+        fs::create_dir(&folder).expect("child folder should be created");
+
+        let entries = vec![text, image.clone(), folder.clone()];
+        let visible = visible_picker_paths(&entries, &[], 2);
+        assert_eq!(visible, vec![image.clone(), folder]);
+        assert_eq!(visible.first(), Some(&image));
+
+        fs::remove_dir_all(&directory).expect("temporary filter directory should be removed");
+    }
+
+    #[test]
+    fn portal_filter_definition_round_trips() {
+        let filter = PortalFilter {
+            name: "Images".to_owned(),
+            rules: vec![
+                FilterRule::Glob("*.png".to_owned()),
+                FilterRule::Mime("image/jpeg".to_owned()),
+            ],
+        };
+
+        assert_eq!(
+            PortalFilter::from_raw(filter.to_raw()).expect("filter should decode"),
+            filter
+        );
+    }
+
+    #[test]
+    fn current_folder_decodes_the_portals_nul_terminated_path() {
+        let directory = std::env::temp_dir().join(format!(
+            "flowork-picker-folder-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("system clock should be after Unix epoch")
+                .as_nanos()
+        ));
+        fs::create_dir(&directory).expect("temporary folder should be created");
+        let mut bytes = directory.as_os_str().as_encoded_bytes().to_vec();
+        bytes.push(0);
+        let mut options = HashMap::new();
+        options.insert(
+            "current_folder".to_owned(),
+            OwnedValue::try_from(Value::from(bytes)).expect("byte array should be encoded"),
+        );
+
+        assert_eq!(
+            option_path(&options, "current_folder").expect("folder option should decode"),
+            Some(directory.clone())
+        );
+        fs::remove_dir(&directory).expect("temporary folder should be removed");
+    }
 
     #[test]
     fn file_uri_percent_encodes_reserved_path_bytes() {

@@ -25,9 +25,12 @@ Features:
   web/PDF/images (Chrome), archives (Flowork Archive), audio/video (Flowork
   Media Player), and directories (Flowork Files).
 - Provide the Flowork Slint file/folder picker as the `FileChooser` backend for
-  xdg-desktop-portal clients. Other portal interfaces retain the system GTK
-  backend as a fallback; the session installs the backend registration and
-  selects it only for `FileChooser`.
+  xdg-desktop-portal clients. The picker displays a file type column, common
+  type categories, and application-provided MIME/glob filters. Other portal
+  interfaces retain the system GTK backend as a fallback; the session installs
+  the backend registration and selects it only for `FileChooser`. Chrome
+  launchers opt in to portal file dialogs; restart Chrome after this setting is
+  installed so it uses the Flowork picker for downloads and uploads.
 - Double-click files to open them and directories to navigate; selection
   updates preserve the file model so the first click does not cancel the
   second click.

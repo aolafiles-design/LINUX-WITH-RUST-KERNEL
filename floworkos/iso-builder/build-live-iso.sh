@@ -567,11 +567,17 @@ check_prerequisites() {
         && grep -Fq 'mod portal;' "${files_app}/src/main.rs" \
         && grep -Fq 'FileChooserPortal' "${files_app}/src/portal.rs" \
         && grep -Fq 'org.freedesktop.impl.portal.FileChooser' "${files_app}/src/portal.rs" \
+        && grep -Fq 'fn option_filters(' "${files_app}/src/portal.rs" \
+        && grep -Fq 'fn file_category(' "${files_app}/src/portal.rs" \
+        && grep -Fq 'type-filter-requested(int)' "${files_app}/ui/portal_picker.slint" \
+        && grep -Fq 'type-label: string' "${files_app}/ui/design/types.slint" \
         && [ -f "${FLOWORK_ROOT}/system/xdg-desktop-portal/flowork.portal" ] \
         && [ -f "${FLOWORK_ROOT}/system/xdg-desktop-portal/flowork-portals.conf" ] \
         && [ -f "${FLOWORK_ROOT}/system/dbus-1/services/org.freedesktop.impl.portal.desktop.flowork.service" ] \
         && grep -Fq 'org.freedesktop.impl.portal.FileChooser=flowork;gtk;' "${FLOWORK_ROOT}/system/xdg-desktop-portal/flowork-portals.conf" \
         && grep -Fq 'export GTK_USE_PORTAL=1' "${FLOWORK_ROOT}/session/flowork-session.sh" \
+        && [ "$(grep -c '^Exec=env GTK_USE_PORTAL=1 /usr/bin/google-chrome-stable' "${FLOWORK_ROOT}/apps/google-chrome.desktop")" -eq 3 ] \
+        && grep -Fq 'Exec=env GTK_USE_PORTAL=1 /opt/floworkos/bin/flowork-launch --remix google-chrome' "${FLOWORK_ROOT}/apps/google-chrome.desktop" \
         && grep -Fq 'install -D -m 0644 "$PORTAL_SERVICE_SOURCE"' "${FLOWORK_ROOT}/session/flowork-session.sh" \
         && grep -Fq 'restart xdg-desktop-portal.service' "${FLOWORK_ROOT}/session/flowork-session.sh" \
         && grep -Fq 'standard::content-type' "${files_app}/src/main.rs" \
