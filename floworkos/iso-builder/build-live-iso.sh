@@ -541,7 +541,7 @@ check_prerequisites() {
         && [ -f "${files_app}/build.rs" ] \
         && [ -f "${files_app}/src/main.rs" ] \
         && [ -f "${files_app}/ui/main.slint" ] \
-        && [ -s "${FLOWORK_ROOT}/theme/themes/MR-FLOW-Slint/assets/scene-layers/Gemini_Generated_Image.png" ] \
+        && file "${FLOWORK_ROOT}/theme/themes/MR-FLOW-SLint/assets/scene-layers/Gemini_Generated_Image.png" | grep -Eq 'PNG image data, 1040 x 700, 8-bit/color RGBA' \
         && grep -Fq '@image-url("../../../theme/themes/MR-FLOW-Slint/assets/scene-layers/Gemini_Generated_Image.png")' "${files_app}/ui/main.slint" \
         && grep -Fq 'BookmarkEntry' "${files_app}/ui/main.slint" \
         && grep -Fq 'home_dir().join(".config/flowork/bookmarks")' "${files_app}/src/main.rs" \
