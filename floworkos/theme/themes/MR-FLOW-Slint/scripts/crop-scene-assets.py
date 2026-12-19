@@ -37,11 +37,11 @@ def create_sticker_glow(image: Image.Image, output_path: Path) -> None:
         layer.putalpha(layer_alpha)
         return layer
 
-    glow_mask = expanded.filter(ImageFilter.GaussianBlur(11))
-    shadow_mask = expanded.filter(ImageFilter.GaussianBlur(6))
+    outline = ImageChops.subtract(expanded, silhouette)
+    glow_mask = outline.filter(ImageFilter.GaussianBlur(11))
+    shadow_mask = outline.filter(ImageFilter.GaussianBlur(6))
     shadow_offset = Image.new("L", image.size)
     shadow_offset.paste(shadow_mask, (0, 5))
-    outline = ImageChops.subtract(expanded, silhouette)
 
     glow = tinted_layer(glow_mask, (115, 128, 255), 112)
     shadow = tinted_layer(shadow_offset, (20, 25, 72), 128)
