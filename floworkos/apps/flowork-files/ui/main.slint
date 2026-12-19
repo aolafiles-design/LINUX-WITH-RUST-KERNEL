@@ -95,7 +95,7 @@ component FileRow inherits Rectangle {
     callback activated-row();
 
     height: 38px;
-    border-radius: 12px;
+    border-radius: 19px;
     background: root.selected ? #5556a966 : row-area.has-hover ? #aab7f31c : #ffffff00;
 
     Text {
@@ -184,18 +184,29 @@ export component MainWindow inherits Window {
         y: 10px;
         width: parent.width - 20px;
         height: parent.height - 20px;
-        border-radius: 28px;
+        border-radius: 44px;
         border-width: 1px;
-        border-color: #d9deff2b;
-        background: #101629c9;
+        border-color: #d9deff4a;
+        background: #101629d9;
 
         Rectangle {
-            x: 24px;
-            y: 2px;
-            width: parent.width - 48px;
+            x: 14px;
+            y: 10px;
+            width: parent.width - 28px;
+            height: 54px;
+            border-radius: 27px;
+            border-width: 1px;
+            border-color: #dce1ff38;
+            background: @linear-gradient(180deg, #b9c4ff24 0%, #626fa916 48%, #20294652 100%);
+        }
+
+        Rectangle {
+            x: 42px;
+            y: 11px;
+            width: parent.width - 84px;
             height: 1px;
             border-radius: 1px;
-            background: @linear-gradient(90deg, #ffffff00 0%, #dce1ff66 24%, #b8c5ff38 76%, #ffffff00 100%);
+            background: @linear-gradient(90deg, #ffffff00 0%, #e6e9ff9c 28%, #b8c5ff72 72%, #ffffff00 100%);
         }
 
         VerticalLayout {
@@ -269,10 +280,10 @@ export component MainWindow inherits Window {
 
                 Rectangle {
                     width: 170px;
-                    border-radius: 18px;
-                    background: #131a2ab8;
+                    border-radius: 26px;
+                    background: #1a2038c7;
                     border-width: 1px;
-                    border-color: #d9deff20;
+                    border-color: #d9deff38;
 
                     Flickable {
                         width: parent.width;
@@ -412,10 +423,10 @@ export component MainWindow inherits Window {
 
                     Rectangle {
                         vertical-stretch: 1;
-                        border-radius: 16px;
-                        background: #0d1220a6;
+                        border-radius: 26px;
+                        background: #111629c7;
                         border-width: 1px;
-                        border-color: #d9deff20;
+                        border-color: #d9deff38;
 
                         list-view := Flickable {
                             x: 4px;
