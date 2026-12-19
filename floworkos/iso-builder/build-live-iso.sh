@@ -2542,7 +2542,7 @@ with open('$FINAL_ISO', 'r+b') as f:
 
     echo "→ Generating SHA256 verification checksum..."
     (cd "${OUTPUT_DIR}" && sha256sum "$(basename "$FINAL_ISO")" > "${FINAL_ISO}.sha256")
-    chown -R "${SUDO_USER:-$USER}:${SUDO_USER:-$USER}" "${OUTPUT_DIR}" 2>/dev/null || true
+    sudo chown -R "${SUDO_USER:-$(id -un)}:" "${OUTPUT_DIR}"
 
     echo ""
     echo "=========================================================="
