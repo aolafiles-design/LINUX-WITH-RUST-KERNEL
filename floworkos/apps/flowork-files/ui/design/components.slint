@@ -1,0 +1,1346 @@
+import { Theme, FileEntry, TabItem, BreadcrumbItem, BookmarkEntry } from "types.slint";
+import { IconPath, FloworkLogo, ShadedFolderIcon, FileDocIcon } from "icons.slint";
+
+component WindowDot inherits Rectangle {
+    in property <color> dot-color;
+    width: 12px;
+    height: 12px;
+    border-radius: 6px;
+    background: dot-color;
+    border-width: 0.5px;
+    border-color: #00000033;
+}
+
+export component TopBar inherits Rectangle {
+    in property <[TabItem]> tabs;
+    in property <bool> sidebar-open: true;
+    callback tab-clicked(int);
+    callback toggle-sidebar();
+    callback open-settings();
+
+    height: 54px;
+    background: @linear-gradient(180deg, #1f2732f2 0%, #19202af2 100%);
+
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        width: 100%;
+        background: #ffffff14;
+    }
+
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 16px;
+        spacing: 12px;
+        alignment: space-between;
+
+        // Left: Traffic lights + logo + title
+        HorizontalLayout {
+            spacing: 14px;
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: center;
+                WindowDot { dot-color: #ff5f57; }
+                WindowDot { dot-color: #febc2e; }
+                WindowDot { dot-color: #28c840; }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: center;
+                FloworkLogo {}
+                Text {
+                    text: "Flowork OS — File Explorer";
+                    color: Theme.text-primary;
+                    font-family: Theme.font-sans;
+                    font-size: 14px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        // Center: Tabs
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: center;
+
+            for tab in tabs: Rectangle {
+                height: 32px;
+                min-width: 104px;
+                border-radius: 16px;
+                background: tab.active
+                    ? @linear-gradient(180deg, #1c3a4cf0 0%, #182e3df0 100%)
+                    : (tab-ta.has-hover ? #333e4de8 : #2a333fe0);
+                border-width: tab.active ? 1.5px : 1px;
+                border-color: tab.active ? Theme.border-cyan : #ffffff1f;
+                drop-shadow-blur: tab.active ? 10px : 0px;
+                drop-shadow-color: tab.active ? #38bdf845 : transparent;
+
+                tab-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { tab-clicked(tab.id); }
+                }
+
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: tab.active ? 8px : 14px;
+                    spacing: 7px;
+                    alignment: center;
+
+                    IconPath {
+                        y: (parent.height - self.height) / 2;
+                        size: 14px;
+                        stroke-w: 1.8px;
+                        stroke-color: tab.active ? #60d5f5 : #94a3b8;
+                        fill-color: tab.active ? #38bdf830 : transparent;
+                        d: tab.icon-kind == "plus"
+                            ? "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M12 11v4 M10 13h4"
+                            : tab.icon-kind == "script"
+                            ? "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6"
+                            : "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
+                    }
+                    Text {
+                        text: tab.label;
+                        color: tab.active ? #ffffff : Theme.text-secondary;
+                        font-family: Theme.font-sans;
+                        font-size: 12.5px;
+                        font-weight: tab.active ? 600 : 500;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+        }
+
+        // Right: controls + profile pill
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+
+            // Sidebar toggle
+            Rectangle {
+                y: (parent.height - self.height) / 2;
+                width: 32px;
+                height: 32px;
+                border-radius: 16px;
+                background: sb-ta.has-hover ? #364150 : (sidebar-open ? #283340e8 : #222b36e0);
+                border-width: 1px;
+                border-color: sidebar-open ? #38bdf844 : #ffffff1a;
+                sb-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { toggle-sidebar(); }
+                }
+                IconPath {
+                    x: 8.5px;
+                    y: 8.5px;
+                    size: 15px;
+                    stroke-color: sidebar-open ? Theme.text-primary : Theme.text-muted;
+                    d: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 3v18";
+                }
+            }
+
+            // Settings button
+            if false: Rectangle {
+                y: (parent.height - self.height) / 2;
+                width: 32px;
+                height: 32px;
+                border-radius: 16px;
+                background: set-ta.has-hover ? #364150 : #28313ce8;
+                border-width: 1px;
+                border-color: #ffffff1a;
+                set-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { open-settings(); }
+                }
+                IconPath {
+                    x: 8px;
+                    y: 8px;
+                    size: 16px;
+                    stroke-color: Theme.text-secondary;
+                    d: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z";
+                }
+            }
+
+            // Profile pill
+            if false: Rectangle {
+                y: (parent.height - self.height) / 2;
+                height: 32px;
+                border-radius: 16px;
+                background: #28313ce8;
+                border-width: 1px;
+                border-color: #ffffff1a;
+
+                HorizontalLayout {
+                    padding-left: 5px;
+                    padding-right: 12px;
+                    spacing: 8px;
+                    alignment: center;
+                    Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        width: 22px;
+                        height: 22px;
+                        border-radius: 11px;
+                        clip: true;
+                        border-width: 1px;
+                        border-color: #ffffff33;
+                        Image {
+                            width: 100%;
+                            height: 100%;
+                            source: @image-url("assets/alex-avatar.png");
+                            image-fit: cover;
+                        }
+                    }
+                    Text {
+                        text: "flowork@local";
+                        color: Theme.text-primary;
+                        font-family: Theme.font-sans;
+                        font-size: 12px;
+                        font-weight: 500;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component BreadcrumbBar inherits Rectangle {
+    in property <[BreadcrumbItem]> crumbs;
+    in property <bool> can-back: false;
+    in property <bool> can-forward: false;
+    in property <string> current-path: "/home/alex/Documents/Projects/WebDesign";
+    callback go-back();
+    callback go-forward();
+    callback refresh();
+    callback navigate(string);
+
+    property <bool> editing-path: false;
+    property <string> edit-text: "";
+
+    height: 46px;
+    background: #222934e8;
+
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        width: 100%;
+        background: #ffffff14;
+    }
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 8px;
+        alignment: start;
+
+        // Back / Forward / Refresh
+        for btn[i] in [
+            { d: "M19 12H5 M12 19l-7-7 7-7", enabled: can-back },
+            { d: "M5 12h14 M12 5l7 7-7 7", enabled: can-forward },
+            { d: "M21 12a9 9 0 1 1-2.64-6.36L21 8 M21 3v5h-5", enabled: true },
+        ]: Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 30px;
+            height: 30px;
+            border-radius: 15px;
+            background: nav-ta.has-hover && btn.enabled ? #353f4d : #2b333fd8;
+            border-width: 1px;
+            border-color: #ffffff16;
+            nav-ta := TouchArea {
+                mouse-cursor: btn.enabled ? pointer : default;
+                clicked => {
+                    if i == 0 && can-back { go-back(); }
+                    if i == 1 && can-forward { go-forward(); }
+                    if i == 2 { refresh(); }
+                }
+            }
+            IconPath {
+                x: 8px;
+                y: 8px;
+                size: 14px;
+                stroke-color: btn.enabled ? Theme.text-secondary : #64748b;
+                d: btn.d;
+            }
+        }
+
+        // Glass Breadcrumb Pill
+        Rectangle {
+            horizontal-stretch: 1;
+            y: (parent.height - self.height) / 2;
+            height: 32px;
+            border-radius: 16px;
+            background: #2c3542d8;
+            border-width: 1px;
+            border-color: editing-path ? Theme.border-cyan-soft : #ffffff1f;
+
+            if !editing-path: HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 6px;
+                alignment: start;
+
+                // Home icon
+                Rectangle {
+                    width: 20px;
+                    height: 100%;
+                    background: transparent;
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { navigate("home"); }
+                    }
+                    IconPath {
+                        x: 2px;
+                        y: (parent.height - self.height) / 2;
+                        size: 14px;
+                        stroke-color: Theme.text-muted;
+                        d: "M3 10.5 12 3l9 7.5 M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5";
+                    }
+                }
+
+                Text {
+                    text: "/";
+                    color: Theme.text-dim;
+                    font-family: Theme.font-sans;
+                    font-size: 12.5px;
+                    vertical-alignment: center;
+                }
+
+                for crumb[ci] in crumbs: HorizontalLayout {
+                    spacing: 6px;
+                    alignment: center;
+
+                    if ci > 0: IconPath {
+                        y: (parent.height - self.height) / 2;
+                        size: 12px;
+                        stroke-w: 1.8px;
+                        stroke-color: Theme.text-dim;
+                        d: "m9 18 6-6-6-6";
+                    }
+
+                    Rectangle {
+                        height: 24px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 6px;
+                        background: cb-ta.has-hover ? #ffffff14 : transparent;
+                        cb-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { navigate(crumb.path); }
+                        }
+                        HorizontalLayout {
+                            padding-left: 5px;
+                            padding-right: 5px;
+                            spacing: 5px;
+                            alignment: center;
+                            if crumb.show-folder: IconPath {
+                                y: (parent.height - self.height) / 2;
+                                size: 13px;
+                                stroke-color: #94a3b8;
+                                fill-color: #94a3b833;
+                                d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
+                            }
+                            Text {
+                                text: crumb.label;
+                                color: ci == crumbs.length - 1 ? Theme.text-primary : Theme.text-secondary;
+                                font-family: Theme.font-sans;
+                                font-size: 12.5px;
+                                font-weight: ci == crumbs.length - 1 ? 600 : 400;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+
+                // Spacer clicking opens inline path input
+                Rectangle {
+                    horizontal-stretch: 1;
+                    height: 100%;
+                    background: transparent;
+                    TouchArea {
+                        mouse-cursor: text;
+                        clicked => {
+                            edit-text = current-path;
+                            editing-path = true;
+                        }
+                    }
+                }
+            }
+
+            if editing-path: HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 10px;
+                spacing: 8px;
+                path-input := TextInput {
+                    horizontal-stretch: 1;
+                    text <=> edit-text;
+                    color: Theme.text-primary;
+                    font-family: Theme.font-mono;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                    single-line: true;
+                    accepted => {
+                        editing-path = false;
+                        navigate(edit-text);
+                    }
+                }
+                Rectangle {
+                    y: (parent.height - self.height) / 2;
+                    width: 22px;
+                    height: 22px;
+                    border-radius: 11px;
+                    background: #ffffff18;
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { editing-path = false; }
+                    }
+                    IconPath {
+                        x: 5px;
+                        y: 5px;
+                        size: 12px;
+                        stroke-color: Theme.text-secondary;
+                        d: "M18 6 6 18 M6 6l12 12";
+                    }
+                }
+            }
+        }
+    }
+}
+
+component SidebarRow inherits Rectangle {
+    in property <string> label;
+    in property <string> icon-d;
+    in property <bool> active: false;
+    in property <int> badge: 0;
+    in property <color> dot-color: transparent;
+    in property <bool> is-dot: false;
+    callback clicked();
+
+    height: 30px;
+    border-radius: 8px;
+    background: active
+        ? @linear-gradient(90deg, #1d4256ee 0%, #24405299 100%)
+        : (row-ta.has-hover ? #ffffff10 : transparent);
+    border-width: active ? 1px : 0px;
+    border-color: active ? #38bdf888 : transparent;
+
+    row-ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        alignment: start;
+
+        if !is-dot: IconPath {
+            y: (parent.height - self.height) / 2;
+            size: 15px;
+            stroke-color: active ? #7dd3fc : #cbd5e1cc;
+            d: icon-d;
+        }
+        if is-dot: Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background: dot-color;
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: label;
+            color: active ? #ffffff : Theme.text-secondary;
+            font-family: Theme.font-sans;
+            font-size: 12.5px;
+            font-weight: active ? 600 : 400;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        if badge > 0: Rectangle {
+            y: (parent.height - self.height) / 2;
+            min-width: 20px;
+            height: 18px;
+            border-radius: 9px;
+            background: #475569cc;
+            Text {
+                width: 100%;
+                height: 100%;
+                text: badge;
+                color: #f1f5f9;
+                font-family: Theme.font-sans;
+                font-size: 10.5px;
+                font-weight: 600;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+export component Sidebar inherits VerticalLayout {
+    in property <string> current-path: "";
+    in property <string> home-path: "";
+    in property <string> trash-path: "";
+    in property <[BookmarkEntry]> bookmarks: [];
+
+    callback navigate(string);
+    callback bookmark-requested(string);
+
+    width: 224px;
+    spacing: 12px;
+
+    // Main Sidebar glass panel
+    Rectangle {
+        vertical-stretch: 1;
+        border-radius: 12px;
+        background: @linear-gradient(180deg, #27313ee0 0%, #202731e0 100%);
+        border-width: 1px;
+        border-color: #9db4cc2c;
+
+        Flickable {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            content-height: sb-content.preferred-height + 20px;
+
+            sb-content := VerticalLayout {
+                padding: 12px;
+                spacing: 3px;
+
+                // Places
+                Text {
+                    text: "Places";
+                    color: Theme.text-muted;
+                    font-family: Theme.font-sans;
+                    font-size: 11px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    height: 22px;
+                }
+                SidebarRow {
+                    label: "Home";
+                    active: current-path == home-path;
+                    icon-d: "M3 10.5 12 3l9 7.5 M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5";
+                    clicked => { navigate("home"); }
+                }
+                SidebarRow {
+                    label: "Desktop";
+                    active: current-path == home-path + "/Desktop";
+                    icon-d: "M2 4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z M8 21h8 M12 17v4";
+                    clicked => { navigate("desktop"); }
+                }
+                SidebarRow {
+                    label: "Documents";
+                    active: current-path == home-path + "/Documents";
+                    icon-d: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h5";
+                    clicked => { navigate("documents"); }
+                }
+                SidebarRow {
+                    label: "Downloads";
+                    active: current-path == home-path + "/Downloads";
+                    icon-d: "M12 3v12 M7 10l5 5 5-5 M5 20h14";
+                    clicked => { navigate("downloads"); }
+                }
+                SidebarRow {
+                    label: "Music";
+                    active: current-path == home-path + "/Music";
+                    icon-d: "M9 18V5l12-2v13 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z";
+                    clicked => { navigate("music"); }
+                }
+                SidebarRow {
+                    label: "Pictures";
+                    active: current-path == home-path + "/Pictures";
+                    icon-d: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M21 15l-5-5L5 21";
+                    clicked => { navigate("pictures"); }
+                }
+                SidebarRow {
+                    label: "Videos";
+                    active: current-path == home-path + "/Videos";
+                    icon-d: "M2 6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z M7 4v16 M17 4v16 M2 12h20";
+                    clicked => { navigate("videos"); }
+                }
+                SidebarRow {
+                    label: "Trash";
+                    active: current-path == trash-path;
+                    icon-d: "M3 6h18 M8 6V4h8v2 M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6 M10 11v6 M14 11v6";
+                    clicked => { navigate("trash"); }
+                }
+
+                if bookmarks.length > 0: Text {
+                    text: "Flowork";
+                    color: Theme.text-muted;
+                    font-family: Theme.font-sans;
+                    font-size: 11px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    height: 22px;
+                }
+                for bookmark in bookmarks: SidebarRow {
+                    label: bookmark.label;
+                    icon-d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
+                    clicked => { bookmark-requested(bookmark.path); }
+                }
+
+                Rectangle { height: 10px; }
+
+                // Devices
+                Text {
+                    text: "Devices";
+                    color: Theme.text-muted;
+                    font-family: Theme.font-sans;
+                    font-size: 11px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    height: 22px;
+                }
+                SidebarRow {
+                    label: "Linux Root (/)";
+                    active: current-path == "/";
+                    icon-d: "M2 12h20 M5 5h14l2 7-2 7H5l-2-7z M7 16h.01 M11 16h.01";
+                    clicked => { navigate("/"); }
+                }
+                SidebarRow {
+                    label: "Removable Media";
+                    icon-d: "M3 6h18v12H3z M7 10h4 M7 14h2 M15 10h2 M15 14h2";
+                    clicked => { navigate("media"); }
+                }
+            }
+        }
+    }
+
+}
+
+export component Toolbar inherits Rectangle {
+    in-out property <string> search-query: "";
+    in property <string> view-mode: "grid";
+    in property <bool> in-trash: false;
+    in property <bool> inspector-open: true;
+    in property <bool> sort-menu-open: false;
+    callback search-changed(string);
+    callback open-new-folder();
+    callback toggle-sort-menu();
+    callback set-view-mode(string);
+    callback toggle-inspector();
+
+    height: 36px;
+    background: transparent;
+
+    HorizontalLayout {
+        spacing: 10px;
+        alignment: start;
+
+        // Search input
+        Rectangle {
+            horizontal-stretch: 1;
+            height: 36px;
+            border-radius: 18px;
+            background: #28303ce8;
+            border-width: 1px;
+            border-color: search-in.has-focus ? Theme.border-cyan-soft : #ffffff24;
+
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                spacing: 8px;
+
+                IconPath {
+                    y: (parent.height - self.height) / 2;
+                    size: 15px;
+                    stroke-color: Theme.text-muted;
+                    d: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z m10 2-4.35-4.35";
+                }
+
+                Rectangle {
+                    background: transparent;
+                    horizontal-stretch: 1;
+                    if search-query == "" && !search-in.has-focus: Text {
+                        width: 100%;
+                        height: 100%;
+                        text: "Search files and folders...";
+                        color: Theme.text-muted;
+                        font-family: Theme.font-sans;
+                        font-size: 12.5px;
+                        vertical-alignment: center;
+                    }
+                    search-in := TextInput {
+                        width: 100%;
+                        height: 100%;
+                        text <=> search-query;
+                        color: Theme.text-primary;
+                        font-family: Theme.font-sans;
+                        font-size: 12.5px;
+                        vertical-alignment: center;
+                        single-line: true;
+                        edited => { search-changed(search-query); }
+                    }
+                }
+
+                if search-query != "": Rectangle {
+                    y: (parent.height - self.height) / 2;
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 9px;
+                    background: #ffffff1f;
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            search-query = "";
+                            search-changed("");
+                        }
+                    }
+                    IconPath {
+                        x: 4px;
+                        y: 4px;
+                        size: 10px;
+                        stroke-color: Theme.text-primary;
+                        d: "M18 6 6 18 M6 6l12 12";
+                    }
+                }
+
+            }
+        }
+
+        // New Folder
+        if !in-trash: Rectangle {
+            height: 36px;
+            border-radius: 10px;
+            background: nf-ta.has-hover ? #384352e8 : #2d3642e0;
+            border-width: 1px;
+            border-color: #ffffff22;
+            nf-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { open-new-folder(); }
+            }
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 14px;
+                spacing: 7px;
+                alignment: center;
+                IconPath {
+                    y: (parent.height - self.height) / 2;
+                    size: 15px;
+                    stroke-color: Theme.text-secondary;
+                    d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M12 11v4 M10 13h4";
+                }
+                Text {
+                    text: "New Folder";
+                    color: Theme.text-primary;
+                    font-family: Theme.font-sans;
+                    font-size: 12.5px;
+                    font-weight: 500;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        // Sort & Filter
+        Rectangle {
+            height: 36px;
+            border-radius: 10px;
+            background: sort-menu-open ? #1d3c4d : (sf-ta.has-hover ? #384352e8 : #2d3642e0);
+            border-width: 1px;
+            border-color: sort-menu-open ? Theme.border-cyan-soft : #ffffff22;
+            sf-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { toggle-sort-menu(); }
+            }
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 14px;
+                spacing: 7px;
+                alignment: center;
+                IconPath {
+                    y: (parent.height - self.height) / 2;
+                    size: 15px;
+                    stroke-color: Theme.text-secondary;
+                    d: "M4 6h16 M7 12h10 M10 18h4";
+                }
+                Text {
+                    text: "Sort & Filter";
+                    color: Theme.text-primary;
+                    font-family: Theme.font-sans;
+                    font-size: 12.5px;
+                    font-weight: 500;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        // View mode segmented toggle
+        Rectangle {
+            height: 36px;
+            border-radius: 10px;
+            background: #28303ce8;
+            border-width: 1px;
+            border-color: #ffffff22;
+
+            HorizontalLayout {
+                padding: 3px;
+                spacing: 2px;
+
+                // Grid
+                Rectangle {
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 7px;
+                    background: view-mode == "grid" ? #ffffff1f : (g-ta.has-hover ? #ffffff10 : transparent);
+                    g-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { set-view-mode("grid"); }
+                    }
+                    IconPath {
+                        x: 7.5px;
+                        y: 7.5px;
+                        size: 15px;
+                        stroke-color: view-mode == "grid" ? #ffffff : Theme.text-muted;
+                        d: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z";
+                    }
+                }
+                // List
+                Rectangle {
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 7px;
+                    background: view-mode == "list" ? #ffffff1f : (l-ta.has-hover ? #ffffff10 : transparent);
+                    l-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { set-view-mode("list"); }
+                    }
+                    IconPath {
+                        x: 7.5px;
+                        y: 7.5px;
+                        size: 15px;
+                        stroke-color: view-mode == "list" ? #ffffff : Theme.text-muted;
+                        d: "M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01";
+                    }
+                }
+
+                Rectangle {
+                    y: 6px;
+                    width: 1px;
+                    height: 18px;
+                    background: #ffffff1f;
+                }
+
+                // Inspector toggle
+                Rectangle {
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 7px;
+                    background: inspector-open ? #ffffff18 : (ins-ta.has-hover ? #ffffff10 : transparent);
+                    ins-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { toggle-inspector(); }
+                    }
+                    IconPath {
+                        x: 7.5px;
+                        y: 7.5px;
+                        size: 15px;
+                        stroke-color: inspector-open ? #ffffff : Theme.text-muted;
+                        d: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M15 3v18";
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component FileCard inherits Rectangle {
+    in property <FileEntry> entry;
+    in property <bool> selected: false;
+    in property <bool> in-trash: false;
+    callback clicked();
+    callback double-clicked();
+    callback context-action(string);
+
+    border-radius: 13px;
+    background: selected
+        ? @linear-gradient(180deg, #27536cee 0%, #1d3c4eee 100%)
+        : (touch.has-hover
+            ? @linear-gradient(180deg, #3c4756e6 0%, #2f3845e6 100%)
+            : @linear-gradient(180deg, #333c48cc 0%, #28303bcc 100%));
+    border-width: selected ? 2px : 1px;
+    border-color: selected ? #5ee2ff : (touch.has-hover ? #cbd5e155 : #cbd5e132);
+    drop-shadow-blur: selected ? 18px : 0px;
+    drop-shadow-color: selected ? #38bdf866 : transparent;
+
+    context-menu := ContextMenuArea {
+        Menu {
+            MenuItem { title: "Open"; activated => { context-action("open"); } }
+            MenuItem { title: "Cut"; enabled: !in-trash; activated => { context-action("cut"); } }
+            MenuItem { title: "Copy"; activated => { context-action("copy"); } }
+            MenuItem { title: "Paste"; activated => { context-action("paste"); } }
+            MenuItem {
+                title: "Rename";
+                enabled: !in-trash;
+                activated => { context-action("rename"); }
+            }
+            MenuSeparator {}
+            MenuItem {
+                title: in-trash ? "Delete Permanently" : "Move to Trash";
+                activated => { context-action("trash"); }
+            }
+            if in-trash: MenuItem {
+                title: "Restore";
+                activated => { context-action("restore"); }
+            }
+            MenuSeparator {}
+            MenuItem { title: "Properties"; activated => { context-action("properties"); } }
+        }
+
+        touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.clicked(); }
+            double-clicked => { root.double-clicked(); }
+            pointer-event(event) => {
+                if event.button == PointerEventButton.right && event.kind == PointerEventKind.down {
+                    root.clicked();
+                    context-menu.show({ x: self.mouse-x, y: self.mouse-y });
+                }
+            }
+        }
+    }
+
+    VerticalLayout {
+        padding-top: 14px;
+        padding-bottom: 12px;
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+        alignment: center;
+
+        Rectangle {
+            background: transparent;
+            height: 60px;
+            if entry.is-dir: ShadedFolderIcon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2 + 2px;
+                icon-w: 62px;
+                icon-h: 50px;
+            }
+            if !entry.is-dir: FileDocIcon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                kind: entry.kind;
+                has-thumb: entry.has-thumb;
+                thumb: entry.thumb;
+                box-size: entry.kind == "image" ? 64px : 58px;
+            }
+        }
+
+        VerticalLayout {
+            spacing: 2px;
+            Text {
+                text: entry.name;
+                color: selected ? #ffffff : Theme.text-primary;
+                font-family: Theme.font-sans;
+                font-size: 12.5px;
+                font-weight: 600;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                text: entry.size-label;
+                color: selected ? #ccecf8 : Theme.text-muted;
+                font-family: Theme.font-sans;
+                font-size: 11px;
+                font-weight: 400;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+export component FileListRow inherits Rectangle {
+    in property <FileEntry> entry;
+    in property <bool> selected: false;
+    in property <bool> in-trash: false;
+    callback clicked();
+    callback double-clicked();
+    callback context-action(string);
+
+    height: 44px;
+    border-radius: 9px;
+    background: selected ? #1d4054e8 : (touch.has-hover ? #ffffff0f : transparent);
+    border-width: selected ? 1px : 0px;
+    border-color: selected ? #38bdf888 : transparent;
+
+    context-menu := ContextMenuArea {
+        Menu {
+            MenuItem { title: "Open"; activated => { context-action("open"); } }
+            MenuItem { title: "Cut"; enabled: !in-trash; activated => { context-action("cut"); } }
+            MenuItem { title: "Copy"; activated => { context-action("copy"); } }
+            MenuItem { title: "Paste"; activated => { context-action("paste"); } }
+            MenuItem {
+                title: "Rename";
+                enabled: !in-trash;
+                activated => { context-action("rename"); }
+            }
+            MenuSeparator {}
+            MenuItem {
+                title: in-trash ? "Delete Permanently" : "Move to Trash";
+                activated => { context-action("trash"); }
+            }
+            if in-trash: MenuItem {
+                title: "Restore";
+                activated => { context-action("restore"); }
+            }
+            MenuSeparator {}
+            MenuItem { title: "Properties"; activated => { context-action("properties"); } }
+        }
+
+        touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.clicked(); }
+            double-clicked => { root.double-clicked(); }
+            pointer-event(event) => {
+                if event.button == PointerEventButton.right && event.kind == PointerEventKind.down {
+                    root.clicked();
+                    context-menu.show({ x: self.mouse-x, y: self.mouse-y });
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 12px;
+
+        Rectangle {
+            background: transparent;
+            width: 34px;
+            if entry.is-dir: ShadedFolderIcon {
+                x: 2px;
+                y: (parent.height - self.height) / 2;
+                icon-w: 28px;
+                icon-h: 22px;
+            }
+            if !entry.is-dir: FileDocIcon {
+                x: 0;
+                y: (parent.height - self.height) / 2;
+                kind: entry.kind;
+                has-thumb: entry.has-thumb;
+                thumb: entry.thumb;
+                box-size: 26px;
+            }
+        }
+
+        Text {
+            horizontal-stretch: 3;
+            text: entry.name;
+            color: selected ? #ffffff : Theme.text-primary;
+            font-family: Theme.font-sans;
+            font-size: 12.5px;
+            font-weight: selected ? 600 : 500;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: entry.size-label;
+            color: Theme.text-muted;
+            font-family: Theme.font-sans;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        Text {
+            horizontal-stretch: 1.4;
+            text: entry.modified-label;
+            color: Theme.text-muted;
+            font-family: Theme.font-sans;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        HorizontalLayout {
+            width: 0px;
+            spacing: 5px;
+            alignment: end;
+            if entry.tag-work: Rectangle { y: (parent.height - self.height) / 2; width: 8px; height: 8px; border-radius: 4px; background: Theme.tag-work; }
+            if entry.tag-personal: Rectangle { y: (parent.height - self.height) / 2; width: 8px; height: 8px; border-radius: 4px; background: Theme.tag-personal; }
+            if entry.tag-projects: Rectangle { y: (parent.height - self.height) / 2; width: 8px; height: 8px; border-radius: 4px; background: Theme.tag-projects; }
+            if entry.tag-archive: Rectangle { y: (parent.height - self.height) / 2; width: 8px; height: 8px; border-radius: 4px; background: Theme.tag-archive; }
+        }
+    }
+}
+
+component InspectorBtn inherits Rectangle {
+    in property <string> label;
+    in property <string> icon-d;
+    in property <bool> accent-icon: false;
+    callback clicked();
+
+    height: 36px;
+    border-radius: 10px;
+    background: ta.has-hover ? #3b4656e8 : #2f3744d8;
+    border-width: 1px;
+    border-color: ta.has-hover ? #cbd5e144 : #ffffff1d;
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+        alignment: start;
+
+        IconPath {
+            y: (parent.height - self.height) / 2;
+            size: 15px;
+            stroke-color: accent-icon ? #7dd3fc : #cbd5e1;
+            d: icon-d;
+        }
+        Text {
+            text: label;
+            color: Theme.text-primary;
+            font-family: Theme.font-sans;
+            font-size: 12.5px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component InspectorPane inherits Rectangle {
+    in property <FileEntry> entry;
+    in property <bool> has-selection: false;
+    in property <string> text-snippet: "";
+
+    callback open-item();
+    callback open-properties();
+    callback action-requested(string);
+    callback toggle-tag(string);
+
+    in property <bool> in-trash: false;
+
+    width: 268px;
+    border-radius: 12px;
+    background: @linear-gradient(180deg, #27313ee0 0%, #202731e0 100%);
+    border-width: 1px;
+    border-color: #9db4cc2c;
+
+    if !has-selection: VerticalLayout {
+        alignment: center;
+        spacing: 10px;
+        padding: 20px;
+        IconPath {
+            x: (parent.width - self.width) / 2;
+            size: 36px;
+            stroke-color: #64748b;
+            d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
+        }
+        Text {
+            text: "Select an item to preview";
+            color: Theme.text-muted;
+            font-family: Theme.font-sans;
+            font-size: 13px;
+            horizontal-alignment: center;
+        }
+    }
+
+    if has-selection: Flickable {
+        width: parent.width;
+        height: parent.height;
+        content-height: insp-content.preferred-height + 24px;
+
+        insp-content := VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+
+            // Preview card
+            Rectangle {
+                height: 148px;
+                border-radius: 10px;
+                clip: true;
+                background: #171c24;
+                border-width: 1px;
+                border-color: #ffffff1f;
+
+                if entry.kind == "image": Image {
+                    width: 100%;
+                    height: 100%;
+                    source: entry.has-thumb ? entry.thumb : @image-url("assets/dashboard-v2.png");
+                    image-fit: cover;
+                }
+
+                if entry.is-dir: ShadedFolderIcon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    icon-w: 84px;
+                    icon-h: 68px;
+                }
+
+                if !entry.is-dir && entry.kind != "image": VerticalLayout {
+                    padding: 12px;
+                    spacing: 6px;
+                    alignment: center;
+                    if text-snippet != "": Text {
+                        text: text-snippet;
+                        color: #cbd5e1;
+                        font-family: Theme.font-mono;
+                        font-size: 9.5px;
+                        wrap: word-wrap;
+                        overflow: clip;
+                        height: 100%;
+                    }
+                    if text-snippet == "": FileDocIcon {
+                        kind: entry.kind;
+                        box-size: 74px;
+                    }
+                }
+            }
+
+            // Title & Meta
+            VerticalLayout {
+                spacing: 4px;
+                Text {
+                    text: entry.name;
+                    color: #ffffff;
+                    font-family: Theme.font-sans;
+                    font-size: 16px;
+                    font-weight: 700;
+                    overflow: elide;
+                }
+                Text {
+                    text: entry.is-dir
+                        ? "Folder • " + entry.size-label
+                        : (entry.kind == "image"
+                            ? "PNG Image • " + entry.size-label + (entry.resolution != "" ? " • " + entry.resolution : "")
+                            : entry.mime + " • " + entry.size-label);
+                    color: Theme.text-muted;
+                    font-family: Theme.font-sans;
+                    font-size: 11.5px;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: "Modified: " + entry.modified-label;
+                    color: Theme.text-muted;
+                    font-family: Theme.font-sans;
+                    font-size: 11.5px;
+                }
+            }
+
+            // Path block
+            VerticalLayout {
+                spacing: 4px;
+                Text {
+                    text: "Path";
+                    color: Theme.text-muted;
+                    font-family: Theme.font-sans;
+                    font-size: 11.5px;
+                    font-weight: 500;
+                }
+                Text {
+                    text: entry.path;
+                    color: Theme.text-secondary;
+                    font-family: Theme.font-sans;
+                    font-size: 11.5px;
+                    wrap: word-wrap;
+                }
+            }
+
+            // Action Buttons Stack
+            VerticalLayout {
+                spacing: 7px;
+                InspectorBtn {
+                    label: "Open";
+                    icon-d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
+                    clicked => { open-item(); }
+                }
+                InspectorBtn {
+                    visible: !in-trash;
+                    label: "Cut";
+                    icon-d: "M6 6l12 12 M18 6 6 18 M9 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0z M19 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0z";
+                    clicked => { action-requested("cut"); }
+                }
+                InspectorBtn {
+                    label: "Copy";
+                    icon-d: "M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z m4 4 3 2-3 2 m5 0h3";
+                    clicked => { action-requested("copy"); }
+                }
+                InspectorBtn {
+                    label: in-trash ? "Delete Permanently" : "Move to Trash";
+                    icon-d: "M18 8a3 3 0 1 0-2.83-4 M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M18 20a3 3 0 1 0-2.83-4 M8.59 13.51l6.83 3.98 M15.41 6.51l-6.82 3.98";
+                    clicked => { action-requested("trash"); }
+                }
+                InspectorBtn {
+                    label: "Properties";
+                    icon-d: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h6";
+                    clicked => { open-properties(); }
+                }
+            }
+
+            Rectangle { height: 2px; }
+
+            // Tag dots
+            if false: VerticalLayout {
+                spacing: 8px;
+                Text {
+                    text: "Tags";
+                    color: Theme.text-muted;
+                    font-family: Theme.font-sans;
+                    font-size: 11.5px;
+                    font-weight: 500;
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    for t in [
+                        { id: "work", col: Theme.tag-work, on: entry.tag-work },
+                        { id: "personal", col: Theme.tag-personal, on: entry.tag-personal },
+                        { id: "projects", col: Theme.tag-projects, on: entry.tag-projects },
+                        { id: "archive", col: Theme.tag-archive, on: entry.tag-archive },
+                    ]: Rectangle {
+                        width: 22px;
+                        height: 22px;
+                        border-radius: 11px;
+                        background: transparent;
+                        border-width: t.on ? 2px : 0px;
+                        border-color: t.on ? #ffffffcc : transparent;
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { toggle-tag(t.id); }
+                        }
+                        Rectangle {
+                            x: 4px;
+                            y: 4px;
+                            width: 14px;
+                            height: 14px;
+                            border-radius: 7px;
+                            background: t.col;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component StatusBar inherits Rectangle {
+    in property <string> status-text: "Ready";
+
+    height: 30px;
+    background: transparent;
+
+    Text {
+        x: 22px;
+        width: parent.width - 44px;
+        height: 100%;
+        text: status-text;
+        color: #cbd5e1bb;
+        font-family: Theme.font-sans;
+        font-size: 11.5px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}

@@ -1,160 +1,49 @@
-export struct FileEntry {
-    name: string,
-    kind: string,
-    size: string,
-    full-path: string,
-    is-directory: bool,
-}
+import "./design/fonts/Inter-Regular.ttf";
+import "./design/fonts/Inter-Medium.ttf";
+import "./design/fonts/Inter-SemiBold.ttf";
+import "./design/fonts/Inter-Bold.ttf";
+import "./design/fonts/JetBrainsMono-Regular.ttf";
 
-export struct BookmarkEntry {
-    label: string,
-    path: string,
-}
-
-component ActionButton inherits Rectangle {
-    in property <string> label;
-    in property <bool> emphasized: false;
-    callback clicked();
-
-    height: 34px;
-    border-radius: 17px;
-    border-width: 1px;
-    border-color: root.emphasized ? #8b8cf77a : #c6d1ff20;
-    background: action-area.has-hover
-        ? (root.emphasized ? #5556a9d8 : #aab7f326)
-        : (root.emphasized ? #3e4385c8 : #aab7f312);
-
-    Text {
-        text: root.label;
-        color: #ecebff;
-        font-size: 11px;
-        font-weight: 600;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-
-    action-area := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
-}
-
-component LocationButton inherits Rectangle {
-    in property <string> label;
-    callback clicked();
-
-    height: 34px;
-    border-radius: 17px;
-    background: location-area.has-hover ? #7778d02b : #ffffff00;
-
-    Text {
-        x: 10px;
-        width: parent.width - 18px;
-        height: parent.height;
-        text: root.label;
-        color: #d7d9f3;
-        font-size: 11px;
-        vertical-alignment: center;
-        overflow: elide;
-    }
-
-    location-area := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
-}
-
-component InputField inherits Rectangle {
-    in-out property <string> text;
-    callback accepted();
-    callback edited(string);
-
-    height: 36px;
-    border-radius: 18px;
-    border-width: 1px;
-    border-color: #b7c1ff1c;
-    background: #11182aab;
-
-    TextInput {
-        x: 10px;
-        width: parent.width - 20px;
-        height: parent.height;
-        text <=> root.text;
-        color: #ecebff;
-        font-size: 11px;
-        vertical-alignment: center;
-        accepted => { root.accepted(); }
-        edited => { root.edited(self.text); }
-    }
-}
-
-component FileRow inherits Rectangle {
-    in property <FileEntry> entry;
-    in property <bool> selected;
-    callback selected-row();
-    callback activated-row();
-
-    height: 38px;
-    border-radius: 19px;
-    background: root.selected ? #5556a966 : row-area.has-hover ? #aab7f31c : #ffffff00;
-
-    Text {
-        x: 12px;
-        width: parent.width * 0.58 - 12px;
-        height: parent.height;
-        text: root.entry.is-directory ? "▸  " + root.entry.name : "    " + root.entry.name;
-        color: root.selected ? #ffffff : #ecebff;
-        font-size: 12px;
-        vertical-alignment: center;
-        overflow: elide;
-    }
-
-    Text {
-        x: parent.width * 0.61;
-        width: parent.width * 0.18;
-        height: parent.height;
-        text: root.entry.kind;
-        color: #a4accb;
-        font-size: 10px;
-        vertical-alignment: center;
-        overflow: elide;
-    }
-
-    Text {
-        x: parent.width * 0.8;
-        width: parent.width * 0.18 - 8px;
-        height: parent.height;
-        text: root.entry.size;
-        color: #a4accb;
-        font-size: 10px;
-        horizontal-alignment: right;
-        vertical-alignment: center;
-    }
-
-    row-area := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.selected-row(); }
-        double-clicked => { root.activated-row(); }
-    }
-}
+import { Theme, FileEntry as DesignFileEntry, TabItem, BreadcrumbItem, BookmarkEntry } from "./design/types.slint";
+import { TopBar, BreadcrumbBar, Sidebar, Toolbar, FileCard, FileListRow, InspectorPane, StatusBar } from "./design/components.slint";
+import { NewFolderModal, PropertiesModal, SettingsModal, SortFilterPopover } from "./design/modals.slint";
 
 export component MainWindow inherits Window {
     title: "Flowork Files";
-    preferred-width: 1040px;
-    preferred-height: 700px;
-    min-width: 720px;
-    min-height: 480px;
-    background: #0d0e13;
+    default-font-family: "Inter";
+    preferred-width: 1360px;
+    preferred-height: 820px;
+    min-width: 900px;
+    min-height: 600px;
+    background: Theme.bg-window;
 
+    in-out property <[TabItem]> tabs;
+    in-out property <[BreadcrumbItem]> crumbs;
+    in-out property <[DesignFileEntry]> entries;
+    in-out property <DesignFileEntry> selected-entry;
+    in-out property <bool> has-selection: false;
+    in-out property <int> selected-index: -1;
     in-out property <string> current-path: "";
-    in-out property <string> location-input: "";
+    in-out property <string> home-path: "";
     in-out property <string> status-message: "Ready";
     in-out property <string> search-query: "";
     in-out property <string> rename-input: "";
     in-out property <bool> rename-dialog-open: false;
-    in-out property <int> selected-index: -1;
-    in-out property <int> list-content-height: 0;
-    in-out property <[FileEntry]> entries;
+    in-out property <string> new-folder-name: "New Folder";
+    in-out property <string> new-folder-error: "";
+    in-out property <bool> new-folder-dialog-open: false;
+    in-out property <bool> settings-dialog-open: false;
+    in-out property <bool> is-trash: false;
+    in-out property <string> trash-path: "";
+    in-out property <bool> sort-menu-open: false;
+    in-out property <bool> sidebar-open: true;
+    in-out property <bool> inspector-open: true;
+    in-out property <bool> can-back: false;
+    in-out property <bool> can-forward: false;
+    in-out property <string> view-mode: "grid";
+    in-out property <string> sort-field: "name";
+    in-out property <string> sort-dir: "asc";
+    in-out property <string> kind-filter: "all";
     in property <[BookmarkEntry]> bookmarks: [];
 
     callback navigate-requested(string);
@@ -168,363 +57,237 @@ export component MainWindow inherits Window {
     callback entry-selected(int);
     callback entry-activated(int);
     callback action-requested(string);
+    callback create-folder-requested(string);
     callback rename-requested();
     callback rename-confirmed(string);
     callback rename-cancelled();
 
     Image {
-        width: parent.width;
-        height: parent.height;
-        source: @image-url("../../../theme/themes/MR-FLOW-Slint/assets/scene-layers/Gemini_Generated_Image.png");
-        image-fit: fill;
+        width: 100%;
+        height: 100%;
+        source: @image-url("design/assets/bg-ambient.jpg");
+        image-fit: cover;
     }
 
-    Rectangle {
-        width: parent.width;
-        height: parent.height;
-        background: #080b1680;
-    }
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
 
-    Rectangle {
-        width: parent.width;
-        height: parent.height;
-        background: transparent;
+        TopBar {
+            tabs: root.tabs;
+            sidebar-open: root.sidebar-open;
+            tab-clicked(id) => { root.navigate-requested(root.current-path); }
+            toggle-sidebar => { root.sidebar-open = !root.sidebar-open; }
+            open-settings => { root.settings-dialog-open = true; }
+        }
 
-        VerticalLayout {
-            padding: 48px;
-            spacing: 10px;
-
-            HorizontalLayout {
-                height: 34px;
-                spacing: 10px;
-
-                Text {
-                    text: "FLOWORK FILES";
-                    color: #f0efff;
-                    font-size: 16px;
-                    font-weight: 700;
-                    vertical-alignment: center;
-                }
-
-                Text {
-                    horizontal-stretch: 1;
-                    text: root.current-path;
-                    color: #aaa9ff;
-                    font-size: 11px;
-                    horizontal-alignment: right;
-                    vertical-alignment: center;
-                    overflow: elide;
+        BreadcrumbBar {
+            crumbs: root.crumbs;
+            can-back: root.can-back;
+            can-forward: root.can-forward;
+            current-path: root.current-path;
+            go-back => { root.back-requested(); }
+            go-forward => { root.forward-requested(); }
+            refresh => { root.refresh-requested(); }
+            navigate(path) => {
+                if path == "home" || path == "desktop" || path == "documents" || path == "downloads" || path == "music" || path == "pictures" || path == "videos" || path == "trash" {
+                    root.location-requested(path);
+                } else {
+                    root.navigate-requested(path);
                 }
             }
+        }
 
-            HorizontalLayout {
-                height: 38px;
-                spacing: 6px;
+        HorizontalLayout {
+            vertical-stretch: 1;
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-top: 14px;
+            padding-bottom: 6px;
+            spacing: 14px;
 
-                ActionButton {
-                    width: 38px;
-                    label: "←";
-                    clicked => { root.back-requested(); }
+            if root.sidebar-open: Sidebar {
+                current-path: root.current-path;
+                home-path: root.home-path;
+                trash-path: root.trash-path;
+                bookmarks: root.bookmarks;
+                navigate(path) => {
+                    if path == "home" || path == "desktop" || path == "documents" || path == "downloads" || path == "music" || path == "pictures" || path == "videos" || path == "trash" || path == "media" {
+                        root.location-requested(path);
+                    } else {
+                        root.navigate-requested(path);
+                    }
                 }
-                ActionButton {
-                    width: 38px;
-                    label: "→";
-                    clicked => { root.forward-requested(); }
-                }
-                ActionButton {
-                    width: 38px;
-                    label: "↑";
-                    clicked => { root.parent-requested(); }
-                }
-                ActionButton {
-                    width: 38px;
-                    label: "↻";
-                    clicked => { root.refresh-requested(); }
-                }
-                path-input := InputField {
-                    horizontal-stretch: 1;
-                    height: 36px;
-                    text <=> root.location-input;
-                    accepted => { root.navigate-requested(root.location-input); }
-                }
-                ActionButton {
-                    width: 54px;
-                    label: "Go";
-                    emphasized: true;
-                    clicked => { root.navigate-requested(root.location-input); }
-                }
+                bookmark-requested(uri) => { root.bookmark-requested(uri); }
             }
 
-            HorizontalLayout {
-                vertical-stretch: 1;
-                spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 14px;
+
+                Toolbar {
+                    search-query <=> root.search-query;
+                    view-mode: root.view-mode;
+                    in-trash: root.is-trash;
+                    inspector-open: root.inspector-open;
+                    sort-menu-open: root.sort-menu-open;
+                    search-changed(query) => { root.search-changed(query); }
+                    open-new-folder => {
+                        root.new-folder-name = "New Folder";
+                        root.new-folder-error = "";
+                        root.new-folder-dialog-open = true;
+                    }
+                    toggle-sort-menu => { root.sort-menu-open = !root.sort-menu-open; }
+                    set-view-mode(mode) => { root.view-mode = mode; }
+                    toggle-inspector => { root.inspector-open = !root.inspector-open; }
+                }
 
                 Rectangle {
-                    width: 170px;
+                    vertical-stretch: 1;
                     background: transparent;
+                    clip: true;
 
-                    Flickable {
+                    if root.entries.length == 0: VerticalLayout {
+                        alignment: center;
+                        spacing: 10px;
+                        Text {
+                            text: root.search-query == "" ? "This folder is empty" : "No matching files found";
+                            color: Theme.text-muted;
+                            font-family: Theme.font-sans;
+                            font-size: 14px;
+                            horizontal-alignment: center;
+                        }
+                    }
+
+                    if root.entries.length > 0 && root.view-mode == "grid": file-grid := Flickable {
                         width: parent.width;
                         height: parent.height;
-                        content-height: location-list.preferred-height;
+                        property <int> columns: Math.max(2, Math.min(6, Math.floor((self.width + 14px) / 146px)));
+                        property <length> gap: 14px;
+                        property <length> card-width: (self.width - gap * (columns - 1)) / columns;
+                        property <length> card-height: 126px;
+                        property <int> rows: Math.ceil(root.entries.length / columns);
+                        content-height: rows * (card-height + gap) + 8px;
 
-                        location-list := VerticalLayout {
-                            width: parent.width;
-                            spacing: 3px;
-
-                            Text {
-                                text: "PLACES";
-                                color: #888fae;
-                                font-size: 9px;
-                                font-weight: 700;
-                                height: 22px;
-                                vertical-alignment: center;
-                            }
-                            LocationButton {
-                                width: parent.width;
-                                label: "Home";
-                                clicked => { root.location-requested("home"); }
-                            }
-                            LocationButton {
-                                width: parent.width;
-                                label: "Desktop";
-                                clicked => { root.location-requested("desktop"); }
-                            }
-                            LocationButton {
-                                width: parent.width;
-                                label: "Documents";
-                                clicked => { root.location-requested("documents"); }
-                            }
-                            LocationButton {
-                                width: parent.width;
-                                label: "Downloads";
-                                clicked => { root.location-requested("downloads"); }
-                            }
-                            LocationButton {
-                                width: parent.width;
-                                label: "Music";
-                                clicked => { root.location-requested("music"); }
-                            }
-                            LocationButton {
-                                width: parent.width;
-                                label: "Pictures";
-                                clicked => { root.location-requested("pictures"); }
-                            }
-                            LocationButton {
-                                width: parent.width;
-                                label: "Videos";
-                                clicked => { root.location-requested("videos"); }
-                            }
-                            if root.bookmarks.length > 0 : Text {
-                                text: "FLOWORK";
-                                color: #888fae;
-                                font-size: 9px;
-                                font-weight: 700;
-                                height: 22px;
-                                vertical-alignment: center;
-                            }
-                            for bookmark in root.bookmarks : LocationButton {
-                                width: parent.width;
-                                label: bookmark.label;
-                                clicked => { root.bookmark-requested(bookmark.path); }
-                            }
-                            LocationButton {
-                                width: parent.width;
-                                label: "Filesystem";
-                                clicked => { root.location-requested("computer"); }
-                            }
-                            LocationButton {
-                                width: parent.width;
-                                label: "Removable media";
-                                clicked => { root.location-requested("media"); }
-                            }
-                        }
-                    }
-                }
-
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    spacing: 7px;
-
-                    HorizontalLayout {
-                        height: 36px;
-                        spacing: 6px;
-
-                        search-input := InputField {
-                            horizontal-stretch: 1;
-                            height: 34px;
-                            text <=> root.search-query;
-                            edited => { root.search-changed(root.search-query); }
-                        }
-                        ActionButton {
-                            width: 84px;
-                            label: "New folder";
-                            clicked => { root.action-requested("new-folder"); }
-                        }
-                    }
-
-                    Rectangle {
-                        height: 28px;
-
-                        Text {
-                            x: 12px;
-                            width: parent.width * 0.58;
-                            height: parent.height;
-                            text: "Name";
-                            color: #a4accb;
-                            font-size: 10px;
-                            font-weight: 700;
-                            vertical-alignment: center;
-                        }
-                        Text {
-                            x: parent.width * 0.61;
-                            width: parent.width * 0.18;
-                            height: parent.height;
-                            text: "Type";
-                            color: #a4accb;
-                            font-size: 10px;
-                            font-weight: 700;
-                            vertical-alignment: center;
-                        }
-                        Text {
-                            x: parent.width * 0.8;
-                            width: parent.width * 0.18 - 8px;
-                            height: parent.height;
-                            text: "Size";
-                            color: #a4accb;
-                            font-size: 10px;
-                            font-weight: 700;
-                            horizontal-alignment: right;
-                            vertical-alignment: center;
-                        }
-                    }
-
-                    Rectangle {
-                        vertical-stretch: 1;
-                        background: transparent;
-
-                        list-view := Flickable {
-                            width: parent.width;
-                            height: parent.height;
-                            content-height: root.list-content-height * 1px;
-
-                            VerticalLayout {
-                                width: parent.width;
-                                height: root.list-content-height * 1px;
-                                spacing: 1px;
-
-                                for file[index] in root.entries: FileRow {
-                                    width: parent.width;
-                                    entry: file;
-                                    selected: index == root.selected-index;
-                                    selected-row => { root.entry-selected(index); }
-                                    activated-row => { root.entry-activated(index); }
+                        for entry[index] in root.entries: FileCard {
+                            property <int> column: Math.mod(index, file-grid.columns);
+                            property <int> grid-row: Math.floor(index / file-grid.columns);
+                            x: column * (file-grid.card-width + file-grid.gap);
+                            y: grid-row * (file-grid.card-height + file-grid.gap) + 2px;
+                            width: file-grid.card-width;
+                            height: file-grid.card-height;
+                            entry: entry;
+                            selected: index == root.selected-index;
+                            in-trash: root.is-trash;
+                            clicked => { root.entry-selected(index); }
+                            double-clicked => { root.entry-activated(index); }
+                            context-action(action) => {
+                                root.entry-selected(index);
+                                if action == "rename" || action == "properties" {
+                                    root.rename-requested();
+                                } else {
+                                    root.action-requested(action);
                                 }
                             }
                         }
+                    }
 
-                        if root.entries.length == 0: Text {
-                            x: 14px;
-                            y: 14px;
-                            width: parent.width - 28px;
-                            text: "This folder is empty";
-                            color: #888fae;
-                            font-size: 11px;
+                    if root.entries.length > 0 && root.view-mode == "list": VerticalLayout {
+                        spacing: 4px;
+                        HorizontalLayout {
+                            height: 26px;
+                            padding-left: 58px;
+                            padding-right: 12px;
+                            spacing: 12px;
+                            Text { horizontal-stretch: 3; text: "NAME"; color: Theme.text-dim; font-family: Theme.font-sans; font-size: 10.5px; font-weight: 700; vertical-alignment: center; }
+                            Text { horizontal-stretch: 1; text: "SIZE"; color: Theme.text-dim; font-family: Theme.font-sans; font-size: 10.5px; font-weight: 700; vertical-alignment: center; }
+                            Text { horizontal-stretch: 1.4; text: "MODIFIED"; color: Theme.text-dim; font-family: Theme.font-sans; font-size: 10.5px; font-weight: 700; vertical-alignment: center; }
+                        }
+                        Flickable {
+                            vertical-stretch: 1;
+                            content-height: list-body.preferred-height + 8px;
+                            list-body := VerticalLayout {
+                                spacing: 4px;
+                                for entry[index] in root.entries: FileListRow {
+                                    entry: entry;
+                                    selected: index == root.selected-index;
+                                    in-trash: root.is-trash;
+                                    clicked => { root.entry-selected(index); }
+                                    double-clicked => { root.entry-activated(index); }
+                                    context-action(action) => {
+                                        root.entry-selected(index);
+                                        if action == "rename" || action == "properties" {
+                                            root.rename-requested();
+                                        } else {
+                                            root.action-requested(action);
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            HorizontalLayout {
-                height: 35px;
-                spacing: 6px;
-
-                Text {
-                    horizontal-stretch: 1;
-                    text: root.status-message;
-                    color: #aeb5d0;
-                    font-size: 10px;
-                    vertical-alignment: center;
-                    overflow: elide;
-                }
-                ActionButton {
-                    width: 58px;
-                    label: "Open";
-                    clicked => { root.action-requested("open"); }
-                }
-                ActionButton {
-                    width: 58px;
-                    label: "Copy";
-                    clicked => { root.action-requested("copy"); }
-                }
-                ActionButton {
-                    width: 58px;
-                    label: "Cut";
-                    clicked => { root.action-requested("cut"); }
-                }
-                ActionButton {
-                    width: 58px;
-                    label: "Paste";
-                    clicked => { root.action-requested("paste"); }
-                }
-                ActionButton {
-                    width: 66px;
-                    label: "Rename";
-                    clicked => { root.rename-requested(); }
-                }
-                ActionButton {
-                    width: 92px;
-                    label: "Move to Trash";
-                    clicked => { root.action-requested("trash"); }
-                }
+            if root.inspector-open: InspectorPane {
+                entry: root.selected-entry;
+                has-selection: root.has-selection;
+                in-trash: root.is-trash;
+                open-item => { root.action-requested("open"); }
+                action-requested(action) => { root.action-requested(action); }
+                open-properties => { root.rename-requested(); }
             }
+        }
+
+        StatusBar {
+            status-text: root.status-message;
         }
     }
 
-    if root.rename-dialog-open: Rectangle {
-        x: (parent.width - 380px) / 2;
-        y: (parent.height - 150px) / 2;
-        width: 380px;
-        height: 150px;
-        border-radius: 22px;
-        border-width: 1px;
-        border-color: #a5a4ff88;
-        background: #171d31ed;
-
-        VerticalLayout {
-            padding: 16px;
-            spacing: 10px;
-
-            Text {
-                text: "Rename item";
-                color: #ecebff;
-                font-size: 14px;
-                font-weight: 700;
-                height: 20px;
-            }
-            InputField {
-                horizontal-stretch: 1;
-                height: 34px;
-                text <=> root.rename-input;
-                accepted => { root.rename-confirmed(root.rename-input); }
-            }
-            HorizontalLayout {
-                height: 34px;
-                horizontal-stretch: 1;
-                spacing: 8px;
-                Rectangle { horizontal-stretch: 1; background: transparent; }
-                ActionButton {
-                    width: 72px;
-                    label: "Cancel";
-                    clicked => { root.rename-cancelled(); }
-                }
-                ActionButton {
-                    width: 72px;
-                    label: "Rename";
-                    emphasized: true;
-                    clicked => { root.rename-confirmed(root.rename-input); }
-                }
-            }
+    if root.sort-menu-open: SortFilterPopover {
+        x: parent.width - (root.inspector-open ? 298px : 20px) - self.width - 108px;
+        y: 158px;
+        sort-field: root.sort-field;
+        sort-dir: root.sort-dir;
+        kind-filter: root.kind-filter;
+        set-sort(field) => {
+            root.sort-field = field;
+            root.sort-menu-open = false;
+            root.search-changed(root.search-query);
         }
+        toggle-dir => {
+            root.sort-dir = root.sort-dir == "asc" ? "desc" : "asc";
+            root.search-changed(root.search-query);
+        }
+        set-kind(kind) => {
+            root.kind-filter = kind;
+            root.sort-menu-open = false;
+            root.search-changed(root.search-query);
+        }
+    }
+
+    if root.rename-dialog-open && root.has-selection: PropertiesModal {
+        entry: root.selected-entry;
+        rename-text <=> root.rename-input;
+        in-trash: root.is-trash;
+        close => { root.rename-cancelled(); }
+        rename(path, name) => { root.rename-confirmed(name); }
+        delete-item(path, permanent) => {
+            root.rename-dialog-open = false;
+            root.action-requested("trash");
+        }
+        restore-item(path) => { root.action-requested("restore"); }
+    }
+
+    if root.new-folder-dialog-open: NewFolderModal {
+        folder-name <=> root.new-folder-name;
+        error-msg: root.new-folder-error;
+        cancel => { root.new-folder-dialog-open = false; }
+        confirm(name) => { root.create-folder-requested(name); }
+    }
+
+    if root.settings-dialog-open: SettingsModal {
+        close => { root.settings-dialog-open = false; }
     }
 }

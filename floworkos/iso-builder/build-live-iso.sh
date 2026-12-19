@@ -541,11 +541,22 @@ check_prerequisites() {
         && [ -f "${files_app}/build.rs" ] \
         && [ -f "${files_app}/src/main.rs" ] \
         && [ -f "${files_app}/ui/main.slint" ] \
-        && file "${FLOWORK_ROOT}/theme/themes/MR-FLOW-SLint/assets/scene-layers/Gemini_Generated_Image.png" | grep -Eq 'PNG image data, 1040 x 700, 8-bit/color RGBA' \
-        && grep -Fq '@image-url("../../../theme/themes/MR-FLOW-Slint/assets/scene-layers/Gemini_Generated_Image.png")' "${files_app}/ui/main.slint" \
+        && [ -f "${files_app}/ui/design/components.slint" ] \
+        && [ -f "${files_app}/ui/design/icons.slint" ] \
+        && [ -f "${files_app}/ui/design/modals.slint" ] \
+        && [ -f "${files_app}/ui/design/types.slint" ] \
+        && [ -s "${files_app}/ui/design/assets/bg-ambient.jpg" ] \
+        && [ -s "${files_app}/ui/design/assets/flowork-logo.png" ] \
+        && [ -s "${files_app}/ui/design/fonts/Inter-Regular.ttf" ] \
+        && grep -Fq 'from "./design/components.slint"' "${files_app}/ui/main.slint" \
+        && grep -Fq 'ContextMenuArea' "${files_app}/ui/design/components.slint" \
+        && grep -Fq 'create-folder-requested' "${files_app}/ui/main.slint" \
+        && grep -Fq 'ensure_trash_directories' "${files_app}/src/main.rs" \
+        && grep -Fq 'restore_from_trash' "${files_app}/src/main.rs" \
+        && grep -Fq '@image-url("design/assets/bg-ambient.jpg")' "${files_app}/ui/main.slint" \
         && grep -Fq 'BookmarkEntry' "${files_app}/ui/main.slint" \
         && grep -Fq 'home_dir().join(".config/flowork/bookmarks")' "${files_app}/src/main.rs" \
-        && grep -Fq 'home_dir().join(".config/gtk-3.0/bookmarks")' "${files_app}/src/main.rs" \
+        && ! grep -Fq 'gtk-3.0' "${files_app}/src/main.rs" \
         && ! grep -Eiq 'gtk|gdk|cinnamon|nemo|webkit' "${files_app}/Cargo.toml" "${files_app}/Cargo.lock" \
         && [ -f "${FLOWORK_ROOT}/apps/flowork-files.desktop" ] \
         && [ -f "${FLOWORK_ROOT}/apps/flowork-computer.desktop" ] \
@@ -870,7 +881,7 @@ check_prerequisites() {
 
     if [ -x "${FLOWORK_ROOT}/bin/flowork-sync-bookmarks" ] \
         && grep -qF 'CONFIG_DIR="$USER_HOME/.config/flowork"' "${FLOWORK_ROOT}/bin/flowork-sync-bookmarks" \
-        && ! grep -Eq '^BOOKMARKS_FILE=.*gtk-3\.0' "${FLOWORK_ROOT}/bin/flowork-sync-bookmarks" \
+        && ! grep -Eq 'gtk-3\.0|LEGACY_BOOKMARKS_FILE' "${FLOWORK_ROOT}/bin/flowork-sync-bookmarks" \
         && grep -qF 'with open("/etc/skel/.config/flowork/bookmarks"' "${BUILDER_DIR}/build-live-iso.sh" \
         && grep -qF 'file:///opt/floworkos/connector Connector Gateway' "${BUILDER_DIR}/build-live-iso.sh"; then
         echo "│ [✓] Flowork Files native bookmarks and clean user skeleton : OK"

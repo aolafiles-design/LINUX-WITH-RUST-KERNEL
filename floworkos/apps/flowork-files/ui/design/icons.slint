@@ -1,0 +1,343 @@
+import { Theme } from "types.slint";
+
+export component IconPath inherits Rectangle {
+    in property <string> d;
+    in property <color> stroke-color: Theme.text-secondary;
+    in property <color> fill-color: transparent;
+    in property <length> stroke-w: 1.6px;
+    in property <float> vb: 24.0;
+    in property <length> size: 16px;
+
+    width: size;
+    height: size;
+    background: transparent;
+
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: vb;
+        viewbox-height: vb;
+        commands: d;
+        stroke: stroke-color;
+        stroke-width: stroke-w;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: fill-color;
+    }
+}
+
+export component FloworkLogo inherits Rectangle {
+    width: 24px;
+    height: 24px;
+    background: transparent;
+
+    // Top cyan-blue wing
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 32;
+        viewbox-height: 32;
+        commands: "M 5 18 C 5 10, 9 6, 17 6 L 27 5 C 24 11, 20 13, 14 13 C 10 13, 7 15, 5 18 Z";
+        fill: @linear-gradient(110deg, #38bdf8 0%, #60d5f5 100%);
+    }
+    // Middle violet-blue wing
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 32;
+        viewbox-height: 32;
+        commands: "M 5 26 C 5 19, 9 15.5, 16 15.5 L 22.5 15 C 20.5 19.5, 17.5 21, 13 21 C 9.5 21, 7 23, 5 26 Z";
+        fill: @linear-gradient(110deg, #8b7bf7 0%, #a58bfa 100%);
+    }
+    // Bottom electric blue drop
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 32;
+        viewbox-height: 32;
+        commands: "M 6.5 29 C 6.5 25.5, 8.5 23.5, 11.5 23.5 C 10 26.5, 8.5 28.5, 6.5 29 Z";
+        fill: #4f86ff;
+    }
+}
+
+export component ShadedFolderIcon inherits Rectangle {
+    in property <length> icon-w: 62px;
+    in property <length> icon-h: 50px;
+
+    width: icon-w;
+    height: icon-h;
+    background: transparent;
+
+    // Back tab plate
+    Path {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 64;
+        viewbox-height: 52;
+        commands: "M 4 10 C 4 6.5, 6.5 4, 10 4 L 22 4 C 24.5 4, 26.2 5.2, 27.6 7.5 L 29.8 10.5 L 54 10.5 C 57.5 10.5, 60 13, 60 16.5 L 60 44 C 60 47.5, 57.5 50, 54 50 L 10 50 C 6.5 50, 4 47.5, 4 44 Z";
+        fill: @linear-gradient(180deg, #7f8c9b 0%, #5c6876 100%);
+        stroke: #c8d6e544;
+        stroke-width: 1px;
+    }
+
+    // Subtle sheet peek
+    Rectangle {
+        x: parent.width * 0.14;
+        y: parent.height * 0.24;
+        width: parent.width * 0.72;
+        height: parent.height * 0.18;
+        border-radius: 3px;
+        background: @linear-gradient(180deg, #cbd5e138 0%, #94a3b818 100%);
+    }
+
+    // Front glass body
+    Rectangle {
+        x: parent.width * 0.06;
+        y: parent.height * 0.30;
+        width: parent.width * 0.88;
+        height: parent.height * 0.66;
+        border-radius: 6px;
+        background: @linear-gradient(180deg, #98a8b9 0%, #6f7f90 52%, #596777 100%);
+        border-width: 1px;
+        border-color: #dbeafe48;
+    }
+
+    // Top specular lip highlight
+    Rectangle {
+        x: parent.width * 0.12;
+        y: parent.height * 0.32;
+        width: parent.width * 0.76;
+        height: 2px;
+        border-radius: 1px;
+        background: #ffffff44;
+    }
+}
+
+export component FileDocIcon inherits Rectangle {
+    in property <string> kind: "text";
+    in property <image> thumb;
+    in property <bool> has-thumb: false;
+    in property <length> box-size: 62px;
+
+    width: box-size * 1.15;
+    height: box-size;
+    background: transparent;
+
+    // Image thumbnail preview card (matches dashboard-v2.png in reference!)
+    if kind == "image": Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: 7px;
+        clip: true;
+        border-width: 1px;
+        border-color: #93c5fd66;
+        background: #141923;
+
+        Image {
+            width: 100%;
+            height: 100%;
+            source: has-thumb ? thumb : @image-url("assets/dashboard-v2.png");
+            image-fit: cover;
+        }
+    }
+
+    // Non-image folded white page icon
+    if kind != "image": Rectangle {
+        x: (parent.width - box-size * 0.76) / 2;
+        y: 2px;
+        width: box-size * 0.76;
+        height: box-size - 4px;
+        background: transparent;
+
+        // Folded white document shape
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-x: 0;
+            viewbox-y: 0;
+            viewbox-width: 48;
+            viewbox-height: 58;
+            commands: "M 6 2 L 32 2 L 44 14 L 44 54 C 44 56, 42 57, 40 57 L 6 57 C 4 57, 2 56, 2 54 L 2 5 C 2 3, 4 2, 6 2 Z";
+            fill: @linear-gradient(180deg, #f8fafc 0%, #dce3ec 100%);
+            stroke: #94a3b855;
+            stroke-width: 0.8px;
+        }
+        // Folded corner flap
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-x: 0;
+            viewbox-y: 0;
+            viewbox-width: 48;
+            viewbox-height: 58;
+            commands: "M 32 2 L 32 14 L 44 14 Z";
+            fill: #b8c4d4;
+        }
+
+        // HTML </>
+        if kind == "html": Text {
+            y: parent.height * 0.36;
+            width: 100%;
+            text: "</>";
+            color: #df4d2d;
+            font-family: Theme.font-sans;
+            font-size: box-size * 0.27;
+            font-weight: 700;
+            horizontal-alignment: center;
+        }
+
+        // CSS </>
+        if kind == "css": Text {
+            y: parent.height * 0.36;
+            width: 100%;
+            text: "</>";
+            color: #6b72e8;
+            font-family: Theme.font-sans;
+            font-size: box-size * 0.27;
+            font-weight: 700;
+            horizontal-alignment: center;
+        }
+
+        // JSON {}
+        if kind == "json": Text {
+            y: parent.height * 0.33;
+            width: 100%;
+            text: "{}";
+            color: #334155;
+            font-family: Theme.font-sans;
+            font-size: box-size * 0.32;
+            font-weight: 700;
+            horizontal-alignment: center;
+        }
+
+        // Python dual-color snake emblem
+        if kind == "python": Rectangle {
+            background: transparent;
+            x: (parent.width - parent.width * 0.62) / 2;
+            y: parent.height * 0.30;
+            width: parent.width * 0.62;
+            height: parent.width * 0.62;
+
+            Path {
+                width: 100%;
+                height: 100%;
+                viewbox-x: 0;
+                viewbox-y: 0;
+                viewbox-width: 32;
+                viewbox-height: 32;
+                commands: "M 16 3 C 10 3, 10 6, 10 9 L 10 12 L 17 12 L 17 13.5 L 7 13.5 C 4.5 13.5, 3 15.5, 3 18.5 C 3 21.5, 4.5 23.5, 7 23.5 L 9.5 23.5 L 9.5 20 C 9.5 17.5, 11.5 16, 14 16 L 19 16 C 21 16, 22 14.5, 22 12.5 L 22 8.5 C 22 5.5, 19.5 3, 16 3 Z";
+                fill: #3776ab;
+            }
+            Path {
+                width: 100%;
+                height: 100%;
+                viewbox-x: 0;
+                viewbox-y: 0;
+                viewbox-width: 32;
+                viewbox-height: 32;
+                commands: "M 16 29 C 22 29, 22 26, 22 23 L 22 20 L 15 20 L 15 18.5 L 25 18.5 C 27.5 18.5, 29 16.5, 29 13.5 C 29 10.5, 27.5 8.5, 25 8.5 L 22.5 8.5 L 22.5 12 C 22.5 14.5, 20.5 16, 18 16 L 13 16 C 11 16, 10 17.5, 10 19.5 L 10 23.5 C 10 26.5, 12.5 29, 16 29 Z";
+                fill: #ffd43b;
+            }
+            Rectangle {
+                x: parent.width * 0.36;
+                y: parent.height * 0.17;
+                width: 3px;
+                height: 3px;
+                border-radius: 1.5px;
+                background: #ffffff;
+            }
+            Rectangle {
+                x: parent.width * 0.56;
+                y: parent.height * 0.72;
+                width: 3px;
+                height: 3px;
+                border-radius: 1.5px;
+                background: #ffffff;
+            }
+        }
+
+        // Shell script green terminal badge
+        if kind == "shell": Rectangle {
+            x: (parent.width - parent.width * 0.64) / 2;
+            y: parent.height * 0.31;
+            width: parent.width * 0.64;
+            height: parent.width * 0.54;
+            border-radius: 4px;
+            background: #2f9e68;
+            Text {
+                width: 100%;
+                height: 100%;
+                text: ">_";
+                color: #ffffff;
+                font-family: Theme.font-mono;
+                font-size: box-size * 0.21;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        // Markdown lines
+        if kind == "markdown": VerticalLayout {
+            x: parent.width * 0.19;
+            y: parent.height * 0.34;
+            width: parent.width * 0.62;
+            spacing: 4px;
+            Rectangle { height: 4px; border-radius: 2px; background: #64748b; }
+            Rectangle { height: 3.5px; border-radius: 1.5px; background: #7f8ea3; }
+            Rectangle { height: 3.5px; border-radius: 1.5px; background: #7f8ea3; }
+            Rectangle { width: 72%; height: 3.5px; border-radius: 1.5px; background: #94a3b8; }
+        }
+
+        // Archive zipper track
+        if kind == "archive": Rectangle {
+            x: parent.width * 0.41;
+            y: 4px;
+            width: parent.width * 0.18;
+            height: parent.height - 10px;
+            background: transparent;
+            VerticalLayout {
+                spacing: 3px;
+                for i in 7: Rectangle {
+                    height: 3px;
+                    width: 100%;
+                    background: #64748b;
+                    border-radius: 1px;
+                }
+            }
+            Rectangle {
+                x: -1px;
+                y: parent.height * 0.42;
+                width: parent.width + 2px;
+                height: 11px;
+                border-radius: 2px;
+                background: #475569;
+                border-width: 1px;
+                border-color: #cbd5e1;
+            }
+        }
+
+        // Generic text/audio/video/binary
+        if kind == "text" || kind == "audio" || kind == "video" || kind == "binary": VerticalLayout {
+            x: parent.width * 0.19;
+            y: parent.height * 0.36;
+            width: parent.width * 0.62;
+            spacing: 4px;
+            Rectangle { height: 4px; border-radius: 2px; background: #38bdf8; }
+            Rectangle { height: 3px; border-radius: 1.5px; background: #64748b; }
+            Rectangle { width: 78%; height: 3px; border-radius: 1.5px; background: #94a3b8; }
+        }
+    }
+}

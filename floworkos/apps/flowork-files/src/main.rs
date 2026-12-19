@@ -9,7 +9,10 @@ mod file_manager_ui {
     include!(concat!(env!("OUT_DIR"), "/main.rs"));
 }
 
-use file_manager_ui::{BookmarkEntry as UiBookmarkEntry, FileEntry as UiFileEntry, MainWindow};
+use file_manager_ui::{
+    BookmarkEntry as UiBookmarkEntry, BreadcrumbItem as UiBreadcrumbItem, FileEntry as UiFileEntry,
+    MainWindow, TabItem as UiTabItem,
+};
 
 const DEFAULT_BOOKMARKS: &[(&str, &str)] = &[
     ("Apps", "/opt/floworkos/apps"),
@@ -35,8 +38,11 @@ struct Bookmark {
 #[derive(Clone, Debug)]
 struct Entry {
     name: String,
-    kind: String,
     size: String,
+    size_bytes: u64,
+    modified_label: String,
+    modified_timestamp: u64,
+    mime: String,
     path: PathBuf,
     is_directory: bool,
 }
@@ -69,6 +75,7 @@ fn user_location(name: &str) -> PathBuf {
         "pictures" => home.join("Pictures"),
         "videos" => home.join("Videos"),
         "computer" => PathBuf::from("/"),
+        "trash" => trash_files_dir(),
         "media" => {
             let username = std::env::var("USER").unwrap_or_default();
             let candidates = [
@@ -85,6 +92,58 @@ fn user_location(name: &str) -> PathBuf {
     };
 
     path
+}
+
+fn trash_files_dir() -> PathBuf {
+    let data_home = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .unwrap_or_else(|| home_dir().join(".local/share"));
+    data_home.join("Trash/files")
+}
+
+fn ensure_trash_directories() -> Result<PathBuf, String> {
+    let files_dir = trash_files_dir();
+    let data_home = files_dir
+        .parent()
+        .and_then(Path::parent)
+        .ok_or_else(|| "Invalid Trash data directory.".to_owned())?;
+    ensure_trash_directories_at(data_home)
+}
+
+fn ensure_trash_directories_at(data_home: &Path) -> Result<PathBuf, String> {
+    let files_dir = data_home.join("Trash/files");
+    let trash_dir = files_dir
+        .parent()
+        .ok_or_else(|| format!("Invalid Trash directory: {}", files_dir.display()))?;
+    let info_dir = trash_dir.join("info");
+    fs::create_dir_all(&info_dir)
+        .map_err(|error| format!("Cannot create {}: {error}", info_dir.display()))?;
+    fs::create_dir_all(&files_dir)
+        .map_err(|error| format!("Cannot create {}: {error}", files_dir.display()))?;
+    Ok(files_dir)
+}
+
+fn resolve_location(name: &str) -> Result<PathBuf, String> {
+    if name == "trash" {
+        ensure_trash_directories()
+    } else {
+        Ok(user_location(name))
+    }
+}
+
+fn is_trash_directory(path: &Path) -> bool {
+    same_path(path, &trash_files_dir())
+}
+
+fn same_path(left: &Path, right: &Path) -> bool {
+    if left == right {
+        return true;
+    }
+    matches!(
+        (left.canonicalize(), right.canonicalize()),
+        (Ok(left), Ok(right)) if left == right
+    )
 }
 
 fn decode_file_uri(uri: &str) -> Result<PathBuf, String> {
@@ -183,28 +242,16 @@ fn bookmarks_file_path() -> PathBuf {
 
 fn load_bookmarks() -> Result<Vec<Bookmark>, String> {
     let config_path = bookmarks_file_path();
-    let legacy_path = home_dir().join(".config/gtk-3.0/bookmarks");
     let mut bookmarks = default_bookmarks();
-    let mut migrated = false;
+    let initialize_config = !config_path.is_file();
 
     if config_path.is_file() {
         let contents = fs::read_to_string(&config_path)
             .map_err(|error| format!("cannot read {}: {error}", config_path.display()))?;
         parse_bookmarks(&contents, &mut bookmarks)?;
-    } else if legacy_path.is_file() {
-        let contents = fs::read_to_string(&legacy_path).map_err(|error| {
-            format!(
-                "cannot read legacy bookmarks {}: {error}",
-                legacy_path.display()
-            )
-        })?;
-        parse_bookmarks(&contents, &mut bookmarks)?;
-        migrated = true;
-    } else {
-        migrated = true;
     }
 
-    if migrated {
+    if initialize_config {
         let parent = config_path
             .parent()
             .ok_or_else(|| format!("invalid bookmark path: {}", config_path.display()))?;
@@ -252,6 +299,78 @@ fn format_size(size: u64) -> String {
     }
 }
 
+fn format_modified(modified: Option<std::time::SystemTime>) -> (String, u64) {
+    let Some(modified) = modified else {
+        return ("Unknown".to_owned(), 0);
+    };
+    let timestamp = modified
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or_default();
+    let age = std::time::SystemTime::now()
+        .duration_since(modified)
+        .unwrap_or_default();
+    let label = if age.as_secs() < 60 {
+        "Just now".to_owned()
+    } else if age.as_secs() < 3_600 {
+        format!("{} min ago", age.as_secs() / 60)
+    } else if age.as_secs() < 86_400 {
+        format!("{} hr ago", age.as_secs() / 3_600)
+    } else if age.as_secs() < 2_592_000 {
+        format!("{} days ago", age.as_secs() / 86_400)
+    } else {
+        format!("{} months ago", age.as_secs() / 2_592_000)
+    };
+    (label, timestamp)
+}
+
+fn file_category(path: &Path, is_directory: bool) -> &'static str {
+    if is_directory {
+        return "folder";
+    }
+    match path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "svg" => "image",
+        "pdf" => "pdf",
+        "html" => "html",
+        "css" => "css",
+        "json" => "json",
+        "py" => "python",
+        "rs" | "c" | "h" | "cpp" | "js" | "ts" | "tsx" | "toml" | "yaml" | "yml" | "sh" | "md"
+        | "txt" => "code",
+        "zip" | "tar" | "gz" | "xz" | "7z" | "rar" => "archive",
+        "mp3" | "wav" | "flac" | "ogg" => "audio",
+        "mp4" | "mkv" | "webm" | "mov" => "video",
+        _ => "file",
+    }
+}
+
+fn ui_entry(entry: &Entry) -> UiFileEntry {
+    UiFileEntry {
+        name: entry.name.clone().into(),
+        path: entry.path.to_string_lossy().into_owned().into(),
+        kind: file_category(&entry.path, entry.is_directory).into(),
+        is_dir: entry.is_directory,
+        size_label: entry.size.clone().into(),
+        size_bytes: i32::try_from(entry.size_bytes).unwrap_or(i32::MAX),
+        item_count: 0,
+        modified_label: entry.modified_label.clone().into(),
+        mime: entry.mime.clone().into(),
+        resolution: "".into(),
+        tag_work: false,
+        tag_personal: false,
+        tag_projects: false,
+        tag_archive: false,
+        has_thumb: false,
+        thumb: slint::Image::default(),
+    }
+}
+
 fn list_directory(path: &Path) -> Result<Vec<Entry>, String> {
     let mut entries = Vec::new();
     let directory =
@@ -266,22 +385,43 @@ fn list_directory(path: &Path) -> Result<Vec<Entry>, String> {
         let is_symlink = link_metadata.file_type().is_symlink();
         let metadata = fs::metadata(&item_path).unwrap_or(link_metadata);
         let is_directory = metadata.is_dir();
-        let kind = match (is_directory, is_symlink) {
-            (true, true) => "Folder link",
-            (true, false) => "Folder",
-            (false, true) => "Link",
-            (false, false) => "File",
-        };
         let size = if is_directory {
             "—".to_owned()
         } else {
             format_size(metadata.len())
         };
+        let (modified_label, modified_timestamp) = format_modified(metadata.modified().ok());
+        let mime = if is_symlink {
+            if is_directory {
+                "Folder link".to_owned()
+            } else {
+                "Link".to_owned()
+            }
+        } else if is_directory {
+            "Folder".to_owned()
+        } else {
+            match item_path
+                .extension()
+                .and_then(|extension| extension.to_str())
+                .unwrap_or_default()
+                .to_ascii_lowercase()
+                .as_str()
+            {
+                "png" | "jpg" | "jpeg" | "gif" | "webp" => "Image".to_owned(),
+                "rs" | "c" | "cpp" | "py" | "js" | "ts" | "html" | "css" | "json" | "md"
+                | "txt" => "Text file".to_owned(),
+                "pdf" => "PDF document".to_owned(),
+                _ => "File".to_owned(),
+            }
+        };
 
         entries.push(Entry {
             name: file_name,
-            kind: kind.to_owned(),
             size,
+            size_bytes: metadata.len(),
+            modified_label,
+            modified_timestamp,
+            mime,
             path: item_path,
             is_directory,
         });
@@ -308,24 +448,81 @@ fn visible_entries(entries: &[Entry], query: &str) -> Vec<Entry> {
 
 fn set_view(ui: &MainWindow, state: &mut AppState, status: &str) {
     let query = ui.get_search_query().to_string();
-    let visible = visible_entries(&state.entries, &query);
+    let kind_filter = ui.get_kind_filter().to_string();
+    let mut visible = visible_entries(&state.entries, &query);
+    visible.retain(|entry| match kind_filter.as_str() {
+        "folders" => entry.is_directory,
+        "files" => !entry.is_directory,
+        "images" => file_category(&entry.path, entry.is_directory) == "image",
+        "code" => matches!(
+            file_category(&entry.path, entry.is_directory),
+            "html" | "css" | "json" | "python" | "code"
+        ),
+        _ => true,
+    });
+    let sort_field = ui.get_sort_field().to_string();
+    visible.sort_by(|left, right| {
+        let ordering = match sort_field.as_str() {
+            "size" => left.size_bytes.cmp(&right.size_bytes),
+            "date" => left.modified_timestamp.cmp(&right.modified_timestamp),
+            "type" => file_category(&left.path, left.is_directory)
+                .cmp(file_category(&right.path, right.is_directory))
+                .then_with(|| left.name.cmp(&right.name)),
+            _ => left.name.to_lowercase().cmp(&right.name.to_lowercase()),
+        };
+        let ordering = right.is_directory.cmp(&left.is_directory).then(ordering);
+        if ui.get_sort_dir() == "desc" {
+            ordering.reverse()
+        } else {
+            ordering
+        }
+    });
     state.visible_paths = visible.iter().map(|entry| entry.path.clone()).collect();
     ui.set_entries(ModelRc::new(VecModel::from(
         visible
             .into_iter()
-            .map(|entry| UiFileEntry {
-                name: entry.name.into(),
-                kind: entry.kind.into(),
-                size: entry.size.into(),
-                full_path: entry.path.to_string_lossy().into_owned().into(),
-                is_directory: entry.is_directory,
-            })
+            .map(|entry| ui_entry(&entry))
             .collect::<Vec<_>>(),
     )));
-    ui.set_current_path(state.current_dir.to_string_lossy().into_owned().into());
-    ui.set_location_input(state.current_dir.to_string_lossy().into_owned().into());
-    ui.set_list_content_height(state.visible_paths.len() as i32 * 39);
+    let current_path = state.current_dir.to_string_lossy().into_owned();
+    ui.set_current_path(current_path.clone().into());
+    ui.set_home_path(home_dir().to_string_lossy().into_owned().into());
+    ui.set_trash_path(trash_files_dir().to_string_lossy().into_owned().into());
+    ui.set_is_trash(is_trash_directory(&state.current_dir));
+    ui.set_tabs(ModelRc::new(VecModel::from(vec![UiTabItem {
+        id: 0,
+        label: state
+            .current_dir
+            .file_name()
+            .unwrap_or_else(|| state.current_dir.as_os_str())
+            .to_string_lossy()
+            .into_owned()
+            .into(),
+        path: current_path.clone().into(),
+        icon_kind: "folder".into(),
+        active: true,
+    }])));
+    let mut crumbs = Vec::new();
+    let mut crumb_path = PathBuf::new();
+    for component in state.current_dir.components() {
+        match component {
+            Component::RootDir => crumb_path.push("/"),
+            Component::Normal(name) => {
+                crumb_path.push(name);
+                crumbs.push(UiBreadcrumbItem {
+                    label: name.to_string_lossy().into_owned().into(),
+                    path: crumb_path.to_string_lossy().into_owned().into(),
+                    show_folder: true,
+                });
+            }
+            _ => {}
+        }
+    }
+    ui.set_crumbs(ModelRc::new(VecModel::from(crumbs)));
+    ui.set_can_back(state.history_index > 0);
+    ui.set_can_forward(state.history_index + 1 < state.history.len());
     ui.set_selected_index(-1);
+    ui.set_has_selection(false);
     ui.set_status_message(status.into());
     state.selected_path = None;
 }
@@ -367,7 +564,7 @@ fn navigate_to(ui: &MainWindow, state: &mut AppState, path: PathBuf, record_hist
     refresh_directory(ui, state, "Ready");
 }
 
-fn path_for_new_name(path: &Path, name: &str) -> Result<PathBuf, String> {
+fn validated_name(name: &str) -> Result<&Path, String> {
     let candidate = Path::new(name);
     if name.trim().is_empty()
         || candidate.components().count() != 1
@@ -375,27 +572,27 @@ fn path_for_new_name(path: &Path, name: &str) -> Result<PathBuf, String> {
     {
         return Err("Enter a single valid file or folder name.".to_owned());
     }
+    Ok(candidate)
+}
+
+fn path_for_new_name(path: &Path, name: &str) -> Result<PathBuf, String> {
     let parent = path
         .parent()
         .ok_or_else(|| "Cannot rename this filesystem root.".to_owned())?;
-    Ok(parent.join(candidate))
+    Ok(parent.join(validated_name(name)?))
 }
 
-fn create_directory(parent: &Path, base_name: &str) -> Result<PathBuf, String> {
-    for suffix in 0..10_000 {
-        let name = if suffix == 0 {
-            base_name.to_owned()
-        } else {
-            format!("{base_name} {suffix}")
-        };
-        let target = parent.join(name);
-        match fs::create_dir(&target) {
-            Ok(()) => return Ok(target),
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(error) => return Err(format!("Cannot create folder: {error}")),
-        }
+fn create_named_directory(parent: &Path, name: &str) -> Result<PathBuf, String> {
+    let target = parent.join(validated_name(name)?);
+    if target.exists() || fs::symlink_metadata(&target).is_ok() {
+        return Err(format!(
+            "A file or folder already exists: {}",
+            target.display()
+        ));
     }
-    Err("Could not find a free folder name.".to_owned())
+    fs::create_dir(&target)
+        .map_err(|error| format!("Cannot create {}: {error}", target.display()))?;
+    Ok(target)
 }
 
 fn copy_item(source: &Path, target: &Path) -> Result<(), String> {
@@ -505,6 +702,7 @@ fn open_path(path: &Path) -> Result<(), String> {
 }
 
 fn move_to_trash(path: &Path) -> Result<(), String> {
+    ensure_trash_directories()?;
     let status = Command::new("gio")
         .arg("trash")
         .arg("--")
@@ -515,6 +713,98 @@ fn move_to_trash(path: &Path) -> Result<(), String> {
         return Err(format!("Could not move item to Trash ({status})."));
     }
     Ok(())
+}
+
+fn permanently_delete(path: &Path) -> Result<(), String> {
+    let metadata = fs::symlink_metadata(path)
+        .map_err(|error| format!("Cannot inspect {}: {error}", path.display()))?;
+    let result = if metadata.is_dir() && !metadata.file_type().is_symlink() {
+        fs::remove_dir_all(path)
+    } else {
+        fs::remove_file(path)
+    };
+    result.map_err(|error| format!("Cannot permanently delete {}: {error}", path.display()))?;
+    remove_trash_metadata(path)
+}
+
+fn trash_info_path(path: &Path, files_dir: &Path) -> Result<PathBuf, String> {
+    let file_name = path
+        .file_name()
+        .ok_or_else(|| "Cannot access Trash metadata for a filesystem root.".to_owned())?;
+    let mut info_name = file_name.to_os_string();
+    info_name.push(".trashinfo");
+    files_dir
+        .parent()
+        .map(|trash_dir| trash_dir.join("info").join(info_name))
+        .ok_or_else(|| "Invalid Trash directory.".to_owned())
+}
+
+fn remove_trash_metadata(path: &Path) -> Result<(), String> {
+    let files_dir = trash_files_dir();
+    if !path.parent().is_some_and(is_trash_directory) {
+        return Ok(());
+    }
+    let info_path = trash_info_path(path, &files_dir)?;
+    match fs::remove_file(&info_path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!(
+            "Deleted {} but could not remove Trash metadata {}: {error}",
+            path.display(),
+            info_path.display()
+        )),
+    }
+}
+
+fn restore_from_trash(path: &Path) -> Result<PathBuf, String> {
+    restore_from_trash_at(path, &trash_files_dir())
+}
+
+fn restore_from_trash_at(path: &Path, files_dir: &Path) -> Result<PathBuf, String> {
+    if !path
+        .parent()
+        .is_some_and(|parent| same_path(parent, files_dir))
+    {
+        return Err("The selected item is not in this Trash.".to_owned());
+    }
+    let info_path = trash_info_path(path, files_dir)?;
+    let info = fs::read_to_string(&info_path)
+        .map_err(|error| format!("Cannot read {}: {error}", info_path.display()))?;
+    let encoded_path = info
+        .lines()
+        .find_map(|line| line.strip_prefix("Path=").map(str::trim))
+        .ok_or_else(|| {
+            format!(
+                "Trash metadata has no original path: {}",
+                info_path.display()
+            )
+        })?;
+    let target = decode_file_uri(&format!("file://{encoded_path}"))?;
+    if target.exists() || fs::symlink_metadata(&target).is_ok() {
+        return Err(format!(
+            "Cannot restore; destination already exists: {}",
+            target.display()
+        ));
+    }
+    if !target.parent().is_some_and(Path::is_dir) {
+        return Err(format!(
+            "Cannot restore; original parent folder is unavailable: {}",
+            target.display()
+        ));
+    }
+    let target_parent = target
+        .parent()
+        .ok_or_else(|| "Cannot restore to a filesystem root.".to_owned())?;
+    move_item(path, &target, target_parent)
+        .map_err(|error| format!("Cannot restore {}: {error}", target.display()))?;
+    if let Err(error) = fs::remove_file(&info_path) {
+        return Err(format!(
+            "Restored {} but could not remove Trash metadata {}: {error}",
+            target.display(),
+            info_path.display()
+        ));
+    }
+    Ok(target)
 }
 
 fn show_error(ui: &MainWindow, error: String) {
@@ -556,7 +846,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let state = state.clone();
         ui.on_navigate_requested(move |path| {
             if let Some(ui) = ui_weak.upgrade() {
-                let path = match decode_file_uri(path.as_str()) {
+                let path = match path.as_str() {
+                    "home" | "desktop" | "documents" | "downloads" | "music" | "pictures"
+                    | "videos" | "trash" | "computer" | "media" => resolve_location(path.as_str()),
+                    _ => decode_file_uri(path.as_str()),
+                };
+                let path = match path {
                     Ok(path) => path,
                     Err(error) => {
                         show_error(&ui, error);
@@ -572,8 +867,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let state = state.clone();
         ui.on_location_requested(move |location| {
             if let Some(ui) = ui_weak.upgrade() {
-                let path = user_location(location.as_str());
-                navigate_to(&ui, &mut state.borrow_mut(), path, true);
+                match resolve_location(location.as_str()) {
+                    Ok(path) => navigate_to(&ui, &mut state.borrow_mut(), path, true),
+                    Err(error) => show_error(&ui, error),
+                }
             }
         });
     }
@@ -664,10 +961,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let state = state.clone();
         ui.on_entry_selected(move |index| {
             if let Some(ui) = ui_weak.upgrade() {
-                let path = state.borrow().visible_paths.get(index as usize).cloned();
-                if let Some(path) = path {
-                    state.borrow_mut().selected_path = Some(path);
+                let entry = {
+                    let state = state.borrow();
+                    state
+                        .visible_paths
+                        .get(index as usize)
+                        .and_then(|path| state.entries.iter().find(|entry| &entry.path == path))
+                        .cloned()
+                };
+                if let Some(entry) = entry {
+                    state.borrow_mut().selected_path = Some(entry.path.clone());
                     ui.set_selected_index(index);
+                    ui.set_selected_entry(ui_entry(&entry));
+                    ui.set_has_selection(true);
                 }
             }
         });
@@ -707,13 +1013,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if let Some(ui) = ui_weak.upgrade() {
                 let selected = state.borrow().selected_path.clone();
                 let result = match action.as_str() {
-                    "new-folder" => create_directory(&state.borrow().current_dir, "New Folder")
-                        .map(|path| {
-                            format!(
-                                "Created {}",
-                                path.file_name().unwrap_or_default().to_string_lossy()
-                            )
-                        }),
                     "open" => selected
                         .as_deref()
                         .ok_or_else(|| "Select a file or folder first.".to_owned())
@@ -727,15 +1026,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             }
                         }),
                     "copy" | "cut" => selected
-                        .map(|path| {
+                        .ok_or_else(|| "Select a file or folder first.".to_owned())
+                        .and_then(|path| {
+                            if action == "cut" && is_trash_directory(&state.borrow().current_dir) {
+                                return Err("Use Restore to move items out of Trash.".to_owned());
+                            }
                             state.borrow_mut().clipboard = Some((path.clone(), action == "cut"));
-                            format!(
+                            Ok(format!(
                                 "{} {}",
                                 if action == "cut" { "Cut" } else { "Copied" },
                                 path.file_name().unwrap_or_default().to_string_lossy()
-                            )
-                        })
-                        .ok_or_else(|| "Select a file or folder first.".to_owned()),
+                            ))
+                        }),
                     "paste" => {
                         let clipboard = state.borrow().clipboard.clone();
                         match clipboard {
@@ -748,18 +1050,39 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                     Err(error) => Err(error),
                                     Ok(name) => {
                                         let current_dir = state.borrow().current_dir.clone();
-                                        let target = current_dir.join(name);
-                                        if cut {
-                                            move_item(&source, &target, &current_dir)
+                                        let selected_dir = selected
+                                            .as_deref()
+                                            .filter(|path| path.is_dir())
+                                            .map(Path::to_path_buf);
+                                        let destination = selected_dir.unwrap_or(current_dir);
+                                        if is_trash_directory(&destination) {
+                                            Err("Cannot paste items into Trash.".to_owned())
                                         } else {
-                                            copy_item(&source, &target)
-                                        }
-                                        .map(|()| {
-                                            if cut {
+                                            let target = destination.join(name);
+                                            if cut && source == target {
                                                 state.borrow_mut().clipboard = None;
+                                                Ok(())
+                                            } else if cut {
+                                                move_item(&source, &target, &destination)
+                                            } else {
+                                                copy_item(&source, &target)
                                             }
-                                            format!("Pasted {}", target.display())
-                                        })
+                                            .map(
+                                                |()| {
+                                                    if cut {
+                                                        state.borrow_mut().clipboard = None;
+                                                    }
+                                                    if cut && source == target {
+                                                        format!(
+                                                            "{} is already in this folder",
+                                                            source.display()
+                                                        )
+                                                    } else {
+                                                        format!("Pasted {}", target.display())
+                                                    }
+                                                },
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -769,8 +1092,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .as_deref()
                         .ok_or_else(|| "Select a file or folder first.".to_owned())
                         .and_then(|path| {
-                            move_to_trash(path)?;
-                            Ok(format!("Moved {} to Trash", path.display()))
+                            if is_trash_directory(&state.borrow().current_dir) {
+                                permanently_delete(path)?;
+                                Ok(format!("Permanently deleted {}", path.display()))
+                            } else {
+                                move_to_trash(path)?;
+                                Ok(format!("Moved {} to Trash", path.display()))
+                            }
+                        }),
+                    "restore" => selected
+                        .as_deref()
+                        .ok_or_else(|| "Select a file or folder first.".to_owned())
+                        .and_then(|path| {
+                            restore_from_trash(path)
+                                .map(|target| format!("Restored {}", target.display()))
                         }),
                     _ => Err(format!("Unsupported action: {action}")),
                 };
@@ -778,6 +1113,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 match result {
                     Ok(message) => refresh_directory(&ui, &mut state.borrow_mut(), &message),
                     Err(error) => show_error(&ui, error),
+                }
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let state = state.clone();
+        ui.on_create_folder_requested(move |name| {
+            if let Some(ui) = ui_weak.upgrade() {
+                let result = if is_trash_directory(&state.borrow().current_dir) {
+                    Err("Cannot create folders in Trash.".to_owned())
+                } else {
+                    create_named_directory(&state.borrow().current_dir, name.as_str())
+                };
+                match result {
+                    Ok(path) => {
+                        ui.set_new_folder_dialog_open(false);
+                        refresh_directory(
+                            &ui,
+                            &mut state.borrow_mut(),
+                            &format!("Created {}", path.display()),
+                        );
+                    }
+                    Err(error) => {
+                        ui.set_new_folder_error(error.into());
+                    }
                 }
             }
         });
@@ -951,5 +1312,50 @@ mod tests {
         );
         assert!(path_for_new_name(&root, "../escape").is_err());
         assert!(path_for_new_name(&root, "").is_err());
+    }
+
+    #[test]
+    fn new_folder_uses_the_requested_name_and_rejects_collisions() {
+        let root = temporary_directory();
+        let created = create_named_directory(&root, "New Folder").expect("folder created");
+        assert_eq!(created.file_name().unwrap(), "New Folder");
+        assert!(create_named_directory(&root, "New Folder").is_err());
+        assert!(create_named_directory(&root, "../outside").is_err());
+        fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn trash_restore_returns_item_to_its_original_path() {
+        let root = temporary_directory();
+        let files_dir = ensure_trash_directories_at(&root).expect("Trash directories created");
+        let original_parent = root.join("original folder");
+        fs::create_dir(&original_parent).expect("original folder created");
+        let original = original_parent.join("document.txt");
+        let trashed = files_dir.join("document.txt");
+        fs::write(&trashed, "Flowork").expect("trashed file created");
+        let encoded_path = encode_file_uri(&original)
+            .strip_prefix("file://")
+            .expect("file URI prefix")
+            .to_owned();
+        let info_path = files_dir
+            .parent()
+            .unwrap()
+            .join("info/document.txt.trashinfo");
+        fs::write(
+            &info_path,
+            format!("[Trash Info]\nPath={encoded_path}\nDeletionDate=2025-01-01T00:00:00\n"),
+        )
+        .expect("Trash metadata created");
+
+        assert_eq!(
+            restore_from_trash_at(&trashed, &files_dir).expect("item restored"),
+            original
+        );
+        assert_eq!(
+            fs::read_to_string(&original).expect("restored file readable"),
+            "Flowork"
+        );
+        assert!(!info_path.exists());
+        fs::remove_dir_all(root).expect("test directory removed");
     }
 }

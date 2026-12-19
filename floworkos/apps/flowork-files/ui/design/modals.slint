@@ -1,0 +1,691 @@
+import { Theme, FileEntry, TerminalLine } from "types.slint";
+import { IconPath, FileDocIcon } from "icons.slint";
+
+component ModalBackdrop inherits Rectangle {
+    callback dismissed();
+    width: 100%;
+    height: 100%;
+    background: #0a0f18b0;
+    TouchArea {
+        clicked => { dismissed(); }
+    }
+}
+
+export component NewFolderModal inherits Rectangle {
+    background: transparent;
+    in-out property <string> folder-name: "";
+    in property <string> error-msg: "";
+    callback cancel();
+    callback confirm(string);
+
+    ModalBackdrop { dismissed => { cancel(); } }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 400px;
+        height: 205px;
+        border-radius: 14px;
+        background: #222a35;
+        border-width: 1px;
+        border-color: #9db4cc44;
+        drop-shadow-blur: 28px;
+        drop-shadow-color: #00000099;
+
+        TouchArea {} // block backdrop click
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                Text {
+                    text: "Create New Folder";
+                    color: #ffffff;
+                    font-family: Theme.font-sans;
+                    font-size: 15px;
+                    font-weight: 700;
+                }
+                Rectangle {
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 12px;
+                    background: x-ta.has-hover ? #ffffff18 : transparent;
+                    x-ta := TouchArea { mouse-cursor: pointer; clicked => { cancel(); } }
+                    IconPath { x: 5px; y: 5px; size: 14px; stroke-color: Theme.text-muted; d: "M18 6 6 18 M6 6l12 12"; }
+                }
+            }
+
+            Rectangle {
+                height: 38px;
+                border-radius: 9px;
+                background: #171d26;
+                border-width: 1px;
+                border-color: nf-input.has-focus ? Theme.border-cyan : #ffffff24;
+                nf-input := TextInput {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    height: 100%;
+                    text <=> folder-name;
+                    color: #ffffff;
+                    font-family: Theme.font-sans;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                    single-line: true;
+                    accepted => { confirm(folder-name); }
+                }
+            }
+
+            if error-msg != "": Text {
+                text: error-msg;
+                color: #f87171;
+                font-family: Theme.font-sans;
+                font-size: 11.5px;
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: end;
+                Rectangle {
+                    width: 84px;
+                    height: 34px;
+                    border-radius: 8px;
+                    background: c-ta.has-hover ? #3b4656 : #2e3744;
+                    border-width: 1px;
+                    border-color: #ffffff1f;
+                    c-ta := TouchArea { mouse-cursor: pointer; clicked => { cancel(); } }
+                    Text {
+                        width: 100%; height: 100%;
+                        text: "Cancel";
+                        color: Theme.text-secondary;
+                        font-family: Theme.font-sans; font-size: 12.5px; font-weight: 500;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                }
+                Rectangle {
+                    width: 96px;
+                    height: 34px;
+                    border-radius: 8px;
+                    background: ok-ta.has-hover ? #259ad4 : #1f87bc;
+                    border-width: 1px;
+                    border-color: #7dd3fc88;
+                    ok-ta := TouchArea { mouse-cursor: pointer; clicked => { confirm(folder-name); } }
+                    Text {
+                        width: 100%; height: 100%;
+                        text: "Create";
+                        color: #ffffff;
+                        font-family: Theme.font-sans; font-size: 12.5px; font-weight: 600;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component PreviewEditorModal inherits Rectangle {
+    background: transparent;
+    in property <FileEntry> entry;
+    in-out property <string> editor-text: "";
+    in property <bool> is-binary: false;
+    callback close();
+    callback save-file(string, string);
+    callback download-file(string);
+
+    ModalBackdrop { dismissed => { close(); } }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: Math.min(parent.width - 80px, 780px);
+        height: Math.min(parent.height - 80px, 540px);
+        border-radius: 14px;
+        background: #1f2631;
+        border-width: 1px;
+        border-color: #9db4cc44;
+        drop-shadow-blur: 32px;
+        drop-shadow-color: #000000aa;
+
+        TouchArea {}
+
+        VerticalLayout {
+            padding: 18px;
+            spacing: 12px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                HorizontalLayout {
+                    spacing: 10px;
+                    Text {
+                        text: entry.name;
+                        color: #ffffff;
+                        font-family: Theme.font-sans;
+                        font-size: 15px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: entry.size-label + " • " + entry.mime;
+                        color: Theme.text-muted;
+                        font-family: Theme.font-sans;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    if !is-binary: Rectangle {
+                        width: 90px;
+                        height: 30px;
+                        border-radius: 7px;
+                        background: sv-ta.has-hover ? #259ad4 : #1f87bc;
+                        sv-ta := TouchArea { mouse-cursor: pointer; clicked => { save-file(entry.path, editor-text); } }
+                        Text {
+                            width: 100%; height: 100%;
+                            text: "Save Changes";
+                            color: #ffffff; font-family: Theme.font-sans; font-size: 11.5px; font-weight: 600;
+                            horizontal-alignment: center; vertical-alignment: center;
+                        }
+                    }
+                    Rectangle {
+                        width: 82px;
+                        height: 30px;
+                        border-radius: 7px;
+                        background: dl-ta.has-hover ? #3b4656 : #2d3542;
+                        border-width: 1px;
+                        border-color: #ffffff22;
+                        dl-ta := TouchArea { mouse-cursor: pointer; clicked => { download-file(entry.path); } }
+                        Text {
+                            width: 100%; height: 100%;
+                            text: "Download";
+                            color: Theme.text-primary; font-family: Theme.font-sans; font-size: 11.5px; font-weight: 500;
+                            horizontal-alignment: center; vertical-alignment: center;
+                        }
+                    }
+                    Rectangle {
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 15px;
+                        background: cl-ta.has-hover ? #ffffff1f : #2d3542;
+                        cl-ta := TouchArea { mouse-cursor: pointer; clicked => { close(); } }
+                        IconPath { x: 8px; y: 8px; size: 14px; stroke-color: Theme.text-secondary; d: "M18 6 6 18 M6 6l12 12"; }
+                    }
+                }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+                border-radius: 10px;
+                background: #141922;
+                border-width: 1px;
+                border-color: #ffffff1f;
+                clip: true;
+
+                if entry.kind == "image": Image {
+                    width: 100%;
+                    height: 100%;
+                    source: entry.has-thumb ? entry.thumb : @image-url("assets/dashboard-v2.png");
+                    image-fit: contain;
+                }
+
+                if entry.kind != "image" && is-binary: VerticalLayout {
+                    alignment: center;
+                    spacing: 12px;
+                    FileDocIcon {
+                        x: (parent.width - self.width) / 2;
+                        kind: entry.kind;
+                        box-size: 86px;
+                    }
+                    Text {
+                        text: "Binary file (" + entry.mime + ") — click Download to save locally.";
+                        color: Theme.text-muted;
+                        font-family: Theme.font-sans;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                    }
+                }
+
+                if !is-binary && entry.kind != "image": Flickable {
+                    width: 100%;
+                    height: 100%;
+                    content-height: Math.max(self.height, ed-in.preferred-height + 24px);
+                    ed-in := TextInput {
+                        x: 14px;
+                        y: 12px;
+                        width: parent.width - 28px;
+                        text <=> editor-text;
+                        color: #e2e8f0;
+                        font-family: Theme.font-mono;
+                        font-size: 12px;
+                        single-line: false;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component PropertiesModal inherits Rectangle {
+    background: transparent;
+    in property <FileEntry> entry;
+    in-out property <string> rename-text: "";
+    in property <bool> in-trash: false;
+    callback close();
+    callback rename(string, string);
+    callback delete-item(string, bool);
+    callback restore-item(string);
+
+    ModalBackdrop { dismissed => { close(); } }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 440px;
+        height: 310px;
+        border-radius: 14px;
+        background: #222a35;
+        border-width: 1px;
+        border-color: #9db4cc44;
+        drop-shadow-blur: 28px;
+        drop-shadow-color: #00000099;
+
+        TouchArea {}
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                Text {
+                    text: "Properties";
+                    color: #ffffff;
+                    font-family: Theme.font-sans;
+                    font-size: 15px;
+                    font-weight: 700;
+                }
+                Rectangle {
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 12px;
+                    background: px-ta.has-hover ? #ffffff18 : transparent;
+                    px-ta := TouchArea { mouse-cursor: pointer; clicked => { close(); } }
+                    IconPath { x: 5px; y: 5px; size: 14px; stroke-color: Theme.text-muted; d: "M18 6 6 18 M6 6l12 12"; }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 5px;
+                Text { text: "Path: " + entry.path; color: Theme.text-secondary; font-family: Theme.font-mono; font-size: 11px; wrap: word-wrap; }
+                Text { text: "MIME: " + entry.mime + "  •  Size: " + entry.size-label; color: Theme.text-muted; font-family: Theme.font-sans; font-size: 12px; }
+                Text { text: "Modified: " + entry.modified-label; color: Theme.text-muted; font-family: Theme.font-sans; font-size: 12px; }
+            }
+
+            Rectangle { height: 1px; background: #ffffff14; }
+
+            if !in-trash: Text { text: "Rename"; color: Theme.text-muted; font-family: Theme.font-sans; font-size: 11.5px; }
+            if !in-trash: HorizontalLayout {
+                spacing: 8px;
+                Rectangle {
+                    horizontal-stretch: 1;
+                    height: 36px;
+                    border-radius: 8px;
+                    background: #171d26;
+                    border-width: 1px;
+                    border-color: rn-in.has-focus ? Theme.border-cyan : #ffffff24;
+                    rn-in := TextInput {
+                        x: 10px;
+                        width: parent.width - 20px;
+                        height: 100%;
+                        text <=> rename-text;
+                        color: #ffffff;
+                        font-family: Theme.font-sans;
+                        font-size: 12.5px;
+                        vertical-alignment: center;
+                        single-line: true;
+                        accepted => { rename(entry.path, rename-text); }
+                    }
+                }
+                Rectangle {
+                    width: 82px;
+                    height: 36px;
+                    border-radius: 8px;
+                    background: r-ta.has-hover ? #259ad4 : #1f87bc;
+                    r-ta := TouchArea { mouse-cursor: pointer; clicked => { rename(entry.path, rename-text); } }
+                    Text {
+                        width: 100%; height: 100%;
+                        text: "Rename";
+                        color: #ffffff; font-family: Theme.font-sans; font-size: 12.5px; font-weight: 600;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                }
+            }
+
+            Rectangle { vertical-stretch: 1; }
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: space-between;
+                if in-trash: Rectangle {
+                    width: 126px;
+                    height: 34px;
+                    border-radius: 8px;
+                    background: rs-ta.has-hover ? #22885c : #1d724d;
+                    rs-ta := TouchArea { mouse-cursor: pointer; clicked => { restore-item(entry.path); } }
+                    Text {
+                        width: 100%; height: 100%;
+                        text: "Restore Item";
+                        color: #ffffff; font-family: Theme.font-sans; font-size: 12px; font-weight: 600;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                }
+                Rectangle {
+                    width: in-trash ? 150px : 132px;
+                    height: 34px;
+                    border-radius: 8px;
+                    background: del-ta.has-hover ? #b91c1c : #7f1d1d;
+                    border-width: 1px;
+                    border-color: #f8717155;
+                    del-ta := TouchArea { mouse-cursor: pointer; clicked => { delete-item(entry.path, in-trash); } }
+                    Text {
+                        width: 100%; height: 100%;
+                        text: in-trash ? "Delete Permanently" : "Move to Trash";
+                        color: #fecaca; font-family: Theme.font-sans; font-size: 12px; font-weight: 600;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component StorageModal inherits Rectangle {
+    background: transparent;
+    in property <string> ssd-label: "";
+    in property <float> used-percent: 0.72;
+    in property <int> total-files: 0;
+    in property <int> total-folders: 0;
+    callback close();
+
+    ModalBackdrop { dismissed => { close(); } }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 420px;
+        height: 250px;
+        border-radius: 14px;
+        background: #222a35;
+        border-width: 1px;
+        border-color: #9db4cc44;
+        drop-shadow-blur: 28px;
+        drop-shadow-color: #00000099;
+
+        TouchArea {}
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                Text {
+                    text: "Manage Storage";
+                    color: #ffffff; font-family: Theme.font-sans; font-size: 15px; font-weight: 700;
+                }
+                Rectangle {
+                    width: 24px; height: 24px; border-radius: 12px;
+                    background: sx-ta.has-hover ? #ffffff18 : transparent;
+                    sx-ta := TouchArea { mouse-cursor: pointer; clicked => { close(); } }
+                    IconPath { x: 5px; y: 5px; size: 14px; stroke-color: Theme.text-muted; d: "M18 6 6 18 M6 6l12 12"; }
+                }
+            }
+
+            Text { text: ssd-label; color: Theme.text-primary; font-family: Theme.font-sans; font-size: 13px; font-weight: 600; }
+
+            Rectangle {
+                height: 12px;
+                border-radius: 6px;
+                background: #334155;
+                clip: true;
+                Rectangle {
+                    x: 0; y: 0; height: 100%;
+                    width: parent.width * Math.clamp(used-percent, 0.1, 1.0);
+                    border-radius: 6px;
+                    background: @linear-gradient(90deg, #9b72f2 0%, #38bdf8 100%);
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+                Rectangle {
+                    horizontal-stretch: 1; height: 64px; border-radius: 10px; background: #19202a; border-width: 1px; border-color: #ffffff14;
+                    VerticalLayout {
+                        padding: 10px; alignment: center;
+                        Text { text: total-folders; color: #38bdf8; font-family: Theme.font-sans; font-size: 18px; font-weight: 700; horizontal-alignment: center; }
+                        Text { text: "Folders"; color: Theme.text-muted; font-family: Theme.font-sans; font-size: 11px; horizontal-alignment: center; }
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1; height: 64px; border-radius: 10px; background: #19202a; border-width: 1px; border-color: #ffffff14;
+                    VerticalLayout {
+                        padding: 10px; alignment: center;
+                        Text { text: total-files; color: #a875f5; font-family: Theme.font-sans; font-size: 18px; font-weight: 700; horizontal-alignment: center; }
+                        Text { text: "Files"; color: Theme.text-muted; font-family: Theme.font-sans; font-size: 11px; horizontal-alignment: center; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component SettingsModal inherits Rectangle {
+    background: transparent;
+    callback close();
+
+    ModalBackdrop { dismissed => { close(); } }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 420px;
+        height: 230px;
+        border-radius: 14px;
+        background: #222a35;
+        border-width: 1px;
+        border-color: #9db4cc44;
+        drop-shadow-blur: 28px;
+        drop-shadow-color: #00000099;
+
+        TouchArea {}
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                Text { text: "Settings & Runtime"; color: #ffffff; font-family: Theme.font-sans; font-size: 15px; font-weight: 700; }
+                Rectangle {
+                    width: 24px; height: 24px; border-radius: 12px;
+                    background: stx-ta.has-hover ? #ffffff18 : transparent;
+                    stx-ta := TouchArea { mouse-cursor: pointer; clicked => { close(); } }
+                    IconPath { x: 5px; y: 5px; size: 14px; stroke-color: Theme.text-muted; d: "M18 6 6 18 M6 6l12 12"; }
+                }
+            }
+
+            Rectangle {
+                border-radius: 10px;
+                background: #19202a;
+                border-width: 1px;
+                border-color: #ffffff14;
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 6px;
+                    Text { text: "UI Engine: Slint 1.19.1 (Rust → WebAssembly)"; color: #38bdf8; font-family: Theme.font-sans; font-size: 12.5px; font-weight: 600; }
+                    Text { text: "Renderer: FemtoVG WebGL Canvas"; color: Theme.text-secondary; font-family: Theme.font-sans; font-size: 12px; }
+                    Text { text: "System: Flowork OS 1.2 (Linux 6.12)"; color: Theme.text-muted; font-family: Theme.font-sans; font-size: 12px; }
+                    Text { text: "Storage Backend: Live Sandboxed Filesystem API"; color: Theme.text-muted; font-family: Theme.font-sans; font-size: 12px; }
+                }
+            }
+        }
+    }
+}
+
+export component SortFilterPopover inherits Rectangle {
+    in property <string> sort-field: "name";
+    in property <string> sort-dir: "asc";
+    in property <string> kind-filter: "all";
+    callback set-sort(string);
+    callback toggle-dir();
+    callback set-kind(string);
+
+    width: 210px;
+    border-radius: 12px;
+    background: #232c38f5;
+    border-width: 1px;
+    border-color: #9db4cc44;
+    drop-shadow-blur: 20px;
+    drop-shadow-color: #00000088;
+
+    VerticalLayout {
+        padding: 10px;
+        spacing: 4px;
+
+        Text { text: "SORT BY"; color: Theme.text-dim; font-family: Theme.font-sans; font-size: 10px; font-weight: 700; height: 18px; vertical-alignment: center; }
+        for s in [
+            { id: "name", label: "Name" },
+            { id: "size", label: "Size" },
+            { id: "date", label: "Modified Date" },
+            { id: "type", label: "File Type" },
+        ]: Rectangle {
+            height: 28px; border-radius: 6px;
+            background: sort-field == s.id ? #1d4054 : (sa.has-hover ? #ffffff12 : transparent);
+            sa := TouchArea { mouse-cursor: pointer; clicked => { set-sort(s.id); } }
+            HorizontalLayout {
+                padding-left: 8px; padding-right: 8px; alignment: space-between;
+                Text { text: s.label; color: sort-field == s.id ? #7dd3fc : Theme.text-secondary; font-family: Theme.font-sans; font-size: 12px; vertical-alignment: center; }
+                if sort-field == s.id: Text { text: sort-dir == "asc" ? "↑" : "↓"; color: #7dd3fc; font-family: Theme.font-sans; font-size: 12px; vertical-alignment: center; }
+            }
+        }
+
+        Rectangle {
+            height: 26px; border-radius: 6px; background: #ffffff0e;
+            d-ta := TouchArea { mouse-cursor: pointer; clicked => { toggle-dir(); } }
+            Text {
+                width: 100%; height: 100%;
+                text: sort-dir == "asc" ? "Order: Ascending" : "Order: Descending";
+                color: Theme.text-primary; font-family: Theme.font-sans; font-size: 11.5px;
+                horizontal-alignment: center; vertical-alignment: center;
+            }
+        }
+
+        Rectangle { height: 1px; background: #ffffff14; }
+        Text { text: "FILTER"; color: Theme.text-dim; font-family: Theme.font-sans; font-size: 10px; font-weight: 700; height: 18px; vertical-alignment: center; }
+        for k in [
+            { id: "all", label: "All Items" },
+            { id: "folders", label: "Folders Only" },
+            { id: "files", label: "Files Only" },
+            { id: "images", label: "Images" },
+            { id: "code", label: "Code & Text" },
+        ]: Rectangle {
+            height: 26px; border-radius: 6px;
+            background: kind-filter == k.id ? #1d4054 : (ka.has-hover ? #ffffff12 : transparent);
+            ka := TouchArea { mouse-cursor: pointer; clicked => { set-kind(k.id); } }
+            Text {
+                x: 8px;
+                width: parent.width - 16px;
+                height: 100%;
+                text: k.label;
+                color: kind-filter == k.id ? #7dd3fc : Theme.text-secondary;
+                font-family: Theme.font-sans; font-size: 12px; vertical-alignment: center;
+            }
+        }
+    }
+}
+
+export component TerminalDrawer inherits Rectangle {
+    in property <[TerminalLine]> lines;
+    in property <string> cwd: "/home/alex/Documents/Projects/WebDesign";
+    in-out property <string> cmd-input: "";
+    callback run-cmd(string);
+    callback close();
+
+    height: 196px;
+    border-radius: 12px;
+    background: #11161ff0;
+    border-width: 1px;
+    border-color: #38bdf844;
+
+    VerticalLayout {
+        padding: 10px;
+        spacing: 6px;
+
+        HorizontalLayout {
+            alignment: space-between;
+            height: 22px;
+            HorizontalLayout {
+                spacing: 8px;
+                Text { text: ">_ Flowork Terminal"; color: #7dd3fc; font-family: Theme.font-mono; font-size: 11.5px; font-weight: 700; vertical-alignment: center; }
+                Text { text: cwd; color: Theme.text-muted; font-family: Theme.font-mono; font-size: 11px; vertical-alignment: center; }
+            }
+            Rectangle {
+                width: 22px; height: 22px; border-radius: 11px;
+                background: tc-ta.has-hover ? #ffffff1f : transparent;
+                tc-ta := TouchArea { mouse-cursor: pointer; clicked => { close(); } }
+                IconPath { x: 5px; y: 5px; size: 12px; stroke-color: Theme.text-muted; d: "M18 6 6 18 M6 6l12 12"; }
+            }
+        }
+
+        Flickable {
+            vertical-stretch: 1;
+            content-height: term-list.preferred-height + 8px;
+            term-list := VerticalLayout {
+                spacing: 3px;
+                for ln in lines: Text {
+                    text: ln.text;
+                    color: ln.is-cmd ? #38bdf8 : #cbd5e1;
+                    font-family: Theme.font-mono;
+                    font-size: 11.5px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        Rectangle {
+            height: 30px;
+            border-radius: 6px;
+            background: #1b222e;
+            border-width: 1px;
+            border-color: #ffffff1f;
+
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 8px;
+                Text {
+                    text: "alex@flowork-os:$";
+                    color: #34d399;
+                    font-family: Theme.font-mono;
+                    font-size: 11.5px;
+                    vertical-alignment: center;
+                }
+                TextInput {
+                    horizontal-stretch: 1;
+                    text <=> cmd-input;
+                    color: #ffffff;
+                    font-family: Theme.font-mono;
+                    font-size: 11.5px;
+                    vertical-alignment: center;
+                    single-line: true;
+                    accepted => {
+                        run-cmd(cmd-input);
+                        cmd-input = "";
+                    }
+                }
+            }
+        }
+    }
+}

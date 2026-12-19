@@ -1,0 +1,375 @@
+import "./fonts/Inter-Regular.ttf";
+import "./fonts/Inter-Medium.ttf";
+import "./fonts/Inter-SemiBold.ttf";
+import "./fonts/Inter-Bold.ttf";
+import "./fonts/JetBrainsMono-Regular.ttf";
+
+import { Theme, FileEntry, TabItem, BreadcrumbItem, TerminalLine } from "types.slint";
+import { IconPath } from "icons.slint";
+import { TopBar, BreadcrumbBar, Sidebar, Toolbar, FileCard, FileListRow, InspectorPane, StatusBar } from "components.slint";
+import { NewFolderModal, PreviewEditorModal, PropertiesModal, StorageModal, SettingsModal, SortFilterPopover, TerminalDrawer } from "modals.slint";
+
+export component MainWindow inherits Window {
+    title: "Flowork OS — File Explorer";
+    background: #181c23;
+    default-font-family: "Inter";
+    preferred-width: 1360px;
+    preferred-height: 820px;
+
+    // Reactive state properties bound from Rust/WASM
+    in-out property <[TabItem]> tabs;
+    in-out property <[BreadcrumbItem]> crumbs;
+    in-out property <[FileEntry]> entries;
+    in-out property <FileEntry> selected-entry;
+    in-out property <bool> has-selection: false;
+    in-out property <int> selected-index: -1;
+    in-out property <string> selected-path: "";
+    in-out property <string> preview-snippet: "";
+
+    in-out property <string> current-path: "/home/alex/Documents/Projects/WebDesign";
+    in-out property <string> active-tag-filter: "";
+    in-out property <string> search-query: "";
+    in-out property <string> view-mode: "grid";
+    in-out property <bool> sidebar-open: true;
+    in-out property <bool> inspector-open: true;
+    in-out property <bool> terminal-open: false;
+    in-out property <bool> sort-menu-open: false;
+    in-out property <bool> can-back: false;
+    in-out property <bool> can-forward: false;
+
+    in-out property <int> downloads-count: 3;
+    in-out property <int> trash-count: 0;
+    in-out property <int> total-files: 0;
+    in-out property <int> total-folders: 0;
+    in-out property <string> ssd-label: "SSD: 142 GB / 512 GB free";
+    in-out property <float> used-percent: 0.72;
+    in-out property <string> status-text: "13 items  •  1 selected (2.4 MB)  •  142.5 GB free  •  Flowork OS 1.2 (Linux 6.12)  •  Sync complete";
+
+    in-out property <string> sort-field: "name";
+    in-out property <string> sort-dir: "asc";
+    in-out property <string> kind-filter: "all";
+
+    // Modal states
+    in-out property <bool> new-folder-open: false;
+    in-out property <string> new-folder-name: "";
+    in-out property <string> new-folder-error: "";
+
+    in-out property <bool> preview-modal-open: false;
+    in-out property <string> editor-text: "";
+    in-out property <bool> editor-is-binary: false;
+
+    in-out property <bool> props-modal-open: false;
+    in-out property <string> rename-text: "";
+
+    in-out property <bool> storage-modal-open: false;
+    in-out property <bool> settings-modal-open: false;
+
+    in-out property <[TerminalLine]> terminal-lines;
+    in-out property <string> terminal-cwd: "/home/alex/Documents/Projects/WebDesign";
+    in-out property <string> toast-text: "";
+    in-out property <bool> toast-visible: false;
+
+    // Callbacks wired in Rust
+    callback navigate(string);
+    callback go-back();
+    callback go-forward();
+    callback refresh();
+    callback select-entry(int);
+    callback activate-entry(int);
+    callback search-changed(string);
+    callback filter-tag(string);
+    callback tab-clicked(int);
+    callback tab-close(int);
+    callback tab-add();
+    callback create-folder(string);
+    callback trigger-upload();
+    callback set-sort(string);
+    callback toggle-dir();
+    callback set-kind(string);
+    callback open-selected();
+    callback edit-selected();
+    callback save-file(string, string);
+    callback download-file(string);
+    callback rename-entry(string, string);
+    callback delete-entry(string, bool);
+    callback restore-entry(string);
+    callback share-selected();
+    callback toggle-tag(string);
+    callback open-in-terminal();
+    callback run-terminal-cmd(string);
+    callback clear-toast();
+
+    // Subtle ambient glass wallpaper filling entire window
+    Image {
+        width: 100%;
+        height: 100%;
+        source: @image-url("assets/bg-ambient.jpg");
+        image-fit: cover;
+    }
+
+    // Soft top-level glass shell
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+
+        TopBar {
+            tabs: root.tabs;
+            sidebar-open: root.sidebar-open;
+            terminal-open: root.terminal-open;
+            tab-clicked(id) => { root.tab-clicked(id); }
+            tab-close(id) => { root.tab-close(id); }
+            tab-add => { root.tab-add(); }
+            toggle-sidebar => { root.sidebar-open = !root.sidebar-open; }
+            toggle-terminal => { root.terminal-open = !root.terminal-open; }
+            open-settings => { root.settings-modal-open = true; }
+        }
+
+        BreadcrumbBar {
+            crumbs: root.crumbs;
+            can-back: root.can-back;
+            can-forward: root.can-forward;
+            current-path: root.current-path;
+            go-back => { root.go-back(); }
+            go-forward => { root.go-forward(); }
+            refresh => { root.refresh(); }
+            navigate(p) => { root.navigate(p); }
+        }
+
+        // Main 3-pane workspace
+        HorizontalLayout {
+            vertical-stretch: 1;
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-top: 14px;
+            padding-bottom: 6px;
+            spacing: 14px;
+
+            if root.sidebar-open: Sidebar {
+                current-path: root.current-path;
+                active-tag-filter: root.active-tag-filter;
+                downloads-count: root.downloads-count;
+                trash-count: root.trash-count;
+                ssd-label: root.ssd-label;
+                used-percent: root.used-percent;
+                navigate(p) => { root.navigate(p); }
+                filter-tag(t) => { root.filter-tag(t); }
+                manage-storage => { root.storage-modal-open = true; }
+            }
+
+            // Center pane
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 14px;
+
+                Toolbar {
+                    search-query <=> root.search-query;
+                    view-mode: root.view-mode;
+                    inspector-open: root.inspector-open;
+                    sort-menu-open: root.sort-menu-open;
+                    search-changed(q) => { root.search-changed(q); }
+                    open-new-folder => {
+                        root.new-folder-name = "";
+                        root.new-folder-error = "";
+                        root.new-folder-open = true;
+                    }
+                    trigger-upload => { root.trigger-upload(); }
+                    toggle-sort-menu => { root.sort-menu-open = !root.sort-menu-open; }
+                    set-view-mode(m) => { root.view-mode = m; }
+                    toggle-inspector => { root.inspector-open = !root.inspector-open; }
+                }
+
+                // File area (Grid or List)
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: transparent;
+                    clip: true;
+
+                    // Active tag filter banner if viewing a tag
+                    if root.entries.length == 0: VerticalLayout {
+                        alignment: center;
+                        spacing: 10px;
+                        IconPath {
+                            x: (parent.width - self.width) / 2;
+                            size: 40px;
+                            stroke-color: #64748b;
+                            d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
+                        }
+                        Text {
+                            text: root.search-query != "" ? "No matching files found" : "This folder is empty";
+                            color: Theme.text-muted;
+                            font-family: Theme.font-sans;
+                            font-size: 14px;
+                            font-weight: 500;
+                            horizontal-alignment: center;
+                        }
+                    }
+
+                    // 5-column responsive Grid View
+                    if root.entries.length > 0 && root.view-mode == "grid": grid-flick := Flickable {
+                        width: parent.width;
+                        height: parent.height;
+                        property <int> cols: Math.max(2, Math.min(6, Math.floor((self.width + 14px) / 146px)));
+                        property <length> gap: 14px;
+                        property <length> card-w: (self.width - gap * (cols - 1)) / cols;
+                        property <length> card-h: 126px;
+                        property <int> rows: Math.ceil(root.entries.length / cols);
+                        viewport-height: rows * (card-h + gap) + 8px;
+
+                        for entry[idx] in root.entries: FileCard {
+                            property <int> col: Math.mod(idx, grid-flick.cols);
+                            property <int> row: Math.floor(idx / grid-flick.cols);
+                            x: col * (grid-flick.card-w + grid-flick.gap);
+                            y: row * (grid-flick.card-h + grid-flick.gap) + 2px;
+                            width: grid-flick.card-w;
+                            height: grid-flick.card-h;
+                            entry: entry;
+                            selected: entry.path == root.selected-path;
+                            clicked => { root.select-entry(idx); }
+                            double-clicked => { root.activate-entry(idx); }
+                        }
+                    }
+
+                    // List View
+                    if root.entries.length > 0 && root.view-mode == "list": VerticalLayout {
+                        spacing: 4px;
+                        // Table header
+                        HorizontalLayout {
+                            height: 26px;
+                            padding-left: 58px;
+                            padding-right: 12px;
+                            spacing: 12px;
+                            Text { horizontal-stretch: 3; text: "NAME"; color: Theme.text-dim; font-family: Theme.font-sans; font-size: 10.5px; font-weight: 700; vertical-alignment: center; }
+                            Text { horizontal-stretch: 1; text: "SIZE"; color: Theme.text-dim; font-family: Theme.font-sans; font-size: 10.5px; font-weight: 700; vertical-alignment: center; }
+                            Text { horizontal-stretch: 1.4; text: "MODIFIED"; color: Theme.text-dim; font-family: Theme.font-sans; font-size: 10.5px; font-weight: 700; vertical-alignment: center; }
+                            Text { width: 60px; text: "TAGS"; color: Theme.text-dim; font-family: Theme.font-sans; font-size: 10.5px; font-weight: 700; vertical-alignment: center; horizontal-alignment: right; }
+                        }
+                        Flickable {
+                            vertical-stretch: 1;
+                            viewport-height: list-body.preferred-height + 8px;
+                            list-body := VerticalLayout {
+                                spacing: 4px;
+                                for entry[idx] in root.entries: FileListRow {
+                                    entry: entry;
+                                    selected: entry.path == root.selected-path;
+                                    clicked => { root.select-entry(idx); }
+                                    double-clicked => { root.activate-entry(idx); }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Docked Terminal Drawer
+                if root.terminal-open: TerminalDrawer {
+                    lines: root.terminal-lines;
+                    cwd: root.terminal-cwd;
+                    run-cmd(c) => { root.run-terminal-cmd(c); }
+                    close => { root.terminal-open = false; }
+                }
+            }
+
+            if root.inspector-open: InspectorPane {
+                entry: root.selected-entry;
+                has-selection: root.has-selection;
+                text-snippet: root.preview-snippet;
+                open-item => { root.open-selected(); }
+                edit-item => { root.edit-selected(); }
+                open-in-terminal => { root.open-in-terminal(); }
+                share-item => { root.share-selected(); }
+                open-properties => {
+                    root.rename-text = root.selected-entry.name;
+                    root.props-modal-open = true;
+                }
+                toggle-tag(t) => { root.toggle-tag(t); }
+            }
+        }
+
+        StatusBar {
+            status-text: root.status-text;
+        }
+    }
+
+    // Sort & Filter Popover positioned cleanly below toolbar
+    if root.sort-menu-open: Item {
+        width: 100%;
+        height: 100%;
+        TouchArea { clicked => { root.sort-menu-open = false; } }
+        SortFilterPopover {
+            x: parent.width - (root.inspector-open ? 298px : 20px) - self.width - 108px;
+            y: 158px;
+            sort-field: root.sort-field;
+            sort-dir: root.sort-dir;
+            kind-filter: root.kind-filter;
+            set-sort(f) => { root.set-sort(f); }
+            toggle-dir => { root.toggle-dir(); }
+            set-kind(k) => { root.set-kind(k); }
+        }
+    }
+
+    // Modals
+    if root.new-folder-open: NewFolderModal {
+        folder-name <=> root.new-folder-name;
+        error-msg: root.new-folder-error;
+        cancel => { root.new-folder-open = false; }
+        confirm(n) => { root.create-folder(n); }
+    }
+
+    if root.preview-modal-open: PreviewEditorModal {
+        entry: root.selected-entry;
+        editor-text <=> root.editor-text;
+        is-binary: root.editor-is-binary;
+        close => { root.preview-modal-open = false; }
+        save-file(p, c) => { root.save-file(p, c); }
+        download-file(p) => { root.download-file(p); }
+    }
+
+    if root.props-modal-open: PropertiesModal {
+        entry: root.selected-entry;
+        rename-text <=> root.rename-text;
+        in-trash: root.current-path == "/home/alex/Trash";
+        close => { root.props-modal-open = false; }
+        rename(p, n) => { root.rename-entry(p, n); }
+        delete-item(p, perm) => { root.delete-entry(p, perm); }
+        restore-item(p) => { root.restore-entry(p); }
+    }
+
+    if root.storage-modal-open: StorageModal {
+        ssd-label: root.ssd-label;
+        used-percent: root.used-percent;
+        total-files: root.total-files;
+        total-folders: root.total-folders;
+        close => { root.storage-modal-open = false; }
+    }
+
+    if root.settings-modal-open: SettingsModal {
+        close => { root.settings-modal-open = false; }
+    }
+
+    // Floating Toast notification
+    if root.toast-visible: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - 76px;
+        height: 36px;
+        width: Math.max(180px, toast-lbl.preferred-width + 32px);
+        border-radius: 18px;
+        background: #1b3648f2;
+        border-width: 1px;
+        border-color: #38bdf899;
+        drop-shadow-blur: 14px;
+        drop-shadow-color: #00000088;
+
+        TouchArea { clicked => { root.clear-toast(); } }
+
+        toast-lbl := Text {
+            width: 100%;
+            height: 100%;
+            text: root.toast-text;
+            color: #f1f5f9;
+            font-family: Theme.font-sans;
+            font-size: 12.5px;
+            font-weight: 500;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}

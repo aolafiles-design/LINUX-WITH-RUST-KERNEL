@@ -3,31 +3,24 @@
 Flowork Files is a standalone Linux file manager written in Rust and Slint. It
 does not use GTK, Cinnamon, WebKitGTK, or an embedded browser.
 
-The interface uses Flowork's dark indigo-and-violet desktop palette with
-translucent Slint surfaces, a curved glass artwork frame, deeply rounded
-sidebar and file-list panes, pill-shaped toolbar controls, and a provided glass
-artwork background optimized to 1040x700 in
-`theme/themes/MR-FLOW-SLint/assets/scene-layers/Gemini_Generated_Image.png`. The
-grey matte around the glass frame is feather-masked to transparency, then the
-frame is cropped to fill the window instead of floating as a small image on a
-black canvas. Sidebar and file-list backplates are transparent so the artwork
-reads as one continuous glass surface; a dark whole-window tint keeps file
-labels readable without stacking separate boxes over the frame. The glass
-styling takes visual inspiration from
-[Glass Files — Interactive Folder by Daniss Godoy](https://www.figma.com/community/file/1711842850073823740/glass-files-interactive-folder),
-licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-The Figma artwork itself is not bundled.
+The interface uses the supplied Slint 1.19.1 file-explorer design, including
+its navigation bar, sidebar, toolbar, grid/list views, inspector, icons, fonts,
+and ambient background. Its reusable Slint sources and assets are under
+`ui/design/`; the original archive is retained in
+`theme/themes/flowork-os-—-file-explorer-(slint-1.19.1).zip`. The design is
+adapted to Flowork Files' native filesystem backend and current user paths.
 
 Features:
 
 - Browse home, common user folders, mounted media, and local filesystem paths.
 - Show the 12 Flowork pillar bookmarks in a native Slint sidebar. Personal
-  bookmarks are stored in `~/.config/flowork/bookmarks`; existing local GTK
-  bookmarks are imported on first launch for backward-compatible migration.
+  bookmarks are stored in `~/.config/flowork/bookmarks`.
 - Navigate with back, forward, parent, path entry, and sidebar locations.
 - Open files through the system's default application using `gio open`.
-- Create folders; copy, cut, paste, rename, and move selected items to the
-  freedesktop Trash using `gio trash`.
+- Create folders with a name prompt; copy, cut, paste, rename, and move items
+  to the freedesktop Trash from the right-click menu or inspector.
+- Open the Trash even before it exists, restore items using their `.trashinfo`
+  metadata, and permanently delete items from inside the Trash.
 - Copy directories recursively without following symbolic links and refuse to
   overwrite existing files.
 - Accept local paths and `file://` URIs from desktop launchers.

@@ -1,0 +1,79 @@
+export struct FileEntry {
+    name: string,
+    path: string,
+    kind: string,
+    is-dir: bool,
+    size-label: string,
+    size-bytes: int,
+    item-count: int,
+    modified-label: string,
+    mime: string,
+    resolution: string,
+    tag-work: bool,
+    tag-personal: bool,
+    tag-projects: bool,
+    tag-archive: bool,
+    has-thumb: bool,
+    thumb: image,
+}
+
+export struct TabItem {
+    id: int,
+    label: string,
+    path: string,
+    icon-kind: string,
+    active: bool,
+}
+
+export struct BreadcrumbItem {
+    label: string,
+    path: string,
+    show-folder: bool,
+}
+
+export struct BookmarkEntry {
+    label: string,
+    path: string,
+}
+
+export struct TerminalLine {
+    text: string,
+    is-cmd: bool,
+}
+
+export global Theme {
+    out property <color> bg-window: #181c23;
+    out property <color> bg-topbar: #1b222c;
+    out property <color> bg-navbar: #222933;
+    out property <color> bg-panel: #222933d8;
+    out property <color> bg-panel-solid: #232a35;
+    out property <color> bg-card: #2d3642cc;
+    out property <color> bg-card-hover: #37414fd8;
+    out property <color> bg-card-selected: #1b3648e8;
+    out property <color> bg-input: #2a313cd8;
+    out property <color> bg-btn: #2d3540cc;
+    out property <color> bg-btn-hover: #394352e8;
+
+    out property <color> border-subtle: #ffffff1a;
+    out property <color> border-glass: #9db4cc28;
+    out property <color> border-strong: #9db4cc3d;
+    out property <color> border-cyan: #38bdf8;
+    out property <color> border-cyan-soft: #38bdf888;
+    out property <color> glow-cyan: #38bdf855;
+
+    out property <color> text-primary: #f1f5f9;
+    out property <color> text-secondary: #cbd5e1;
+    out property <color> text-muted: #94a3b8;
+    out property <color> text-dim: #64748b;
+
+    out property <color> accent-cyan: #38bdf8;
+    out property <color> accent-teal: #2dd4bf;
+    out property <color> accent-violet: #9b72f2;
+    out property <color> tag-work: #a875f5;
+    out property <color> tag-personal: #34d399;
+    out property <color> tag-projects: #f59e0b;
+    out property <color> tag-archive: #3b9eff;
+
+    out property <string> font-sans: "Inter";
+    out property <string> font-mono: "JetBrains Mono";
+}
