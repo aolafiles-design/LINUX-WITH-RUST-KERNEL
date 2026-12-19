@@ -358,7 +358,7 @@
   "deprecated_model_ids": {
     "paper-volcano-eap": "gemini-3.1-flash-image"
   },
-  "last_synced_at": "2026-12-19T05:32:17.717314157+00:00",
+  "last_synced_at": "2026-12-19T05:47:17.783210013+00:00",
   "project_id": "aicode-consumers",
   "source": "cloudcode_live"
 }

@@ -1,0 +1,277 @@
+export component ActionHudWindow inherits Window {
+    title: "Flowork Action Confirmation";
+    preferred-width: 560px;
+    preferred-height: 430px;
+    min-width: 460px;
+    min-height: 380px;
+    background: #070e19;
+
+    in property <string> action-badge: "";
+    in property <string> action-title: "";
+    in property <string> action-icon: "";
+    in property <string> action-description: "";
+    in property <string> confirm-label: "🚀  Proses (Enter)";
+    in property <string> file-name: "";
+    in property <string> file-detail: "";
+    in property <string> status-message: "";
+    in property <int> progress: 0;
+    in property <bool> processing: false;
+    in property <bool> finished: false;
+    in property <bool> failed: false;
+    in property <bool> can-open: false;
+
+    callback confirm-requested();
+    callback cancel-requested();
+    callback open-requested();
+
+    FocusScope {
+        width: 100%;
+        height: 100%;
+
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.cancel-requested();
+                return accept;
+            }
+            if event.text == Key.Return {
+                if root.finished && root.can-open {
+                    root.open-requested();
+                } else if !root.processing && !root.finished {
+                    root.confirm-requested();
+                }
+                return accept;
+            }
+            return reject;
+        }
+
+        Rectangle {
+            x: 12px;
+            y: 12px;
+            width: parent.width - 24px;
+            height: parent.height - 24px;
+            border-radius: 18px;
+            border-width: 1px;
+            border-color: #00ff6655;
+            background: #0c1016;
+
+            VerticalLayout {
+                padding: 18px;
+                spacing: 12px;
+
+                HorizontalLayout {
+                    Text {
+                        text: root.action-badge;
+                        color: #00ff66;
+                        font-size: 11px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    Rectangle { horizontal-stretch: 1; background: transparent; }
+
+                    if !root.processing: Rectangle {
+                        width: 34px;
+                        height: 30px;
+                        border-radius: 7px;
+                        background: #ffffff10;
+
+                        Text {
+                            text: "✕";
+                            color: #cbd5e1;
+                            font-size: 14px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        TouchArea {
+                            clicked => { root.cancel-requested(); }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    height: 76px;
+                    border-radius: 12px;
+                    border-width: 1px;
+                    border-color: #ffffff18;
+                    background: #ffffff0a;
+
+                    HorizontalLayout {
+                        padding: 12px;
+                        spacing: 14px;
+
+                        Text {
+                            text: root.file-name == "" ? "⚡" : "📄";
+                            width: 46px;
+                            color: #00f2fe;
+                            font-size: 30px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 5px;
+
+                            Text {
+                                text: root.file-name;
+                                color: #ffffff;
+                                font-size: 13px;
+                                font-weight: 700;
+                                overflow: elide;
+                            }
+
+                            Text {
+                                text: root.file-detail;
+                                color: #94a3b8;
+                                font-size: 10px;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    height: 104px;
+                    border-radius: 12px;
+                    border-width: 1px;
+                    border-color: #00ff6640;
+                    background: #00ff660c;
+
+                    VerticalLayout {
+                        padding: 13px;
+                        spacing: 7px;
+
+                        HorizontalLayout {
+                            spacing: 9px;
+
+                            Text {
+                                text: root.action-icon;
+                                color: #00f2fe;
+                                font-size: 20px;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                text: root.action-title;
+                                color: #00f2fe;
+                                font-size: 13px;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+
+                        Text {
+                            text: root.action-description;
+                            color: #cbd5e1;
+                            font-size: 10px;
+                            wrap: word-wrap;
+                            vertical-stretch: 1;
+                            overflow: elide;
+                        }
+                    }
+                }
+
+                if root.processing || root.finished: VerticalLayout {
+                    spacing: 6px;
+
+                    Text {
+                        text: root.status-message;
+                        color: root.failed ? #ff6680 : #00ff66;
+                        font-size: 10px;
+                        wrap: word-wrap;
+                        overflow: elide;
+                    }
+
+                    Rectangle {
+                        height: 9px;
+                        border-radius: 5px;
+                        background: #ffffff16;
+
+                        Rectangle {
+                            width: parent.width * root.progress / 100;
+                            height: parent.height;
+                            border-radius: 5px;
+                            background: root.failed ? #ff3366 : #00d978;
+                        }
+                    }
+                }
+
+                Rectangle { vertical-stretch: 1; background: transparent; }
+
+                HorizontalLayout {
+                    spacing: 10px;
+
+                    if !root.processing && !root.finished: Rectangle {
+                        horizontal-stretch: 1;
+                        height: 42px;
+                        border-radius: 9px;
+                        border-width: 1px;
+                        border-color: #ffffff20;
+                        background: #ffffff0d;
+
+                        Text {
+                            text: "✕  Batal (Esc)";
+                            color: #cbd5e1;
+                            font-size: 12px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        TouchArea {
+                            clicked => { root.cancel-requested(); }
+                        }
+                    }
+
+                    if !root.processing && !root.finished: Rectangle {
+                        horizontal-stretch: 1;
+                        height: 42px;
+                        border-radius: 9px;
+                        background: #00d978;
+
+                        Text {
+                            text: root.confirm-label;
+                            color: #051008;
+                            font-size: 12px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        TouchArea {
+                            clicked => { root.confirm-requested(); }
+                        }
+                    }
+
+                    if root.finished: Rectangle {
+                        horizontal-stretch: 1;
+                        height: 42px;
+                        border-radius: 9px;
+                        background: #173144;
+
+                        Text {
+                            text: root.can-open ? "📂  Buka Berkas Hasil" : "Tutup";
+                            color: #e2e8f0;
+                            font-size: 12px;
+                            font-weight: 650;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        TouchArea {
+                            clicked => {
+                                if root.can-open {
+                                    root.open-requested();
+                                } else {
+                                    root.cancel-requested();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

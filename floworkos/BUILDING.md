@@ -17,7 +17,7 @@ sudo cp -a floworkos/. /opt/floworkos/
 ```
 
 For an existing installation, back it up and merge only reviewed source changes instead of blindly copying over it.
-The ISO builder reads its source files from `/opt/floworkos`, not from the Git checkout. Before building, make sure the reviewed versions of `session/flowork-session.sh`, `system/desktop-app-allowlist.txt`, and `theme/picom-quantum.conf` are staged there; preflight now fails if Cinnamon references remain in those desktop inputs. The user-profile gate, command palette, and on-demand provisioner are Rust/Slint applications; other GTK-backed apps and GTK compatibility settings remain until their replacements are ready.
+The ISO builder reads its source files from `/opt/floworkos`, not from the Git checkout. Before building, make sure the reviewed versions of `session/flowork-session.sh`, `system/desktop-app-allowlist.txt`, and `theme/picom-quantum.conf` are staged there; preflight now fails if Cinnamon references remain in those desktop inputs. The user-profile gate, command palette, on-demand provisioner, and action confirmation HUD are Rust/Slint applications; other GTK-backed apps and GTK compatibility settings remain until their replacements are ready.
 
 ## Build the Slint desktop shell
 

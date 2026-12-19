@@ -523,6 +523,31 @@ check_prerequisites() {
         return 1
     fi
 
+    local action_hud_app="${FLOWORK_ROOT}/apps/flowork-action-hud"
+    local action_hud_binary="${FLOWORK_ROOT}/bin/flowork-action-hud"
+    if [ -x "$action_hud_binary" ] \
+        && file "$action_hud_binary" | grep -q "ELF 64-bit LSB" \
+        && [ -f "${action_hud_app}/Cargo.toml" ] \
+        && [ -f "${action_hud_app}/Cargo.lock" ] \
+        && [ -f "${action_hud_app}/build.sh" ] \
+        && [ -f "${action_hud_app}/build.rs" ] \
+        && [ -f "${action_hud_app}/src/main.rs" ] \
+        && [ -f "${action_hud_app}/ui/main.slint" ] \
+        && grep -Fq 'backend-winit' "${action_hud_app}/Cargo.toml" \
+        && grep -Fq 'renderer-femtovg' "${action_hud_app}/Cargo.toml" \
+        && ! grep -Eiq 'gtk|gdk|webkit|pygobject' "${action_hud_app}/Cargo.toml" "${action_hud_app}/Cargo.lock" \
+        && ! env -u LD_PRELOAD ldd "$action_hud_binary" 2>&1 | grep -Eiq 'libgtk|libgdk' \
+        && grep -Fq 'flowork-action-hud <action> <path1> [path2...]' "${action_hud_app}/README.md"; then
+        if env -u LD_PRELOAD ldd "$action_hud_binary" 2>&1 | grep -q "not found"; then
+            echo "│ [✗] Flowork Action HUD binary has missing shared libraries!"
+            return 1
+        fi
+        echo "│ [✓] GTK-free Rust/Slint Action HUD confirmation : OK"
+    else
+        echo "│ [✗] Flowork Action HUD Rust/Slint build or GTK-free linkage missing!"
+        return 1
+    fi
+
     local palette_app="${FLOWORK_ROOT}/apps/flowork-palette"
     local palette_binary="${FLOWORK_ROOT}/bin/flowork-palette"
     if [ -x "$palette_binary" ] \
@@ -1610,6 +1635,8 @@ opt/floworkos/wm/target/*
 opt/floworkos/wm/target
 opt/floworkos/apps/flowork-start-menu/target/*
 opt/floworkos/apps/flowork-start-menu/target
+opt/floworkos/apps/flowork-action-hud/target/*
+opt/floworkos/apps/flowork-action-hud/target
 opt/floworkos/apps/flowork-files/target/*
 opt/floworkos/apps/flowork-files/target
 opt/floworkos/apps/cutvii/src-tauri/target/*
