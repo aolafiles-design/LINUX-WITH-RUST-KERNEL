@@ -71,31 +71,10 @@ echo "=========================================================="
 if [ -d "$FLOWORK_OS_ROOT/icons" ]; then
   mkdir -p "$HOME/.local/share/icons/hicolor/48x48/apps"
   cp -u "$FLOWORK_OS_ROOT"/icons/*.png "$HOME/.local/share/icons/hicolor/48x48/apps/" 2>/dev/null || true
-  gtk-update-icon-cache -f "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
   if [ -w "/usr/share/pixmaps" ]; then
     cp -u "$FLOWORK_OS_ROOT"/icons/*.png /usr/share/pixmaps/ 2>/dev/null || true
   fi
 fi
-
-# Keep icon, cursor, and font preferences for applications not yet migrated.
-mkdir -p "$HOME/.config/gtk-3.0" "$HOME/.config/xsettingsd"
-cat << 'EOF_GTK3' > "$HOME/.config/gtk-3.0/settings.ini"
-[Settings]
-gtk-icon-theme-name=Flowork-Quantum-Glass
-gtk-cursor-theme-name=Adwaita
-gtk-font-name=Inter 10
-EOF_GTK3
-
-rm -f "$HOME/.gtkrc-2.0"
-
-cat << 'EOF_XSETTINGS' > "$HOME/.config/xsettingsd/xsettingsd.conf"
-Net/IconThemeName "Flowork-Quantum-Glass"
-Gtk/CursorThemeName "Adwaita"
-Gtk/FontName "Inter 10"
-EOF_XSETTINGS
-
-# Remove obsolete GTK theme overrides so applications use their system defaults.
-rm -f "$HOME/.config/gtk-3.0/gtk.css" "$HOME/.config/gtk-4.0/gtk.css"
 
 # 3. Configure the retained X11 fallback window manager with its stock theme.
 FLOWORK_SW_COMPOSITOR=0
@@ -104,8 +83,6 @@ if [ -x "$FLOWORK_OS_ROOT/bin/flowork-compositor" ] && "$FLOWORK_OS_ROOT/bin/flo
 fi
 
 if command -v xfconf-query >/dev/null 2>&1; then
-  xfconf-query -c xsettings -p /Net/IconThemeName -s 'Flowork-Quantum-Glass' --create -t string 2>/dev/null || true
-  xfconf-query -c xsettings -p /Gtk/CursorThemeName -s 'Adwaita' --create -t string 2>/dev/null || true
   xfconf-query -c xfwm4 -p /general/theme -s 'Default' --create -t string 2>/dev/null || true
   xfconf-query -c xfwm4 -p /general/button_layout -s '|HMC' --create -t string 2>/dev/null || true
   xfconf-query -c xfwm4 -p /general/use_compositing -s false --create -t bool 2>/dev/null || true
@@ -230,7 +207,7 @@ fi
 killall -9 plank flowork-muelle-dock flowork-muelle-daemon 2>/dev/null || true
 
 # 8. Clean Desktop & User Directories
-mkdir -p "$HOME/.config/gtk-3.0" "$HOME/Desktop" "$HOME/Documents" "$HOME/Downloads" "$HOME/Music" "$HOME/Pictures" "$HOME/Pictures/Screenshots" "$HOME/Videos" "$HOME/Games" "$HOME/Applications" "$HOME/Audio" "$HOME/Skills"
+mkdir -p "$HOME/Desktop" "$HOME/Documents" "$HOME/Downloads" "$HOME/Music" "$HOME/Pictures" "$HOME/Pictures/Screenshots" "$HOME/Videos" "$HOME/Games" "$HOME/Applications" "$HOME/Audio" "$HOME/Skills"
 cat << 'EOF_DIRS' > "$HOME/.config/user-dirs.dirs"
 XDG_DESKTOP_DIR="$HOME/Desktop"
 XDG_DOWNLOAD_DIR="$HOME/Downloads"
@@ -241,15 +218,6 @@ XDG_MUSIC_DIR="$HOME/Music"
 XDG_PICTURES_DIR="$HOME/Pictures"
 XDG_VIDEOS_DIR="$HOME/Videos"
 EOF_DIRS
-
-# Keep the icon and cursor choices available to applications using GNOME settings.
-gsettings set org.gnome.desktop.interface icon-theme 'Flowork-Quantum-Glass' 2>/dev/null || true
-gsettings set org.gnome.desktop.interface cursor-theme 'Adwaita' 2>/dev/null || true
-gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
-gsettings reset org.gnome.desktop.interface gtk-theme 2>/dev/null || true
-
-# Ensure custom GTK 3.0 CSS is initialized
-
 
 # Clean standard and sovereign Flowork Files bookmarks.
 mkdir -p "$HOME"/{Documents,Downloads,Music,Pictures,Videos,Games,Applications,Audio,Skills} 2>/dev/null || true
@@ -296,11 +264,6 @@ if command -v xprop >/dev/null 2>&1; then
   xprop -root -remove ESETROOT_PMAP_ID 2>/dev/null || true
 fi
 xsetroot -solid "#000000" 2>/dev/null || true
-
-# 10. Start XSettings Daemon (Ultra-Lightweight Theme Engine)
-if command -v xsettingsd >/dev/null 2>&1 && ! pgrep -f "xsettingsd" >/dev/null 2>&1; then
-  xsettingsd &
-fi
 
 # 11. Start Polkit Agent & Network Applet
 if [ -x "/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1" ] && ! pgrep -f "polkit-gnome" >/dev/null 2>&1; then

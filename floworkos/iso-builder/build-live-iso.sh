@@ -284,11 +284,9 @@ check_prerequisites() {
         return 1
     fi
 
-    # 5b. No Flowork GTK theme overrides; retain icon/cursor compatibility and stock XFWM.
-    if ! grep -Eq '^[[:space:]]*gtk-theme-name=' "${FLOWORK_ROOT}/session/flowork-session.sh" \
-        && ! grep -Eq 'Net/ThemeName|gtk-theme-name' "${FLOWORK_ROOT}/theme/apply-flowork-theme.sh" \
+    # 5b. The session runner must not create GTK/XSettings/GNOME user preferences.
+    if ! grep -Eq 'gtk-(theme|icon-theme|cursor-theme|font-name)|gtk-update-icon-cache|xsettingsd|/Gtk/|gsettings .*org\.gnome\.desktop\.interface' "${FLOWORK_ROOT}/session/flowork-session.sh" \
         && ! grep -Eq '^[[:space:]]*theme-name=' "${FLOWORK_ROOT}/system/lightdm/slick-greeter.conf" \
-        && grep -Fxq 'gtk-icon-theme-name=Flowork-Quantum-Glass' "${FLOWORK_ROOT}/session/flowork-session.sh" \
         && grep -q 'value="Default"' /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml 2>/dev/null \
         && grep -Fxq 'cursor-theme-name=Adwaita' "${FLOWORK_ROOT}/system/lightdm/slick-greeter.conf" \
         && [ -f "/usr/share/themes/Default/xfwm4/themerc" ] \
@@ -319,7 +317,7 @@ check_prerequisites() {
         && [ ! -e "${REAL_HOME}/.themes/Flowork-Quantum-Glass" ] \
         && ! find "${REAL_HOME}/.themes" -maxdepth 1 -iname 'WhiteSur*' -print -quit 2>/dev/null | grep -q . \
         && [ ! -e "/etc/gtk-3.0/gtk.css" ]; then
-        echo "│ [✓] Slint palette; legacy GNOME/Cinnamon assets removed; profile GTK overrides sanitized : OK"
+        echo "│ [✓] Slint palette; legacy GNOME/Cinnamon assets removed; session GTK settings retired : OK"
     else
         echo "│ [✗] Legacy GNOME/Cinnamon theme assets or GTK overrides remain!"
         return 1
