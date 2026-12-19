@@ -1985,12 +1985,17 @@ fn launch_folder(location: &str) -> Result<(), String> {
         .filter(|home| !home.is_empty())
         .map(PathBuf::from)
         .ok_or_else(|| "Could not determine the home folder".to_string())?;
+    let files_executable = Path::new("/opt/floworkos/bin/flowork-files");
+    if !files_executable.is_file() {
+        return Err(format!(
+            "Flowork Files is not installed at {}",
+            files_executable.display()
+        ));
+    }
     if location == "computer" {
-        return Command::new("flowork-files")
+        return Command::new(files_executable)
             .arg("--computer")
             .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
             .spawn()
             .map(|_| ())
             .map_err(|error| format!("Could not open Computer in Flowork Files: {error}"));
@@ -1998,12 +2003,10 @@ fn launch_folder(location: &str) -> Result<(), String> {
     let path = folder_shortcut_path(&home, location)?;
     fs::create_dir_all(&path)
         .map_err(|error| format!("Could not create {}: {error}", path.display()))?;
-    let mut command = Command::new("flowork-files");
+    let mut command = Command::new(files_executable);
     command.arg(path);
     command
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
         .spawn()
         .map(|_| ())
         .map_err(|error| format!("Could not open {location} in Flowork Files: {error}"))

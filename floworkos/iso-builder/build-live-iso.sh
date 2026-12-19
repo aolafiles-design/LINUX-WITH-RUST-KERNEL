@@ -554,6 +554,11 @@ check_prerequisites() {
         && grep -Fq 'create-file-requested' "${files_app}/ui/main.slint" \
         && grep -Fq 'entry-selected(int, bool, bool)' "${files_app}/ui/main.slint" \
         && grep -Fq 'select-all-requested' "${files_app}/ui/main.slint" \
+        && grep -Fq 'location-bar.editing-path = true;' "${files_app}/ui/main.slint" \
+        && grep -Fq 'file-toolbar.focus-search = true;' "${files_app}/ui/main.slint" \
+        && grep -Fq 'title: "New File"' "${files_app}/ui/design/components.slint" \
+        && grep -Fq 'title: "New Folder"' "${files_app}/ui/design/components.slint" \
+        && grep -Fq 'resolve_navigation_path' "${files_app}/src/main.rs" \
         && grep -Fq 'always-on-top: true;' "${files_app}/ui/main.slint" \
         && grep -Fq 'ensure_trash_directories' "${files_app}/src/main.rs" \
         && grep -Fq 'restore_from_trash' "${files_app}/src/main.rs" \
@@ -569,6 +574,7 @@ check_prerequisites() {
         && [ -f "${FLOWORK_ROOT}/apps/flowork-computer.desktop" ] \
         && grep -Fq 'root.quick-control-requested("open-files")' "${FLOWORK_ROOT}/theme/themes/MR-FLOW-Slint/ui/components/desktop-header.slint" \
         && grep -Fq 'launch_folder("home")' "${FLOWORK_ROOT}/theme/themes/MR-FLOW-Slint/src/main.rs" \
+        && grep -Fq 'Path::new("/opt/floworkos/bin/flowork-files")' "${FLOWORK_ROOT}/theme/themes/MR-FLOW-Slint/src/main.rs" \
         && grep -Fxq "flowork-files.desktop" "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" \
         && grep -Fxq 'inode/directory=flowork-files.desktop' "${FLOWORK_ROOT}/theme/mimeapps.list" \
         && grep -Fxq 'inode/directory=flowork-files.desktop;' "${FLOWORK_ROOT}/apps/mimeinfo.cache" \

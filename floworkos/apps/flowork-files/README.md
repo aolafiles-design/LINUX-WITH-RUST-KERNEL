@@ -15,12 +15,16 @@ Features:
 - Browse home, common user folders, mounted media, and local filesystem paths.
 - Show the 12 Flowork pillar bookmarks in a native Slint sidebar. Personal
   bookmarks are stored in `~/.config/flowork/bookmarks`.
-- Navigate with back, forward, parent, path entry, and sidebar locations.
+- Navigate with back, forward, parent, sidebar locations, or an editable path
+  field. Click the path edit icon or press Ctrl+L to enter a path; press Enter
+  to open it. Relative paths are resolved from the current folder.
+- Search file and folder names in the current folder with the toolbar search
+  field or Ctrl+F.
 - Open files through the system's default application using `gio open`.
-- Create empty files and folders by name.
+- Create empty files and folders by name from the right-click context menu.
 - Select items individually, add/remove with Ctrl-click, select ranges with
-  Shift-click, and select or clear all visible items. Ctrl+A/C/X/V, Delete,
-  F2, and Ctrl+Shift+N are also supported.
+  Shift-click, and select or clear all visible items. Ctrl+A/C/X/V, Ctrl+F,
+  Ctrl+L, Delete, and F2 are also supported.
 - Copy, cut, paste, move to Trash, permanently delete, and create ZIP archives
   for selected items. ZIP archives extract into a new sibling folder; unsafe
   archive paths and symbolic links are rejected.

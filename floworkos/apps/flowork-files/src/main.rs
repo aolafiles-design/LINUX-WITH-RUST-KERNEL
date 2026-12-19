@@ -184,6 +184,15 @@ fn decode_file_uri(uri: &str) -> Result<PathBuf, String> {
     Ok(PathBuf::from(path))
 }
 
+fn resolve_navigation_path(value: &str, current_dir: &Path) -> Result<PathBuf, String> {
+    let path = decode_file_uri(value)?;
+    Ok(if path.is_absolute() {
+        path
+    } else {
+        current_dir.join(path)
+    })
+}
+
 fn encode_file_uri(path: &Path) -> String {
     let path = path.to_string_lossy();
     let mut uri = String::from("file://");
@@ -1203,7 +1212,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let path = match path.as_str() {
                     "home" | "desktop" | "documents" | "downloads" | "music" | "pictures"
                     | "videos" | "trash" | "computer" | "media" => resolve_location(path.as_str()),
-                    _ => decode_file_uri(path.as_str()),
+                    _ => {
+                        let current_dir = state.borrow().current_dir.clone();
+                        resolve_navigation_path(path.as_str(), &current_dir)
+                    }
                 };
                 let path = match path {
                     Ok(path) => path,
@@ -1692,6 +1704,19 @@ mod tests {
         assert_eq!(
             decode_file_uri("file:///tmp/Flowork%20Files").expect("URI decodes"),
             PathBuf::from("/tmp/Flowork Files")
+        );
+    }
+
+    #[test]
+    fn resolves_relative_address_paths_from_the_current_folder() {
+        let current_dir = PathBuf::from("/tmp/Flowork Files");
+        assert_eq!(
+            resolve_navigation_path("subfolder", &current_dir).expect("path resolves"),
+            current_dir.join("subfolder")
+        );
+        assert_eq!(
+            resolve_navigation_path("/var/tmp", &current_dir).expect("absolute path resolves"),
+            PathBuf::from("/var/tmp")
         );
     }
 

@@ -82,7 +82,23 @@ export component MainWindow inherits Window {
     forward-focus: app-key-handler;
     app-key-handler := FocusScope {
         capture-key-pressed(event) => {
-            if !file-toolbar.search-focused
+            if (event.modifiers.control || event.modifiers.meta)
+                && (event.text == "l" || event.text == "L")
+                && !root.rename-dialog-open
+                && !root.new-folder-dialog-open
+                && !root.new-file-dialog-open {
+                location-bar.edit-text = root.current-path;
+                location-bar.editing-path = true;
+                EventResult.accept
+            } else if (event.modifiers.control || event.modifiers.meta)
+                && (event.text == "f" || event.text == "F")
+                && !root.rename-dialog-open
+                && !root.new-folder-dialog-open
+                && !root.new-file-dialog-open {
+                file-toolbar.focus-search = true;
+                EventResult.accept
+            } else if !file-toolbar.search-focused
+                && !location-bar.editing-path
                 && !root.rename-dialog-open
                 && !root.new-folder-dialog-open
                 && !root.new-file-dialog-open {
@@ -97,11 +113,6 @@ export component MainWindow inherits Window {
                     EventResult.accept
                 } else if (event.modifiers.control || event.modifiers.meta) && (event.text == "v" || event.text == "V") {
                     root.action-requested("paste");
-                    EventResult.accept
-                } else if (event.modifiers.control || event.modifiers.meta) && event.modifiers.shift && (event.text == "n" || event.text == "N") {
-                    root.new-folder-name = "New Folder";
-                    root.new-folder-error = "";
-                    root.new-folder-dialog-open = true;
                     EventResult.accept
                 } else if event.text == Key.Delete {
                     root.action-requested("trash");
@@ -132,7 +143,7 @@ export component MainWindow inherits Window {
             open-settings => { root.settings-dialog-open = true; }
             }
 
-            BreadcrumbBar {
+            location-bar := BreadcrumbBar {
             crumbs: root.crumbs;
             can-back: root.can-back;
             can-forward: root.can-forward;
@@ -185,16 +196,6 @@ export component MainWindow inherits Window {
                     inspector-open: root.inspector-open;
                     sort-menu-open: root.sort-menu-open;
                     search-changed(query) => { root.search-changed(query); }
-                    open-new-folder => {
-                        root.new-folder-name = "New Folder";
-                        root.new-folder-error = "";
-                        root.new-folder-dialog-open = true;
-                    }
-                    open-new-file => {
-                        root.new-file-name = "New File.txt";
-                        root.new-file-error = "";
-                        root.new-file-dialog-open = true;
-                    }
                     select-all => {
                         if root.selected-count > 0 {
                             root.clear-selection-requested();
@@ -213,6 +214,43 @@ export component MainWindow inherits Window {
                     vertical-stretch: 1;
                     background: transparent;
                     clip: true;
+
+                    background-context-menu := ContextMenuArea {
+                        width: parent.width;
+                        height: parent.height;
+                        Menu {
+                            if !root.is-trash: MenuItem {
+                                title: "New File";
+                                activated => {
+                                    root.new-file-name = "New File.txt";
+                                    root.new-file-error = "";
+                                    root.new-file-dialog-open = true;
+                                }
+                            }
+                            if !root.is-trash: MenuItem {
+                                title: "New Folder";
+                                activated => {
+                                    root.new-folder-name = "New Folder";
+                                    root.new-folder-error = "";
+                                    root.new-folder-dialog-open = true;
+                                }
+                            }
+                            MenuSeparator {}
+                            MenuItem {
+                                title: "Paste";
+                                activated => { root.action-requested("paste"); }
+                            }
+                        }
+                        TouchArea {
+                            width: 100%;
+                            height: 100%;
+                            pointer-event(event) => {
+                                if event.button == PointerEventButton.right && event.kind == PointerEventKind.down {
+                                    background-context-menu.show({ x: self.mouse-x, y: self.mouse-y });
+                                }
+                            }
+                        }
+                    }
 
                     if root.entries.length == 0: VerticalLayout {
                         alignment: center;
@@ -252,7 +290,15 @@ export component MainWindow inherits Window {
                                 if !entry.selected {
                                     root.entry-selected(index, false, false);
                                 }
-                                if action == "rename" || action == "properties" {
+                                if action == "new-file" {
+                                    root.new-file-name = "New File.txt";
+                                    root.new-file-error = "";
+                                    root.new-file-dialog-open = true;
+                                } else if action == "new-folder" {
+                                    root.new-folder-name = "New Folder";
+                                    root.new-folder-error = "";
+                                    root.new-folder-dialog-open = true;
+                                } else if action == "rename" || action == "properties" {
                                     root.rename-requested();
                                 } else {
                                     root.action-requested(action);
@@ -287,7 +333,15 @@ export component MainWindow inherits Window {
                                         if !entry.selected {
                                             root.entry-selected(index, false, false);
                                         }
-                                        if action == "rename" || action == "properties" {
+                                        if action == "new-file" {
+                                            root.new-file-name = "New File.txt";
+                                            root.new-file-error = "";
+                                            root.new-file-dialog-open = true;
+                                        } else if action == "new-folder" {
+                                            root.new-folder-name = "New Folder";
+                                            root.new-folder-error = "";
+                                            root.new-folder-dialog-open = true;
+                                        } else if action == "rename" || action == "properties" {
                                             root.rename-requested();
                                         } else {
                                             root.action-requested(action);
