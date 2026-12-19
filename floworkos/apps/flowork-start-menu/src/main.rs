@@ -942,20 +942,20 @@ mod tests {
 
     #[test]
     fn icon_names_keep_dots_unless_they_have_a_known_file_extension() {
-        let icon = PathBuf::from("/icons/gnome-app.svg");
+        let icon = PathBuf::from("/icons/vendor-app.svg");
         let icons = HashMap::from([
             (
-                "org.gnome.FileRoller".to_owned(),
-                PathBuf::from("/icons/file-roller.svg"),
+                "org.flowork.ArchiveViewer".to_owned(),
+                PathBuf::from("/icons/archive-viewer.svg"),
             ),
-            ("gnome-app".to_owned(), icon.clone()),
+            ("vendor-app".to_owned(), icon.clone()),
         ]);
 
         assert_eq!(
-            resolve_icon(Some("org.gnome.FileRoller"), &icons),
-            Some(PathBuf::from("/icons/file-roller.svg"))
+            resolve_icon(Some("org.flowork.ArchiveViewer"), &icons),
+            Some(PathBuf::from("/icons/archive-viewer.svg"))
         );
-        assert_eq!(resolve_icon(Some("gnome-app.svg"), &icons), Some(icon));
+        assert_eq!(resolve_icon(Some("vendor-app.svg"), &icons), Some(icon));
     }
 
     #[test]

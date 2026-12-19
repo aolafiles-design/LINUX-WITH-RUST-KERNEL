@@ -364,6 +364,26 @@ check_prerequisites() {
         return 1
     fi
 
+    local legacy_desktop_packages
+    legacy_desktop_packages="$(
+        dpkg-query -W -f='${db:Status-Abbrev} ${binary:Package}\n' 2>/dev/null \
+            | awk '$1 ~ /^ii/ {print $2}' \
+            | grep -E '^(cinnamon|gnome|gir1\.2-gtk|libgtk|python3-gi$|file-roller|baobab|eog|evince)' \
+            | sort -u || true
+    )"
+    if grep -Eiq 'org\.gnome\.|gnome-system-monitor|file-roller\.desktop' \
+        "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" \
+        "${FLOWORK_ROOT}/theme/mimeapps.list" \
+        "${FLOWORK_ROOT}/theme/picom-quantum.conf"; then
+        echo "│ [✗] GNOME launchers, MIME defaults, or compositor rules remain in desktop sources!"
+        return 1
+    elif [ -n "$legacy_desktop_packages" ]; then
+        echo "│ [✗] Cinnamon/GNOME/GTK packages would be included in the live image:"
+        printf '%s\n' "$legacy_desktop_packages" | sed 's/^/│     /'
+        return 1
+    fi
+    echo "│ [✓] Cinnamon, GNOME, GTK packages and GNOME launchers excluded : OK"
+
     local removed_component
     for removed_component in \
         "bin/flowork-app-manager" \
