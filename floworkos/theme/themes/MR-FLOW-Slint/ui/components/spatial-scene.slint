@@ -3,11 +3,14 @@ import { Theme } from "../theme.slint";
 component SceneArtworkLayer inherits Rectangle {
     in property <float> s: 1.0;
     in property <image> layer-image;
+    in property <image> sticker-glow;
     in property <length> layer-x: 0px;
     in property <length> layer-y: 0px;
     in property <length> layer-w: 0px;
     in property <length> layer-h: 0px;
     in property <bool> interactive: false;
+    in property <float> layer-opacity: 0.42;
+    in property <bool> sticker-style: false;
     in property <string> location: "";
     callback selected(string);
 
@@ -15,25 +18,39 @@ component SceneArtworkLayer inherits Rectangle {
     height: 1080px * root.s;
     background: transparent;
 
-    Rectangle {
+    if root.sticker-style : Image {
         x: root.layer-x * root.s;
         y: root.layer-y * root.s;
         width: root.layer-w * root.s;
         height: root.layer-h * root.s;
-        background: @radial-gradient(ellipse, #48eaff55 0%, #32b9ff20 60%, #00000000 100%);
+        source: root.sticker-glow;
+        image-fit: fill;
+        opacity: layer-hover.has-hover ? 1.0 : 0.76;
+        animate opacity { duration: 420ms; easing: ease-out; }
+    }
+
+    Rectangle {
+        x: (root.layer-x - root.layer-w * 0.12) * root.s;
+        y: (root.layer-y - root.layer-h * 0.12) * root.s;
+        width: root.layer-w * 1.24 * root.s;
+        height: root.layer-h * 1.24 * root.s;
+        background: @radial-gradient(ellipse, #7d89ff38 0%, #555fd42b 42%, #3e50c510 72%, #00000000 100%);
         opacity: root.interactive && layer-hover.has-hover ? 1.0 : 0.0;
-        animate opacity { duration: 180ms; easing: ease-out; }
+        animate opacity { duration: 420ms; easing: ease-out; }
     }
 
     Image {
-        x: root.layer-x * root.s;
-        y: root.layer-y * root.s;
-        width: root.layer-w * root.s;
-        height: root.layer-h * root.s;
+        x: (root.layer-x - (layer-hover.has-hover ? root.layer-w * 0.009 : 0px)) * root.s;
+        y: (root.layer-y - (layer-hover.has-hover ? 3px : 0px)) * root.s;
+        width: root.layer-w * (layer-hover.has-hover ? 1.018 : 1.0) * root.s;
+        height: root.layer-h * (layer-hover.has-hover ? 1.018 : 1.0) * root.s;
         source: root.layer-image;
         image-fit: fill;
-        opacity: !root.interactive || !layer-hover.has-hover ? 0.88 : 1.0;
-        animate opacity { duration: 180ms; easing: ease-out; }
+        opacity: root.interactive
+            ? (layer-hover.has-hover ? 0.66 : 0.42)
+            : root.layer-opacity;
+        animate x, y, width, height { duration: 420ms; easing: ease-out; }
+        animate opacity { duration: 420ms; easing: ease-out; }
     }
 
     layer-hover := TouchArea {
@@ -83,9 +100,32 @@ component SceneCable inherits Rectangle {
         viewbox-height: 1080;
         fill: transparent;
         stroke: root.glow-color;
-        stroke-width: 11px * root.s;
-        opacity: root.lit ? 0.6 : 0.0;
-        animate opacity { duration: 150ms; easing: ease-out; }
+        stroke-width: 46px * root.s;
+        opacity: root.lit ? 0.14 : 0.0;
+        animate opacity { duration: 420ms; easing: ease-out; }
+        MoveTo { x: root.x0; y: root.y0; }
+        CubicTo {
+            control-1-x: root.control-1-x;
+            control-1-y: root.control-1-y;
+            control-2-x: root.control-2-x;
+            control-2-y: root.control-2-y;
+            x: root.x1;
+            y: root.y1;
+        }
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 2560;
+        viewbox-height: 1080;
+        fill: transparent;
+        stroke: root.glow-color;
+        stroke-width: 22px * root.s;
+        opacity: root.lit ? 0.22 : 0.0;
+        animate opacity { duration: 420ms; easing: ease-out; }
         MoveTo { x: root.x0; y: root.y0; }
         CubicTo {
             control-1-x: root.control-1-x;
@@ -106,9 +146,9 @@ component SceneCable inherits Rectangle {
         viewbox-height: 1080;
         fill: transparent;
         stroke: root.core-color;
-        stroke-width: 3px * root.s;
-        opacity: root.lit ? 1.0 : 0.0;
-        animate opacity { duration: 150ms; easing: ease-out; }
+        stroke-width: 2px * root.s;
+        opacity: root.lit ? 0.62 : 0.0;
+        animate opacity { duration: 420ms; easing: ease-out; }
         MoveTo { x: root.x0; y: root.y0; }
         CubicTo {
             control-1-x: root.control-1-x;
@@ -126,9 +166,9 @@ component SceneCable inherits Rectangle {
         width: 36px * root.s;
         height: 36px * root.s;
         border-radius: 18px * root.s;
-        background: @radial-gradient(circle, root.core-color 0%, root.glow-color 42%, #00000000 100%);
-        opacity: root.lit ? 0.95 : 0.0;
-        animate opacity { duration: 150ms; easing: ease-out; }
+        background: @radial-gradient(circle, root.core-color 0%, root.glow-color 26%, #747cff88 54%, #00000000 100%);
+        opacity: root.lit ? 0.72 : 0.0;
+        animate opacity { duration: 420ms; easing: ease-out; }
     }
 
     cable-sensor-start := TouchArea {
@@ -204,21 +244,25 @@ export component SpatialScene inherits Rectangle {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/scene-landscape.png");
         layer-x: 47.25px; layer-y: 396.56px; layer-w: 2105px; layer-h: 683px;
+        layer-opacity: 0.28;
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/scene-wire-grid.png");
         layer-x: 627.77px; layer-y: 329.91px; layer-w: 1483px; layer-h: 404px;
+        layer-opacity: 0.16;
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/scene-cyan-routes.png");
         layer-x: 594.01px; layer-y: 410.91px; layer-w: 1186px; layer-h: 476px;
+        layer-opacity: 0.24;
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/scene-gold-routes.png");
         layer-x: 318.95px; layer-y: 455.62px; layer-w: 1972px; layer-h: 538px;
+        layer-opacity: 0.12;
     }
 
     SceneCable {
@@ -254,91 +298,111 @@ export component SpatialScene inherits Rectangle {
     SceneCable {
         s: root.s; x0: 1692; y0: 766; control-1-x: 1802; control-1-y: 800;
         control-2-x: 1922; control-2-y: 828; x1: 2048; y1: 852; sensor-x: 1764; sensor-y: 788;
-        glow-color: #f59e0b; core-color: #fef3c7;
+        glow-color: #8988ef; core-color: #e2e0ff;
     }
     SceneCable {
         s: root.s; x0: 1774; y0: 522; control-1-x: 1882; control-1-y: 484;
         control-2-x: 1982; control-2-y: 514; x1: 2064; y1: 576; sensor-x: 1916; sensor-y: 500;
-        glow-color: #fbbf24; core-color: #fef9c3;
+        glow-color: #a09af5; core-color: #ecebff;
     }
 
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/object-games.png");
+        sticker-glow: @image-url("../../assets/scene-layers/sticker-glows/object-games.png");
         layer-x: 62.44px; layer-y: 740.81px; layer-w: 620px; layer-h: 339px;
         interactive: true;
+        sticker-style: true;
         location: "games";
         selected(location) => { root.folder-selected(location); }
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/object-desktop.png");
+        sticker-glow: @image-url("../../assets/scene-layers/sticker-glows/object-desktop.png");
         layer-x: 553.51px; layer-y: 383.91px; layer-w: 362px; layer-h: 333px;
         interactive: true;
+        sticker-style: true;
         location: "desktop";
         selected(location) => { root.folder-selected(location); }
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/object-applications.png");
+        sticker-glow: @image-url("../../assets/scene-layers/sticker-glows/object-applications.png");
         layer-x: 818.46px; layer-y: 368.72px; layer-w: 290px; layer-h: 264px;
         interactive: true;
+        sticker-style: true;
         location: "applications";
         selected(location) => { root.folder-selected(location); }
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/object-pictures.png");
+        sticker-glow: @image-url("../../assets/scene-layers/sticker-glows/object-pictures.png");
         layer-x: 495.29px; layer-y: 580.5px; layer-w: 546px; layer-h: 348px;
         interactive: true;
+        sticker-style: true;
         location: "pictures";
         selected(location) => { root.folder-selected(location); }
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/object-audio.png");
+        sticker-glow: @image-url("../../assets/scene-layers/sticker-glows/object-audio.png");
         layer-x: 842.08px; layer-y: 750.94px; layer-w: 336px; layer-h: 186px;
         interactive: true;
+        sticker-style: true;
         location: "audio";
         selected(location) => { root.folder-selected(location); }
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/object-videos.png");
+        sticker-glow: @image-url("../../assets/scene-layers/sticker-glows/object-videos.png");
         layer-x: 1393.91px; layer-y: 317.25px; layer-w: 378px; layer-h: 354px;
         interactive: true;
+        sticker-style: true;
         location: "videos";
         selected(location) => { root.folder-selected(location); }
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/object-downloads.png");
+        sticker-glow: @image-url("../../assets/scene-layers/sticker-glows/object-downloads.png");
         layer-x: 1594.73px; layer-y: 249.75px; layer-w: 224px; layer-h: 338px;
         interactive: true;
+        sticker-style: true;
         location: "downloads";
         selected(location) => { root.folder-selected(location); }
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/object-screenshots.png");
+        sticker-glow: @image-url("../../assets/scene-layers/sticker-glows/object-screenshots.png");
         layer-x: 1680.79px; layer-y: 396.56px; layer-w: 313px; layer-h: 293px;
         interactive: true;
+        sticker-style: true;
         location: "screenshots";
         selected(location) => { root.folder-selected(location); }
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/object-documents.png");
+        sticker-glow: @image-url("../../assets/scene-layers/sticker-glows/object-documents.png");
         layer-x: 1733.95px; layer-y: 622.69px; layer-w: 330px; layer-h: 233px;
         interactive: true;
+        sticker-style: true;
         location: "documents";
         selected(location) => { root.folder-selected(location); }
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/object-skills.png");
+        sticker-glow: @image-url("../../assets/scene-layers/sticker-glows/object-skills.png");
         layer-x: 1417.53px; layer-y: 713.81px; layer-w: 607px; layer-h: 299px;
         interactive: true;
+        sticker-style: true;
         location: "skills";
         selected(location) => { root.folder-selected(location); }
     }

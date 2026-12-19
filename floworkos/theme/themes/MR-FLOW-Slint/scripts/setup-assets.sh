@@ -43,6 +43,26 @@ for layer in "${scene_layers[@]}"; do
   fi
 done
 
+sticker_layers=(
+  object-games.png \
+  object-desktop.png \
+  object-applications.png \
+  object-pictures.png \
+  object-audio.png \
+  object-videos.png \
+  object-downloads.png \
+  object-screenshots.png \
+  object-documents.png \
+  object-skills.png
+)
+for layer in "${sticker_layers[@]}"; do
+  if [[ ! -s "$ASSETS_DIR/sticker-glows/$layer" ]]; then
+    printf 'Required sticker glow asset is missing or empty: %s\n' "$ASSETS_DIR/sticker-glows/$layer" >&2
+    printf 'Regenerate scene layers with scripts/crop-scene-assets.py.\n' >&2
+    exit 1
+  fi
+done
+
 legacy_layers=(
   menu-tree.png
   btn-1-vocal.png

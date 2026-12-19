@@ -2,7 +2,7 @@
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageFilter
 
 SOURCE_LAYERS = {
     "Gemini_Generated_Image (1).png": "object-desktop.png",
@@ -24,6 +24,47 @@ SOURCE_SIZE = (3034, 1280)
 CANVAS_SIZE = (2560, 1080)
 PADDING = 24
 ALPHA_THRESHOLD = 8
+
+
+def create_sticker_glow(image: Image.Image, output_path: Path) -> None:
+    alpha = image.getchannel("A")
+    silhouette = alpha.point(lambda value: 255 if value >= 24 else 0)
+    expanded = silhouette.filter(ImageFilter.MaxFilter(13))
+
+    def tinted_layer(mask: Image.Image, color: tuple[int, int, int], strength: int) -> Image.Image:
+        layer_alpha = mask.point(lambda value: value * strength // 255)
+        layer = Image.new("RGBA", image.size, (*color, 0))
+        layer.putalpha(layer_alpha)
+        return layer
+
+    glow_mask = expanded.filter(ImageFilter.GaussianBlur(11))
+    shadow_mask = expanded.filter(ImageFilter.GaussianBlur(6))
+    shadow_offset = Image.new("L", image.size)
+    shadow_offset.paste(shadow_mask, (0, 5))
+    outline = ImageChops.subtract(expanded, silhouette)
+
+    glow = tinted_layer(glow_mask, (115, 128, 255), 112)
+    shadow = tinted_layer(shadow_offset, (20, 25, 72), 128)
+    sticker_edge = tinted_layer(outline, (207, 215, 255), 150)
+    result = Image.new("RGBA", image.size)
+    result.alpha_composite(shadow)
+    result.alpha_composite(glow)
+    result.alpha_composite(sticker_edge)
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    result.save(output_path, format="PNG", optimize=True)
+
+
+def generate_sticker_glows(assets_dir: Path) -> None:
+    object_layers = sorted(assets_dir.glob("object-*.png"))
+    if not object_layers:
+        raise FileNotFoundError(f"No object scene layers found in {assets_dir}")
+
+    for layer_path in object_layers:
+        image = Image.open(layer_path).convert("RGBA")
+        output_path = assets_dir / "sticker-glows" / layer_path.name
+        create_sticker_glow(image, output_path)
+        print(f"{output_path.relative_to(assets_dir)}: {output_path.stat().st_size:,} bytes")
 
 
 def crop_layers(source_dir: Path, output_dir: Path) -> None:
@@ -80,6 +121,11 @@ def crop_layer(
     resized = cropped.resize(output_size, Image.Resampling.LANCZOS)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     resized.save(output_path, format="PNG", optimize=True)
+    if output_path.name.startswith("object-"):
+        create_sticker_glow(
+            resized,
+            output_path.parent / "sticker-glows" / output_path.name,
+        )
 
     position = (round(left * scale_x, 2), round(top * scale_y, 2))
     dimensions = (output_size[0], output_size[1])
@@ -93,7 +139,9 @@ def crop_layer(
 
 if __name__ == "__main__":
     assets_dir = Path(__file__).resolve().parents[1] / "assets" / "scene-layers"
-    if len(sys.argv) == 3 and sys.argv[1] in ("--games", "--screenshot"):
+    if len(sys.argv) == 2 and sys.argv[1] == "--generate-sticker-glows":
+        generate_sticker_glows(assets_dir)
+    elif len(sys.argv) == 3 and sys.argv[1] in ("--games", "--screenshot"):
         layer = "object-games.png" if sys.argv[1] == "--games" else "object-screenshots.png"
         crop_layer(
             Path(sys.argv[2]).expanduser(),
@@ -114,5 +162,6 @@ if __name__ == "__main__":
     else:
         raise SystemExit(
             "Usage: crop-scene-assets.py [source-directory output-directory] "
-            "| --games source-image | --screenshot source-image"
+            "| --games source-image | --screenshot source-image "
+            "| --generate-sticker-glows"
         )

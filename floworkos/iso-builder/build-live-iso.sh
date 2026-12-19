@@ -230,6 +230,11 @@ check_prerequisites() {
         object-documents.png object-skills.png scene-landscape.png scene-cyan-routes.png
         scene-gold-routes.png scene-wire-grid.png
     )
+    local sticker_layers=(
+        object-games.png object-desktop.png object-applications.png object-pictures.png
+        object-audio.png object-videos.png object-downloads.png object-screenshots.png
+        object-documents.png object-skills.png
+    )
     local scene_ready=1
     if [ ! -f "$spatial_scene" ] \
         || ! grep -Fq 'folder-selected(string)' "$spatial_scene" \
@@ -257,6 +262,12 @@ check_prerequisites() {
     local layer
     for layer in "${scene_layers[@]}"; do
         if [ ! -s "${scene_assets}/${layer}" ]; then
+            scene_ready=0
+            break
+        fi
+    done
+    for layer in "${sticker_layers[@]}"; do
+        if [ ! -s "${scene_assets}/sticker-glows/${layer}" ]; then
             scene_ready=0
             break
         fi
