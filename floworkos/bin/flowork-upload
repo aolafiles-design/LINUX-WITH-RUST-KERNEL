@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
-"""Mirror the canonical Flowork PC tree into the official Git repository."""
+"""Mirror the canonical Flowork PC tree to the configured GitHub repository."""
 
 import argparse
 import hashlib
 import os
 import re
+import shlex
 import shutil
+import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
+from urllib.parse import urlparse
 
 
 SOURCE_DIR = Path("/opt/floworkos")
 DEFAULT_MARKER = Path.home() / "Downloads" / "Downloads" / "REPO.MD"
+DEFAULT_ENV_FILE = Path.home() / "Downloads" / "Downloads" / "uploader.env"
 MAX_FILE_BYTES = 95 * 1024 * 1024
 EXCLUDED_DIRS = {
     ".cache",
@@ -40,8 +45,8 @@ def fail(message):
     raise SystemExit(1)
 
 
-def run(args, *, cwd=None, check=True, **kwargs):
-    result = subprocess.run(args, cwd=cwd, text=True, **kwargs)
+def run(args, *, cwd=None, check=True, env=None, **kwargs):
+    result = subprocess.run(args, cwd=cwd, text=True, env=env, **kwargs)
     if check and result.returncode:
         details = result.stderr.strip() if result.stderr else result.stdout.strip()
         suffix = f"\n{details}" if details else ""
@@ -49,13 +54,95 @@ def run(args, *, cwd=None, check=True, **kwargs):
     return result
 
 
-def git(repo, *args, check=True, **kwargs):
-    return run(["git", "-C", str(repo), *args], check=check, **kwargs)
+def git(repo, *args, check=True, env=None, **kwargs):
+    return run(["git", "-C", str(repo), *args], check=check, env=env, **kwargs)
 
 
 def normalize_remote(url):
     match = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?$", url.strip())
     return match.group(1).lower() if match else ""
+
+
+def load_uploader_env(path):
+    if not path.is_file():
+        fail(f"Uploader environment file not found: {path}")
+    values = {}
+    allowed = {"GITHUB_REPO_URL", "GITHUB_TOKEN", "AUTO_PUSH"}
+    for line_number, raw_line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:].lstrip()
+        if "=" not in line:
+            fail(f"Invalid uploader environment entry at {path}:{line_number}")
+        key, raw_value = line.split("=", 1)
+        key = key.strip()
+        if key not in allowed:
+            fail(f"Unsupported uploader environment key at {path}:{line_number}: {key}")
+        if key in values:
+            fail(f"Duplicate uploader environment key at {path}:{line_number}: {key}")
+        try:
+            parsed = shlex.split(raw_value, comments=True, posix=True)
+        except ValueError:
+            fail(f"Invalid quoted value at {path}:{line_number}")
+        if len(parsed) > 1:
+            fail(f"Uploader environment values must not contain unquoted spaces at {path}:{line_number}")
+        values[key] = parsed[0] if parsed else ""
+
+    repo_url = values.get("GITHUB_REPO_URL", "").strip()
+    parsed_url = urlparse(repo_url)
+    try:
+        port = parsed_url.port
+    except ValueError:
+        fail(f"GITHUB_REPO_URL must use a valid GitHub HTTPS URL in {path}")
+    if (
+        parsed_url.scheme != "https"
+        or parsed_url.hostname != "github.com"
+        or parsed_url.username is not None
+        or parsed_url.password is not None
+        or port is not None
+        or parsed_url.query
+        or parsed_url.fragment
+        or not re.fullmatch(r"/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:\.git)?", parsed_url.path)
+    ):
+        fail(f"GITHUB_REPO_URL must be an HTTPS GitHub repository URL in {path}")
+    push_value = values.get("AUTO_PUSH", "true").lower()
+    if push_value not in {"true", "false", "1", "0", "yes", "no"}:
+        fail(f"AUTO_PUSH must be true or false in {path}")
+    token = values.get("GITHUB_TOKEN", "").strip()
+    if token and stat.S_IMODE(path.stat().st_mode) & 0o077:
+        fail(f"Uploader environment file permissions are too open; run chmod 600 {path}")
+    return repo_url, token, push_value in {"true", "1", "yes"}
+
+
+def askpass_environment(token):
+    directory = tempfile.TemporaryDirectory(prefix="flowork-git-auth-")
+    os.chmod(directory.name, 0o700)
+    token_file = Path(directory.name) / "token"
+    token_file.write_text(token + "\n", encoding="utf-8")
+    os.chmod(token_file, 0o600)
+    askpass = Path(directory.name) / "askpass"
+    askpass.write_text(
+        "#!/bin/sh\n"
+        "case \"$1\" in\n"
+        "  *Username*) printf '%s\\n' 'x-access-token' ;;\n"
+        "  *Password*) cat \"$FLOWORK_GIT_TOKEN_FILE\" ;;\n"
+        "  *) exit 1 ;;\n"
+        "esac\n",
+        encoding="utf-8",
+    )
+    os.chmod(askpass, 0o700)
+    environment = os.environ.copy()
+    environment.update(
+        {
+            "FLOWORK_GIT_TOKEN_FILE": str(token_file),
+            "GIT_ASKPASS": str(askpass),
+            "GIT_ASKPASS_REQUIRE": "force",
+            "GIT_TERMINAL_PROMPT": "0",
+        }
+    )
+    return directory, environment
 
 
 def discover_repo(args):
@@ -195,17 +282,16 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="show the full mirror plan without changing files")
     parser.add_argument("--message", "-m", help="commit message")
     parser.add_argument("--repo-dir", help="override the local checkout recorded in REPO.MD")
-    parser.add_argument(
-        "--expected-origin",
-        help="explicitly pin the destination's origin URL and use it instead of the REPO.MD repository marker",
-    )
+    parser.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE, help="private repository URL/token settings")
     parser.add_argument(
         "--exclude-path",
         action="append",
         default=[],
         help="leave a repository-relative floworkos/ path untouched by mirroring (can be repeated)",
     )
-    parser.add_argument("--no-push", action="store_true", help="sync and commit locally without pushing")
+    push_choice = parser.add_mutually_exclusive_group()
+    push_choice.add_argument("--push", action="store_true", help="push the mirror commit to the GitHub URL in uploader.env")
+    push_choice.add_argument("--no-push", action="store_true", help="commit locally without pushing")
     parser.add_argument(
         "--resume-partial-sync",
         action="store_true",
@@ -213,6 +299,8 @@ def main():
     )
     args = parser.parse_args()
 
+    repo_url_from_env, github_token, auto_push = load_uploader_env(args.env_file.expanduser())
+    push = args.push or (auto_push and not args.no_push)
     repo = discover_repo(args)
     destination = repo / "floworkos"
     if not SOURCE_DIR.is_dir():
@@ -223,18 +311,9 @@ def main():
     if top != repo:
         fail(f"Repository path is not its Git root: {repo} (root is {top})")
 
-    repo_url = git(repo, "remote", "get-url", "origin", capture_output=True).stdout.strip()
-    expected = normalize_remote(repo_url)
-    if args.expected_origin:
-        expected_origin = normalize_remote(args.expected_origin)
-        if not expected_origin or expected != expected_origin:
-            fail(f"origin points to {repo_url}, but the explicitly configured destination is {args.expected_origin}")
-    else:
-        marker_text = DEFAULT_MARKER.read_text(encoding="utf-8") if DEFAULT_MARKER.is_file() else ""
-        marker_match = re.search(r"https://github\.com/([^\s/]+/[^\s/]+)", marker_text)
-        marker_repo = marker_match.group(1).removesuffix(".git").lower() if marker_match else "mrflowork/agent-desktop"
-        if expected != marker_repo:
-            fail(f"origin points to {repo_url}, but REPO.MD specifies github.com/{marker_repo}")
+    origin_url = git(repo, "remote", "get-url", "origin", capture_output=True).stdout.strip()
+    if normalize_remote(repo_url_from_env) != normalize_remote(origin_url):
+        print(f"Configured GitHub destination: {repo_url_from_env} (checkout origin remains {origin_url})")
     excluded_paths = set()
     for path in args.exclude_path:
         normalized = Path(path).as_posix()
@@ -245,11 +324,27 @@ def main():
     if branch != "main":
         fail(f"Expected branch main, found {branch!r}")
 
-    if not args.dry_run and not args.no_push:
-        git(repo, "fetch", "--quiet", "origin", "main")
-        ancestry = git(repo, "merge-base", "--is-ancestor", "origin/main", "HEAD", check=False)
-        if ancestry.returncode:
-            fail("Local main is behind or diverged from origin/main; reconcile the branch before syncing.")
+    if push and not args.dry_run and not github_token:
+        fail(f"GITHUB_TOKEN is empty in {args.env_file}; refusing to sync without the configured GitHub credential.")
+    auth_directory = None
+    auth_environment = None
+    if push and not args.dry_run:
+        auth_directory, auth_environment = askpass_environment(github_token)
+        remote = git(
+            repo,
+            "ls-remote",
+            "--heads",
+            repo_url_from_env,
+            "refs/heads/main",
+            capture_output=True,
+            env=auth_environment,
+        ).stdout.strip()
+        if remote:
+            remote_commit = remote.split()[0]
+            ancestry = git(repo, "merge-base", "--is-ancestor", remote_commit, "HEAD", check=False)
+            if ancestry.returncode:
+                auth_directory.cleanup()
+                fail("Configured GitHub main is not an ancestor of local main; refusing a non-fast-forward push.")
 
     status = git(repo, "status", "--porcelain", "--", "floworkos", capture_output=True).stdout
     if status.strip() and not args.resume_partial_sync:
@@ -285,7 +380,8 @@ def main():
         raise SystemExit(1)
 
     print(f"Source of truth: {SOURCE_DIR}")
-    print(f"Repository:      {repo} ({repo_url}, {branch})")
+    print(f"Repository:      {repo} ({repo_url_from_env}, {branch})")
+    print(f"Push behavior:   {'push after commit' if push else 'local commit only'}")
     print(f"Mirror plan:     +{len(adds)} add, ~{len(updates)} update, -{len(deletes)} delete")
     for label, items in (("ADD", adds), ("UPDATE", updates), ("DELETE", deletes)):
         for item in items:
@@ -336,16 +432,26 @@ def main():
     git(repo, "add", "-A", "--", "floworkos")
     staged = git(repo, "diff", "--cached", "--name-only", capture_output=True).stdout.splitlines()
     if not staged:
-        print("No changes to commit; repository already matches the PC source.")
+        print("No new source changes; local checkout already matches the PC source.")
+        if not push:
+            return 0
+    else:
+        message = args.message or "sync: mirror FloworkOS from PC"
+        git(repo, "commit", "-m", message, "-m", "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>")
+    if not push:
+        print("Committed locally; pushing was disabled.")
         return 0
-
-    message = args.message or "sync: mirror FloworkOS from PC"
-    git(repo, "commit", "-m", message, "-m", "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>")
-    if args.no_push:
-        print("Committed locally; --no-push was requested.")
-        return 0
-    git(repo, "push", "origin", "main")
-    print("PC source synchronized, committed, and pushed to origin/main.")
+    try:
+        git(
+            repo,
+            "push",
+            repo_url_from_env,
+            "HEAD:refs/heads/main",
+            env=auth_environment,
+        )
+    finally:
+        auth_directory.cleanup()
+    print("PC source synchronized, committed, and pushed to the configured GitHub repository's main branch.")
     return 0
 
 
