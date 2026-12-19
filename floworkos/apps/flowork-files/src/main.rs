@@ -1830,6 +1830,10 @@ fn paste_destination(
     }
 }
 
+fn clipboard_snapshot(state: &RefCell<AppState>) -> Option<(Vec<PathBuf>, bool)> {
+    state.borrow().clipboard.clone()
+}
+
 fn copy_item(source: &Path, target: &Path) -> Result<(), String> {
     let metadata = fs::symlink_metadata(source)
         .map_err(|error| format!("Cannot inspect {}: {error}", source.display()))?;
@@ -2739,7 +2743,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     return;
                 }
                 if action == "paste" {
-                    match state.borrow().clipboard.clone() {
+                    let clipboard = clipboard_snapshot(&state);
+                    match clipboard {
                         None => show_error(&ui, "Clipboard is empty.".to_owned()),
                         Some((sources, cut)) => {
                             let destination = paste_destination(
@@ -3221,6 +3226,16 @@ mod tests {
             destination_folder
         );
         fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn clipboard_snapshot_releases_state_borrow_before_paste_mutates_it() {
+        let state = RefCell::new(AppState::default());
+        let source = PathBuf::from("/tmp/flowork-paste-source");
+        state.borrow_mut().clipboard = Some((vec![source.clone()], false));
+
+        assert_eq!(clipboard_snapshot(&state), Some((vec![source], false)));
+        assert!(state.try_borrow_mut().is_ok());
     }
 
     #[test]
