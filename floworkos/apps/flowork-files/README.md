@@ -27,9 +27,10 @@ Features:
 - Provide the Flowork Slint file/folder picker as the `FileChooser` backend for
   xdg-desktop-portal clients. The picker displays a file type column, common
   type categories, and application-provided MIME/glob filters. For open-file
-  requests it initially selects the application's first supported-file filter
-  (or its explicit current filter), rather than showing every file by default.
-  Requests without application filters continue to show all file types. Its
+  requests it initially selects the application's first restrictive supported-
+  file filter (or its explicit restrictive current filter), skipping generic
+  catch-all filters such as `*` and `*/*`. Requests without restrictive
+  application filters continue to show all file types. Its
   Places sidebar highlights the active standard folder and keeps that place
   highlighted while browsing its subfolders. Other portal interfaces retain
   the system GTK backend as a fallback; the session installs

@@ -569,6 +569,7 @@ check_prerequisites() {
         && grep -Fq 'org.freedesktop.impl.portal.FileChooser' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn option_filters(' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn default_filter_index(' "${files_app}/src/portal.rs" \
+        && grep -Fq 'fn is_restrictive_filter(' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn active_place_index(' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn file_category(' "${files_app}/src/portal.rs" \
         && grep -Fq 'active-place-index' "${files_app}/ui/portal_picker.slint" \

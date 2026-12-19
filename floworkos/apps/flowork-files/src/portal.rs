@@ -276,17 +276,25 @@ fn picker_filter_label(filters: &[PortalFilter], index: usize) -> &str {
         .unwrap_or(FILTER_CATEGORY_LABELS[0])
 }
 
+fn is_restrictive_filter(filter: &PortalFilter) -> bool {
+    !filter.rules.is_empty()
+        && !filter.rules.iter().any(|rule| match rule {
+            FilterRule::Glob(pattern) => matches!(pattern.as_str(), "*" | "**"),
+            FilterRule::Mime(pattern) => pattern == "*/*",
+        })
+}
+
 fn default_filter_index(filters: &[PortalFilter], current_filter: Option<&PortalFilter>) -> usize {
-    if let Some(index) =
-        current_filter.and_then(|current| filters.iter().position(|filter| filter == current))
+    if let Some(index) = current_filter
+        .filter(|current| is_restrictive_filter(current))
+        .and_then(|current| filters.iter().position(|filter| filter == current))
     {
         return FILTER_CATEGORY_LABELS.len() + index;
     }
-    if filters.is_empty() {
-        0
-    } else {
-        FILTER_CATEGORY_LABELS.len()
-    }
+    filters
+        .iter()
+        .position(is_restrictive_filter)
+        .map_or(0, |index| FILTER_CATEGORY_LABELS.len() + index)
 }
 
 fn picker_filter_matches(filters: &[PortalFilter], selected: usize, path: &Path) -> bool {
@@ -377,11 +385,18 @@ fn file_mime_type(path: &Path) -> &'static str {
         "ogg" | "oga" => "audio/ogg",
         "flac" => "audio/flac",
         "m4a" => "audio/mp4",
-        "mp4" | "m4v" => "video/mp4",
+        "mp4" | "m4v" | "mpeg4" => "video/mp4",
         "mkv" => "video/x-matroska",
         "mov" => "video/quicktime",
         "webm" => "video/webm",
         "avi" => "video/x-msvideo",
+        "mpeg" | "mpg" | "mpe" | "m1v" | "m2v" => "video/mpeg",
+        "3gp" | "3gpp" => "video/3gpp",
+        "3g2" | "3gpp2" => "video/3gpp2",
+        "wmv" => "video/x-ms-wmv",
+        "flv" => "video/x-flv",
+        "ogv" => "video/ogg",
+        "ts" | "mts" | "m2ts" => "video/mp2t",
         "zip" => "application/zip",
         "7z" => "application/x-7z-compressed",
         "rar" => "application/vnd.rar",
@@ -1214,6 +1229,51 @@ mod tests {
             selected,
             Path::new("report.pdf")
         ));
+    }
+
+    #[test]
+    fn generic_all_files_filter_does_not_override_a_restrictive_upload_filter() {
+        let filters = [
+            PortalFilter {
+                name: "All files".to_owned(),
+                rules: vec![FilterRule::Glob("*".to_owned())],
+            },
+            PortalFilter {
+                name: "Video files".to_owned(),
+                rules: vec![FilterRule::Mime("video/*".to_owned())],
+            },
+        ];
+
+        let selected = default_filter_index(&filters, Some(&filters[0]));
+        assert_eq!(selected, FILTER_CATEGORY_LABELS.len() + 1);
+        assert!(picker_filter_matches(
+            &filters,
+            selected,
+            Path::new("clip.mp4")
+        ));
+        assert!(picker_filter_matches(
+            &filters,
+            selected,
+            Path::new("clip.mpeg")
+        ));
+        assert!(!picker_filter_matches(
+            &filters,
+            selected,
+            Path::new("notes.txt")
+        ));
+        assert_eq!(
+            default_filter_index(
+                &[
+                    PortalFilter {
+                        name: "Universal".to_owned(),
+                        rules: vec![FilterRule::Mime("*/*".to_owned())],
+                    },
+                    filters[1].clone(),
+                ],
+                None,
+            ),
+            FILTER_CATEGORY_LABELS.len() + 1
+        );
     }
 
     #[test]
