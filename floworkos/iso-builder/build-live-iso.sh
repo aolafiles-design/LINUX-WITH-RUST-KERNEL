@@ -523,6 +523,30 @@ check_prerequisites() {
         return 1
     fi
 
+    local palette_app="${FLOWORK_ROOT}/apps/flowork-palette"
+    local palette_binary="${FLOWORK_ROOT}/bin/flowork-palette"
+    if [ -x "$palette_binary" ] \
+        && file "$palette_binary" | grep -q "ELF 64-bit LSB" \
+        && [ -f "${palette_app}/Cargo.toml" ] \
+        && [ -f "${palette_app}/Cargo.lock" ] \
+        && [ -f "${palette_app}/build.sh" ] \
+        && [ -f "${palette_app}/build.rs" ] \
+        && [ -f "${palette_app}/src/main.rs" ] \
+        && [ -f "${palette_app}/ui/main.slint" ] \
+        && grep -Fq 'backend-winit' "${palette_app}/Cargo.toml" \
+        && grep -Fq 'renderer-femtovg' "${palette_app}/Cargo.toml" \
+        && ! grep -Eiq 'gtk|gdk|webkit|pygobject' "${palette_app}/Cargo.toml" "${palette_app}/Cargo.lock" \
+        && ! env -u LD_PRELOAD ldd "$palette_binary" 2>&1 | grep -Eiq 'libgtk|libgdk'; then
+        if env -u LD_PRELOAD ldd "$palette_binary" 2>&1 | grep -q "not found"; then
+            echo "│ [✗] Flowork Palette binary has missing shared libraries!"
+            return 1
+        fi
+        echo "│ [✓] GTK-free Rust/Slint Command Palette : OK"
+    else
+        echo "│ [✗] Flowork Palette Rust/Slint build or GTK-free linkage missing!"
+        return 1
+    fi
+
     local removed_app
     for removed_app in \
         app-manager \

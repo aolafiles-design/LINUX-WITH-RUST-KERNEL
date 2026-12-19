@@ -1,0 +1,170 @@
+import { ListView } from "std-widgets.slint";
+
+export struct PaletteEntry {
+    kind: string,
+    name: string,
+    description: string,
+}
+
+export component PaletteWindow inherits Window {
+    title: "Flowork Sovereign Palette";
+    preferred-width: 720px;
+    preferred-height: 500px;
+    min-width: 560px;
+    min-height: 360px;
+    background: #070e19;
+
+    in property <[PaletteEntry]> entries: [];
+    in-out property <string> query: "";
+    in-out property <int> selected-index: 0;
+    in property <string> status-message: "Search apps, skills, or system actions";
+
+    callback query-changed(string);
+    callback selection-changed(int);
+    callback activate-requested();
+    callback dismiss-requested();
+
+    public function focus-search() {
+        search-input.focus();
+    }
+
+    FocusScope {
+        width: 100%;
+        height: 100%;
+
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.dismiss-requested();
+                return accept;
+            }
+            if event.text == Key.Return {
+                root.activate-requested();
+                return accept;
+            }
+            if event.text == Key.DownArrow {
+                root.selection-changed(1);
+                return accept;
+            }
+            if event.text == Key.UpArrow {
+                root.selection-changed(-1);
+                return accept;
+            }
+            return reject;
+        }
+
+        Rectangle {
+            x: 12px;
+            y: 12px;
+            width: parent.width - 24px;
+            height: parent.height - 24px;
+            border-radius: 20px;
+            border-width: 1px;
+            border-color: #38bdf855;
+            background: #0a1524;
+
+            VerticalLayout {
+                padding: 18px;
+                spacing: 10px;
+
+                Text {
+                    text: "FLOWORK COMMAND PALETTE";
+                    color: #e2e8f0;
+                    font-size: 15px;
+                    font-weight: 700;
+                }
+
+                Rectangle {
+                    height: 48px;
+                    border-radius: 10px;
+                    border-width: 1px;
+                    border-color: #38bdf866;
+                    background: #0f1b2b;
+
+                    search-input := TextInput {
+                        text <=> root.query;
+                        x: 14px;
+                        width: parent.width - 28px;
+                        height: parent.height;
+                        color: #f8fafc;
+                        font-size: 14px;
+                        vertical-alignment: center;
+                        edited => { root.query-changed(self.text); }
+                        accepted => { root.activate-requested(); }
+                    }
+
+                    if root.query == "": Text {
+                        x: 14px;
+                        width: parent.width - 28px;
+                        height: parent.height;
+                        text: "Search Flowork apps, skills, or sovereign actions...";
+                        color: #64748b;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                    }
+                }
+
+                ListView {
+                    vertical-stretch: 1;
+                    for entry[index] in root.entries: Rectangle {
+                        height: 58px;
+                        border-radius: 9px;
+                        border-width: root.selected-index == index ? 1px : 0px;
+                        border-color: #38bdf866;
+                        background: root.selected-index == index ? #164e6355 : #ffffff08;
+
+                        Text {
+                            x: 12px;
+                            y: 8px;
+                            width: 76px;
+                            height: 18px;
+                            text: "[" + entry.kind + "]";
+                            color: entry.kind == "APP" ? #00f2fe :
+                                entry.kind == "SKILL" ? #a78bfa : #34d399;
+                            font-size: 10px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+
+                        Text {
+                            x: 94px;
+                            y: 7px;
+                            width: parent.width - 108px;
+                            height: 21px;
+                            text: entry.name;
+                            color: #f8fafc;
+                            font-size: 12px;
+                            font-weight: 650;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        Text {
+                            x: 94px;
+                            y: 29px;
+                            width: parent.width - 108px;
+                            height: 18px;
+                            text: entry.description;
+                            color: #94a3b8;
+                            font-size: 10px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        TouchArea {
+                            clicked => {
+                                root.selected-index = index;
+                                root.activate-requested();
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    text: root.status-message;
+                    color: #94a3b8;
+                    font-size: 10px;
+                }
+            }
+        }
+    }
+}
