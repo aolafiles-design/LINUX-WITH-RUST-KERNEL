@@ -573,8 +573,10 @@ check_prerequisites() {
         && grep -Fq 'fn cancel_active_request(' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn active_place_index(' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn sync_picker_entry_model(' "${files_app}/src/portal.rs" \
+        && grep -Fq 'type-filter-open: Rectangle' "${files_app}/ui/portal_picker.slint" \
         && grep -Fq 'fn file_category(' "${files_app}/src/portal.rs" \
         && grep -Fq 'active-place-index' "${files_app}/ui/portal_picker.slint" \
+        && grep -Fq '"Music", "Videos", "Public", "Templates"' "${files_app}/ui/portal_picker.slint" \
         && grep -Fq 'type-filter-requested(int)' "${files_app}/ui/portal_picker.slint" \
         && grep -Fq 'type-label: string' "${files_app}/ui/design/types.slint" \
         && [ -f "${FLOWORK_ROOT}/system/xdg-desktop-portal/flowork.portal" ] \

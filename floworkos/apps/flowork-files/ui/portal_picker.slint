@@ -30,6 +30,9 @@ export component PortalPickerWindow inherits Window {
     in-out property <int> type-filter-index: 0;
     in-out property <string> type-filter-label: "All types";
     in-out property <bool> type-filter-open: false;
+    in-out property <[string]> places: ["Home", "Downloads", "Documents", "Pictures", "Desktop", "Music", "Videos", "Public", "Templates"];
+    in-out property <[string]> place-paths: ["~", "~/Downloads", "~/Documents", "~/Pictures", "~/Desktop", "~/Music", "~/Videos", "~/Public", "~/Templates"];
+    in-out property <[string]> place-icons: ["⌂", "↓", "▤", "▧", "▣", "♫", "▶", "◎", "▱"];
 
     callback navigate-requested(string);
     callback entry-selected(int, bool);
@@ -140,40 +143,33 @@ export component PortalPickerWindow inherits Window {
 
                         Text { text: "PLACES"; color: Theme.text-dim; font-size: 10px; font-weight: 600; }
 
-                        Rectangle {
-                            height: 38px;
-                            border-radius: 8px;
-                            background: root.active-place-index == 0 ? Theme.bg-card : transparent;
-                            Text { text: "⌂    Home"; color: root.active-place-index == 0 ? Theme.text-primary : Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
-                            TouchArea { clicked => { root.navigate-requested("~"); } }
-                        }
-                        Rectangle {
-                            height: 38px;
-                            border-radius: 8px;
-                            background: root.active-place-index == 1 ? Theme.bg-card : transparent;
-                            Text { text: "↓    Downloads"; color: root.active-place-index == 1 ? Theme.text-primary : Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
-                            TouchArea { clicked => { root.navigate-requested("~/Downloads"); } }
-                        }
-                        Rectangle {
-                            height: 38px;
-                            border-radius: 8px;
-                            background: root.active-place-index == 2 ? Theme.bg-card : transparent;
-                            Text { text: "▤    Documents"; color: root.active-place-index == 2 ? Theme.text-primary : Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
-                            TouchArea { clicked => { root.navigate-requested("~/Documents"); } }
-                        }
-                        Rectangle {
-                            height: 38px;
-                            border-radius: 8px;
-                            background: root.active-place-index == 3 ? Theme.bg-card : transparent;
-                            Text { text: "▧    Pictures"; color: root.active-place-index == 3 ? Theme.text-primary : Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
-                            TouchArea { clicked => { root.navigate-requested("~/Pictures"); } }
-                        }
-                        Rectangle {
-                            height: 38px;
-                            border-radius: 8px;
-                            background: root.active-place-index == 4 ? Theme.bg-card : transparent;
-                            Text { text: "▣    Desktop"; color: root.active-place-index == 4 ? Theme.text-primary : Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
-                            TouchArea { clicked => { root.navigate-requested("~/Desktop"); } }
+                        Flickable {
+                            vertical-stretch: 1;
+                            content-height: places-list.preferred-height;
+
+                            places-list := VerticalLayout {
+                                spacing: 5px;
+                                for place[index] in root.places: Rectangle {
+                                    height: 38px;
+                                    border-radius: 8px;
+                                    background: root.active-place-index == index ? Theme.bg-card : transparent;
+                                    Text {
+                                        text: root.place-icons[index] + "    " + place;
+                                        color: root.active-place-index == index ? Theme.text-primary : Theme.text-secondary;
+                                        font-size: 13px;
+                                        vertical-alignment: center;
+                                        x: 10px;
+                                    }
+                                    TouchArea {
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width;
+                                        height: parent.height;
+                                        mouse-cursor: pointer;
+                                        clicked => { root.navigate-requested(root.place-paths[index]); }
+                                    }
+                                }
+                            }
                         }
 
                         Rectangle { vertical-stretch: 1; background: transparent; }
@@ -276,81 +272,6 @@ export component PortalPickerWindow inherits Window {
                         overflow: elide;
                     }
 
-                    if root.show-type-filter: VerticalLayout {
-                        spacing: 4px;
-
-                        Rectangle {
-                            height: 32px;
-                            border-radius: 7px;
-                            background: root.type-filter-open ? Theme.bg-card-selected : Theme.bg-input;
-                            border-width: 1px;
-                            border-color: Theme.border-subtle;
-
-                            HorizontalLayout {
-                                padding-left: 10px;
-                                padding-right: 10px;
-                                spacing: 8px;
-                                Text { text: "Type"; color: Theme.text-muted; font-size: 11px; vertical-alignment: center; }
-                                Text {
-                                    text: root.type-filter-label;
-                                    color: Theme.text-primary;
-                                    font-size: 12px;
-                                    horizontal-stretch: 1;
-                                    vertical-alignment: center;
-                                    overflow: elide;
-                                }
-                                Text { text: root.type-filter-open ? "▴" : "▾"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
-                            }
-                            TouchArea {
-                                x: 0px;
-                                y: 0px;
-                                width: parent.width;
-                                height: parent.height;
-                                mouse-cursor: pointer;
-                                clicked => { root.type-filter-open = !root.type-filter-open; }
-                            }
-                        }
-
-                        if root.type-filter-open: Rectangle {
-                            height: 160px;
-                            background: Theme.bg-navbar;
-                            border-radius: 7px;
-                            border-width: 1px;
-                            border-color: Theme.border-subtle;
-
-                            Flickable {
-                                x: 0px;
-                                y: 0px;
-                                width: parent.width;
-                                height: parent.height;
-                                content-height: type-filter-list.preferred-height;
-
-                                type-filter-list := VerticalLayout {
-                                    spacing: 2px;
-                                    for filter[index] in root.type-filters: Rectangle {
-                                        height: 28px;
-                                        border-radius: 5px;
-                                        background: index == root.type-filter-index ? Theme.bg-card-selected : Theme.bg-navbar;
-                                        Text {
-                                            text: filter;
-                                            color: index == root.type-filter-index ? Theme.accent-cyan : Theme.text-primary;
-                                            font-size: 12px;
-                                            vertical-alignment: center;
-                                            x: 10px;
-                                        }
-                                        TouchArea {
-                                            x: 0px;
-                                            y: 0px;
-                                            width: parent.width;
-                                            height: parent.height;
-                                            mouse-cursor: pointer;
-                                            clicked => { root.type-filter-requested(index); }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
             }
 
@@ -364,6 +285,39 @@ export component PortalPickerWindow inherits Window {
                     padding-left: 18px;
                     padding-right: 18px;
                     spacing: 12px;
+
+                    if root.show-type-filter: Rectangle {
+                        width: 260px;
+                        height: 38px;
+                        border-radius: 8px;
+                        background: root.type-filter-open ? Theme.bg-card-selected : Theme.bg-input;
+                        border-width: 1px;
+                        border-color: Theme.border-subtle;
+
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 8px;
+                            Text { text: "Type"; color: Theme.text-muted; font-size: 11px; vertical-alignment: center; }
+                            Text {
+                                text: root.type-filter-label;
+                                color: Theme.text-primary;
+                                font-size: 12px;
+                                horizontal-stretch: 1;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            Text { text: root.type-filter-open ? "▾" : "▴"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
+                        }
+                        TouchArea {
+                            x: 0px;
+                            y: 0px;
+                            width: parent.width;
+                            height: parent.height;
+                            mouse-cursor: pointer;
+                            clicked => { root.type-filter-open = !root.type-filter-open; }
+                        }
+                    }
 
                     Text {
                         text: root.selected-name;
@@ -427,6 +381,49 @@ export component PortalPickerWindow inherits Window {
                             enabled: root.can-accept;
                             mouse-cursor: pointer;
                             clicked => { root.accept-requested(); }
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.show-type-filter && root.type-filter-open: Rectangle {
+            x: 220px;
+            y: parent.height - 240px;
+            width: 260px;
+            height: 160px;
+            background: Theme.bg-navbar;
+            border-radius: 7px;
+            border-width: 1px;
+            border-color: Theme.border-subtle;
+
+            Flickable {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                content-height: type-filter-list.preferred-height;
+
+                type-filter-list := VerticalLayout {
+                    spacing: 2px;
+                    for filter[index] in root.type-filters: Rectangle {
+                        height: 28px;
+                        border-radius: 5px;
+                        background: index == root.type-filter-index ? Theme.bg-card-selected : Theme.bg-navbar;
+                        Text {
+                            text: filter;
+                            color: index == root.type-filter-index ? Theme.accent-cyan : Theme.text-primary;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                            x: 10px;
+                        }
+                        TouchArea {
+                            x: 0px;
+                            y: 0px;
+                            width: parent.width;
+                            height: parent.height;
+                            mouse-cursor: pointer;
+                            clicked => { root.type-filter-requested(index); }
                         }
                     }
                 }

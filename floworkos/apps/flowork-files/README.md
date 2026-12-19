@@ -31,10 +31,13 @@ Features:
   file filter (or its explicit restrictive current filter), skipping generic
   catch-all filters such as `*` and `*/*`. Requests without restrictive
   application filters continue to show all file types. Its
-  Places sidebar highlights the active standard folder and keeps that place
-  highlighted while browsing its subfolders. The type filter is placed beneath
-  the file list, and selection updates preserve the list model so double-click
-  navigation into subfolders works. Closing the picker window returns a
+  Places sidebar provides Home, Downloads, Documents, Pictures, Desktop,
+  Music, Videos, Public, and Templates, highlights the active folder, and keeps
+  that place highlighted while browsing its subfolders. Its list scrolls when
+  it exceeds the sidebar height. The type filter is a compact
+  control in the bottom action bar, with its options opening upward above it.
+  Selection updates preserve the list model so double-click navigation into
+  subfolders works. Closing the picker window returns a
   cancellation response to the requesting application. Other portal interfaces retain
   the system GTK backend as a fallback; the session installs
   the backend registration and selects it only for `FileChooser`. Chrome

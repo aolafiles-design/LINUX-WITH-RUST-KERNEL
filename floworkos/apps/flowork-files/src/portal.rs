@@ -213,7 +213,17 @@ const FILTER_CATEGORY_LABELS: [&str; 7] = [
     "Other",
 ];
 
-const PLACE_LABELS: [&str; 5] = ["Home", "Downloads", "Documents", "Pictures", "Desktop"];
+const PLACE_LABELS: [&str; 9] = [
+    "Home",
+    "Downloads",
+    "Documents",
+    "Pictures",
+    "Desktop",
+    "Music",
+    "Videos",
+    "Public",
+    "Templates",
+];
 
 fn active_place_index(path: &Path) -> i32 {
     let home = home_dir();
@@ -1334,6 +1344,10 @@ mod tests {
             1
         );
         assert_eq!(active_place_index(&home.join("Documents")), 2);
+        assert_eq!(active_place_index(&home.join("Music")), 5);
+        assert_eq!(active_place_index(&home.join("Videos")), 6);
+        assert_eq!(active_place_index(&home.join("Public")), 7);
+        assert_eq!(active_place_index(&home.join("Templates")), 8);
         assert_eq!(active_place_index(Path::new("/tmp")), -1);
     }
 
