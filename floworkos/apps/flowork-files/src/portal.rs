@@ -719,7 +719,10 @@ fn activate_next_request(ui: &PortalPickerWindow, state: &Rc<RefCell<PickerState
         PickerMode::Directory | PickerMode::SaveFiles
     ));
     ui.set_save_files_mode(request.mode == PickerMode::SaveFiles);
-    ui.set_can_accept(request.mode == PickerMode::Save && !request.initial_name.trim().is_empty());
+    ui.set_can_accept(
+        (request.mode == PickerMode::Save && !request.initial_name.trim().is_empty())
+            || request.mode == PickerMode::SaveFiles,
+    );
     ui.set_save_name(request.initial_name.clone().into());
     ui.set_selected_name("".into());
     ui.set_status_message("".into());
@@ -770,7 +773,11 @@ fn navigate_picker(
             ui.set_current_path(path.to_string_lossy().to_string().into());
             ui.set_active_place_index(active_place_index(&path));
             ui.set_selected_name("".into());
-            ui.set_can_accept(false);
+            let can_accept_current_directory = state
+                .active
+                .as_ref()
+                .is_some_and(|request| request.mode == PickerMode::SaveFiles);
+            ui.set_can_accept(can_accept_current_directory);
             ui.set_status_message("".into());
             reload_picker_directory(ui, &mut state);
         }
@@ -979,14 +986,10 @@ fn accept_request(ui: &PortalPickerWindow, state: &Rc<RefCell<PickerState>>) {
             state_ref.selected_paths.clone()
         }
         PickerMode::SaveFiles => {
-            let Some(directory) = state_ref
-                .selected_path
-                .as_ref()
-                .filter(|path| path.is_dir())
-            else {
-                ui.set_status_message("Select a folder first.".into());
-                return;
-            };
+            let directory = save_files_target_directory(
+                &state_ref.current_directory,
+                state_ref.selected_path.as_deref(),
+            );
             match unique_save_paths(directory, &request.file_names) {
                 Ok(paths) => paths,
                 Err(error) => {
@@ -1014,6 +1017,15 @@ fn accept_request(ui: &PortalPickerWindow, state: &Rc<RefCell<PickerState>>) {
             selected_filter,
         },
     );
+}
+
+fn save_files_target_directory<'a>(
+    current_directory: &'a Path,
+    selected_path: Option<&'a Path>,
+) -> &'a Path {
+    selected_path
+        .filter(|path| path.is_dir())
+        .unwrap_or(current_directory)
 }
 
 fn unique_save_paths(directory: &Path, names: &[OsString]) -> Result<Vec<PathBuf>, String> {
@@ -1509,5 +1521,35 @@ mod tests {
             vec![directory.join("notes.txt"), directory.join("notes (1).txt")]
         );
         fs::remove_dir(&directory).expect("temporary test directory should be removed");
+    }
+
+    #[test]
+    fn save_files_remain_enabled_in_the_current_folder_after_navigation() {
+        let parent_directory = std::env::temp_dir().join(format!(
+            "flowork-save-target-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("system clock should be after Unix epoch")
+                .as_nanos()
+        ));
+        let current_directory = parent_directory.join("selected-folder");
+        let selected_file = parent_directory.join("other.txt");
+        fs::create_dir_all(&current_directory).expect("target folder should be created");
+        fs::write(&selected_file, b"file").expect("test file should be created");
+
+        assert_eq!(
+            save_files_target_directory(&current_directory, None),
+            current_directory.as_path()
+        );
+        assert_eq!(
+            save_files_target_directory(&current_directory, Some(&parent_directory)),
+            parent_directory.as_path()
+        );
+        assert_eq!(
+            save_files_target_directory(&current_directory, Some(&selected_file)),
+            current_directory.as_path()
+        );
+        fs::remove_dir_all(&parent_directory).expect("temporary folders should be removed");
     }
 }

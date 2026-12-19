@@ -571,6 +571,7 @@ check_prerequisites() {
         && grep -Fq 'fn default_filter_index(' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn is_restrictive_filter(' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn cancel_active_request(' "${files_app}/src/portal.rs" \
+        && grep -Fq 'fn save_files_target_directory' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn active_place_index(' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn sync_picker_entry_model(' "${files_app}/src/portal.rs" \
         && grep -Fq 'type-filter-open: Rectangle' "${files_app}/ui/portal_picker.slint" \

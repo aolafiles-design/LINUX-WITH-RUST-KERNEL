@@ -38,7 +38,9 @@ Features:
   control in the bottom action bar, with its options opening upward above it.
   Selection updates preserve the list model so double-click navigation into
   subfolders works. Closing the picker window returns a
-  cancellation response to the requesting application. Other portal interfaces retain
+  cancellation response to the requesting application. Save-folder dialogs
+  keep their save action enabled in the current folder while navigating.
+  Other portal interfaces retain
   the system GTK backend as a fallback; the session installs
   the backend registration and selects it only for `FileChooser`. Chrome
   launchers opt in to portal file dialogs; restart Chrome after this setting is
