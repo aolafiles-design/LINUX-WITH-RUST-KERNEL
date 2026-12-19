@@ -479,7 +479,7 @@ export component DesktopHeader inherits Window {
     preferred-height: 56px;
     min-width: 320px;
     min-height: 56px;
-    background: #07121c;
+    background: transparent;
 
     in property <[DesktopWindowEntry]> running-windows: [];
     in-out property <bool> menu-open: false;
@@ -496,9 +496,25 @@ export component DesktopHeader inherits Window {
     changed menu-open => { root.menu-toggled(self.menu-open); }
 
     Rectangle {
-        width: 100%;
-        height: 56px;
-        background: #07121c;
+        x: 4px;
+        y: 4px;
+        width: root.width - 8px;
+        height: 48px;
+        border-radius: 16px;
+        background: #122538d9;
+        border-width: 1px;
+        border-color: #b7e7ff42;
+        drop-shadow-blur: 20px;
+        drop-shadow-color: #02081070;
+    }
+
+    Rectangle {
+        x: 24px;
+        y: 5px;
+        width: root.width - 48px;
+        height: 1px;
+        border-radius: 1px;
+        background: #e8f7ff38;
     }
 
     HeaderIconButton {
@@ -697,11 +713,11 @@ export component DesktopHeader inherits Window {
     }
 
     Rectangle {
-        x: 0px;
-        y: 55px;
-        width: 100%;
+        x: 20px;
+        y: 51px;
+        width: root.width - 40px;
         height: 1px;
-        background: #67e8f92a;
+        background: #67e8f93b;
     }
 }
 
