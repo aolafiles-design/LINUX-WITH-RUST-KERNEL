@@ -17,7 +17,7 @@ component ActionButton inherits Rectangle {
     callback clicked();
 
     height: 34px;
-    border-radius: 8px;
+    border-radius: 17px;
     border-width: 1px;
     border-color: root.emphasized ? #8b8cf77a : #c6d1ff20;
     background: action-area.has-hover
@@ -44,7 +44,7 @@ component LocationButton inherits Rectangle {
     callback clicked();
 
     height: 34px;
-    border-radius: 8px;
+    border-radius: 17px;
     background: location-area.has-hover ? #7778d02b : #ffffff00;
 
     Text {
@@ -70,7 +70,7 @@ component InputField inherits Rectangle {
     callback edited(string);
 
     height: 36px;
-    border-radius: 7px;
+    border-radius: 18px;
     border-width: 1px;
     border-color: #b7c1ff1c;
     background: #11182aab;
@@ -95,7 +95,7 @@ component FileRow inherits Rectangle {
     callback activated-row();
 
     height: 38px;
-    border-radius: 6px;
+    border-radius: 12px;
     background: root.selected ? #5556a966 : row-area.has-hover ? #aab7f31c : #ffffff00;
 
     Text {
@@ -184,16 +184,17 @@ export component MainWindow inherits Window {
         y: 10px;
         width: parent.width - 20px;
         height: parent.height - 20px;
-        border-radius: 20px;
+        border-radius: 28px;
         border-width: 1px;
         border-color: #d9deff2b;
         background: #101629c9;
 
         Rectangle {
-            x: 1px;
-            y: 1px;
-            width: parent.width - 2px;
+            x: 24px;
+            y: 2px;
+            width: parent.width - 48px;
             height: 1px;
+            border-radius: 1px;
             background: @linear-gradient(90deg, #ffffff00 0%, #dce1ff66 24%, #b8c5ff38 76%, #ffffff00 100%);
         }
 
@@ -268,7 +269,7 @@ export component MainWindow inherits Window {
 
                 Rectangle {
                     width: 170px;
-                    border-radius: 10px;
+                    border-radius: 18px;
                     background: #131a2ab8;
                     border-width: 1px;
                     border-color: #d9deff20;
@@ -411,7 +412,7 @@ export component MainWindow inherits Window {
 
                     Rectangle {
                         vertical-stretch: 1;
-                        border-radius: 8px;
+                        border-radius: 16px;
                         background: #0d1220a6;
                         border-width: 1px;
                         border-color: #d9deff20;
@@ -501,7 +502,7 @@ export component MainWindow inherits Window {
         y: (parent.height - 150px) / 2;
         width: 380px;
         height: 150px;
-        border-radius: 14px;
+        border-radius: 22px;
         border-width: 1px;
         border-color: #a5a4ff88;
         background: #171d31ed;
