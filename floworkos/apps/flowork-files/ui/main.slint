@@ -19,14 +19,14 @@ component ActionButton inherits Rectangle {
     height: 34px;
     border-radius: 8px;
     border-width: 1px;
-    border-color: root.emphasized ? #38bdf877 : #ffffff1a;
+    border-color: root.emphasized ? #8b8cf77a : #c6d1ff20;
     background: action-area.has-hover
-        ? (root.emphasized ? #0e7490 : #ffffff1a)
-        : (root.emphasized ? #164e63 : #ffffff0c);
+        ? (root.emphasized ? #5556a9d8 : #aab7f326)
+        : (root.emphasized ? #3e4385c8 : #aab7f312);
 
     Text {
         text: root.label;
-        color: #e2e8f0;
+        color: #ecebff;
         font-size: 11px;
         font-weight: 600;
         horizontal-alignment: center;
@@ -45,14 +45,14 @@ component LocationButton inherits Rectangle {
 
     height: 34px;
     border-radius: 8px;
-    background: location-area.has-hover ? #164e6355 : #ffffff00;
+    background: location-area.has-hover ? #7778d02b : #ffffff00;
 
     Text {
         x: 10px;
         width: parent.width - 18px;
         height: parent.height;
         text: root.label;
-        color: #cbd5e1;
+        color: #d7d9f3;
         font-size: 11px;
         vertical-alignment: center;
         overflow: elide;
@@ -71,14 +71,16 @@ component InputField inherits Rectangle {
 
     height: 36px;
     border-radius: 7px;
-    background: #08111d;
+    border-width: 1px;
+    border-color: #b7c1ff1c;
+    background: #11182aab;
 
     TextInput {
         x: 10px;
         width: parent.width - 20px;
         height: parent.height;
         text <=> root.text;
-        color: #e2e8f0;
+        color: #ecebff;
         font-size: 11px;
         vertical-alignment: center;
         accepted => { root.accepted(); }
@@ -94,14 +96,14 @@ component FileRow inherits Rectangle {
 
     height: 38px;
     border-radius: 6px;
-    background: root.selected ? #155e75 : row-area.has-hover ? #ffffff12 : #ffffff00;
+    background: root.selected ? #5556a966 : row-area.has-hover ? #aab7f31c : #ffffff00;
 
     Text {
         x: 12px;
         width: parent.width * 0.58 - 12px;
         height: parent.height;
         text: root.entry.is-directory ? "▸  " + root.entry.name : "    " + root.entry.name;
-        color: root.selected ? #ffffff : #e2e8f0;
+        color: root.selected ? #ffffff : #ecebff;
         font-size: 12px;
         vertical-alignment: center;
         overflow: elide;
@@ -112,7 +114,7 @@ component FileRow inherits Rectangle {
         width: parent.width * 0.18;
         height: parent.height;
         text: root.entry.kind;
-        color: #94a3b8;
+        color: #a4accb;
         font-size: 10px;
         vertical-alignment: center;
         overflow: elide;
@@ -123,7 +125,7 @@ component FileRow inherits Rectangle {
         width: parent.width * 0.18 - 8px;
         height: parent.height;
         text: root.entry.size;
-        color: #94a3b8;
+        color: #a4accb;
         font-size: 10px;
         horizontal-alignment: right;
         vertical-alignment: center;
@@ -142,7 +144,7 @@ export component MainWindow inherits Window {
     preferred-height: 700px;
     min-width: 720px;
     min-height: 480px;
-    background: #0b1420;
+    background: #0d0e13;
 
     in-out property <string> current-path: "";
     in-out property <string> location-input: "";
@@ -170,6 +172,13 @@ export component MainWindow inherits Window {
     callback rename-confirmed(string);
     callback rename-cancelled();
 
+    Image {
+        width: parent.width;
+        height: parent.height;
+        source: @image-url("../assets/glass-background.png");
+        image-fit: fill;
+    }
+
     Rectangle {
         x: 10px;
         y: 10px;
@@ -177,8 +186,16 @@ export component MainWindow inherits Window {
         height: parent.height - 20px;
         border-radius: 20px;
         border-width: 1px;
-        border-color: #ffffff18;
-        background: #0f1b2b;
+        border-color: #d9deff2b;
+        background: #101629c9;
+
+        Rectangle {
+            x: 1px;
+            y: 1px;
+            width: parent.width - 2px;
+            height: 1px;
+            background: @linear-gradient(90deg, #ffffff00 0%, #dce1ff66 24%, #b8c5ff38 76%, #ffffff00 100%);
+        }
 
         VerticalLayout {
             padding: 16px;
@@ -190,7 +207,7 @@ export component MainWindow inherits Window {
 
                 Text {
                     text: "FLOWORK FILES";
-                    color: #e2e8f0;
+                    color: #f0efff;
                     font-size: 16px;
                     font-weight: 700;
                     vertical-alignment: center;
@@ -199,7 +216,7 @@ export component MainWindow inherits Window {
                 Text {
                     horizontal-stretch: 1;
                     text: root.current-path;
-                    color: #67e8f9;
+                    color: #aaa9ff;
                     font-size: 11px;
                     horizontal-alignment: right;
                     vertical-alignment: center;
@@ -252,9 +269,9 @@ export component MainWindow inherits Window {
                 Rectangle {
                     width: 170px;
                     border-radius: 10px;
-                    background: #0a1421;
+                    background: #131a2ab8;
                     border-width: 1px;
-                    border-color: #ffffff10;
+                    border-color: #d9deff20;
 
                     Flickable {
                         width: parent.width;
@@ -267,7 +284,7 @@ export component MainWindow inherits Window {
 
                             Text {
                                 text: "PLACES";
-                                color: #64748b;
+                                color: #888fae;
                                 font-size: 9px;
                                 font-weight: 700;
                                 height: 22px;
@@ -310,7 +327,7 @@ export component MainWindow inherits Window {
                             }
                             if root.bookmarks.length > 0 : Text {
                                 text: "FLOWORK";
-                                color: #64748b;
+                                color: #888fae;
                                 font-size: 9px;
                                 font-weight: 700;
                                 height: 22px;
@@ -364,7 +381,7 @@ export component MainWindow inherits Window {
                             width: parent.width * 0.58;
                             height: parent.height;
                             text: "Name";
-                            color: #94a3b8;
+                            color: #a4accb;
                             font-size: 10px;
                             font-weight: 700;
                             vertical-alignment: center;
@@ -374,7 +391,7 @@ export component MainWindow inherits Window {
                             width: parent.width * 0.18;
                             height: parent.height;
                             text: "Type";
-                            color: #94a3b8;
+                            color: #a4accb;
                             font-size: 10px;
                             font-weight: 700;
                             vertical-alignment: center;
@@ -384,7 +401,7 @@ export component MainWindow inherits Window {
                             width: parent.width * 0.18 - 8px;
                             height: parent.height;
                             text: "Size";
-                            color: #94a3b8;
+                            color: #a4accb;
                             font-size: 10px;
                             font-weight: 700;
                             horizontal-alignment: right;
@@ -395,9 +412,9 @@ export component MainWindow inherits Window {
                     Rectangle {
                         vertical-stretch: 1;
                         border-radius: 8px;
-                        background: #08111d;
+                        background: #0d1220a6;
                         border-width: 1px;
-                        border-color: #ffffff10;
+                        border-color: #d9deff20;
 
                         list-view := Flickable {
                             x: 4px;
@@ -426,7 +443,7 @@ export component MainWindow inherits Window {
                             y: 14px;
                             width: parent.width - 28px;
                             text: "This folder is empty";
-                            color: #64748b;
+                            color: #888fae;
                             font-size: 11px;
                         }
                     }
@@ -440,7 +457,7 @@ export component MainWindow inherits Window {
                 Text {
                     horizontal-stretch: 1;
                     text: root.status-message;
-                    color: #94a3b8;
+                    color: #aeb5d0;
                     font-size: 10px;
                     vertical-alignment: center;
                     overflow: elide;
@@ -486,8 +503,8 @@ export component MainWindow inherits Window {
         height: 150px;
         border-radius: 14px;
         border-width: 1px;
-        border-color: #67e8f966;
-        background: #101e2e;
+        border-color: #a5a4ff88;
+        background: #171d31ed;
 
         VerticalLayout {
             padding: 16px;
@@ -495,7 +512,7 @@ export component MainWindow inherits Window {
 
             Text {
                 text: "Rename item";
-                color: #e2e8f0;
+                color: #ecebff;
                 font-size: 14px;
                 font-weight: 700;
                 height: 20px;

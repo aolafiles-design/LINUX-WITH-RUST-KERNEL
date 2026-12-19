@@ -3,6 +3,14 @@
 Flowork Files is a standalone Linux file manager written in Rust and Slint. It
 does not use GTK, Cinnamon, WebKitGTK, or an embedded browser.
 
+The interface uses Flowork's dark indigo-and-violet desktop palette with
+translucent Slint surfaces and a compact, locally generated PNG background at
+`assets/glass-background.png` (800x540, approximately 39 KB). The glass styling
+takes visual inspiration from
+[Glass Files — Interactive Folder by Daniss Godoy](https://www.figma.com/community/file/1711842850073823740/glass-files-interactive-folder),
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The Figma artwork itself is not bundled.
+
 Features:
 
 - Browse home, common user folders, mounted media, and local filesystem paths.
