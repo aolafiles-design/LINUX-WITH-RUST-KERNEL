@@ -203,7 +203,7 @@ def main():
         "--exclude-path",
         action="append",
         default=[],
-        help="leave a repository-relative floworkos/ path out of the commit (can be repeated)",
+        help="leave a repository-relative floworkos/ path untouched by mirroring (can be repeated)",
     )
     parser.add_argument("--no-push", action="store_true", help="sync and commit locally without pushing")
     parser.add_argument(
@@ -240,7 +240,7 @@ def main():
         normalized = Path(path).as_posix()
         if not normalized.startswith("floworkos/") or ".." in Path(normalized).parts:
             fail(f"Excluded path must be inside floworkos/: {path}")
-        excluded_paths.add(normalized)
+        excluded_paths.add(normalized.removeprefix("floworkos/"))
     branch = git(repo, "branch", "--show-current", capture_output=True).stdout.strip()
     if branch != "main":
         fail(f"Expected branch main, found {branch!r}")
@@ -258,6 +258,9 @@ def main():
     is_excluded, is_safe_symlink = load_policy()
     source_entries = enumerate_tree(SOURCE_DIR, repo, is_excluded, is_safe_symlink)
     repo_entries = enumerate_tree(destination, repo, is_excluded, is_safe_symlink)
+    if excluded_paths:
+        source_entries = {path: entry for path, entry in source_entries.items() if path not in excluded_paths}
+        repo_entries = {path: entry for path, entry in repo_entries.items() if path not in excluded_paths}
 
     adds, updates, deletes, oversized = [], [], [], []
     for relative, (source, source_link) in sorted(source_entries.items()):
@@ -306,6 +309,9 @@ def main():
 
     verified_source = enumerate_tree(SOURCE_DIR, repo, is_excluded, is_safe_symlink)
     verified_repo = enumerate_tree(destination, repo, is_excluded, is_safe_symlink)
+    if excluded_paths:
+        verified_source = {path: entry for path, entry in verified_source.items() if path not in excluded_paths}
+        verified_repo = {path: entry for path, entry in verified_repo.items() if path not in excluded_paths}
     if set(verified_source) != set(verified_repo):
         fail("Post-sync verification failed: source and repository file lists differ.")
     for relative, (source, source_link) in verified_source.items():
@@ -327,8 +333,7 @@ def main():
     if blocked:
         fail("Refusing to stage private or excluded paths: " + ", ".join(blocked[:20]))
 
-    add_pathspecs = ["floworkos", *(f":(exclude){path}" for path in sorted(excluded_paths))]
-    git(repo, "add", "-A", "--", *add_pathspecs)
+    git(repo, "add", "-A", "--", "floworkos")
     staged = git(repo, "diff", "--cached", "--name-only", capture_output=True).stdout.splitlines()
     if not staged:
         print("No changes to commit; repository already matches the PC source.")
