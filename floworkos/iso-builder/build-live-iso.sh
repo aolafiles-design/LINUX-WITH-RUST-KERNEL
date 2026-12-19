@@ -572,6 +572,7 @@ check_prerequisites() {
         && grep -Fq 'fn is_restrictive_filter(' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn cancel_active_request(' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn active_place_index(' "${files_app}/src/portal.rs" \
+        && grep -Fq 'fn sync_picker_entry_model(' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn file_category(' "${files_app}/src/portal.rs" \
         && grep -Fq 'active-place-index' "${files_app}/ui/portal_picker.slint" \
         && grep -Fq 'type-filter-requested(int)' "${files_app}/ui/portal_picker.slint" \

@@ -1,4 +1,4 @@
-use slint::{CloseRequestResponse, ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
+use slint::{CloseRequestResponse, ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
 use std::ffi::OsString;
@@ -69,6 +69,7 @@ struct PickerState {
     current_directory: PathBuf,
     entries: Vec<PathBuf>,
     visible_entries: Vec<PathBuf>,
+    entry_model: Option<Rc<VecModel<UiPickerEntry>>>,
     selected_path: Option<PathBuf>,
     selected_paths: Vec<PathBuf>,
     save_name: String,
@@ -863,9 +864,8 @@ fn update_picker_entries(ui: &PortalPickerWindow, state: &mut PickerState) {
         .as_ref()
         .map(|request| request.filters.clone())
         .unwrap_or_default();
-    state.visible_entries = visible_picker_paths(&state.entries, &filters, state.selected_filter);
-    let entries = state
-        .visible_entries
+    let visible_entries = visible_picker_paths(&state.entries, &filters, state.selected_filter);
+    let entries = visible_entries
         .iter()
         .map(|path| {
             let metadata = fs::metadata(path).ok();
@@ -892,7 +892,29 @@ fn update_picker_entries(ui: &PortalPickerWindow, state: &mut PickerState) {
             }
         })
         .collect::<Vec<_>>();
-    ui.set_entries(ModelRc::from(Rc::new(VecModel::from(entries))));
+    if let Some(model) = state.entry_model.as_ref() {
+        sync_picker_entry_model(model, &state.visible_entries, &visible_entries, entries);
+    } else {
+        let model = Rc::new(VecModel::from(entries));
+        ui.set_entries(ModelRc::new(model.clone()));
+        state.entry_model = Some(model);
+    }
+    state.visible_entries = visible_entries;
+}
+
+fn sync_picker_entry_model(
+    model: &VecModel<UiPickerEntry>,
+    previous_paths: &[PathBuf],
+    visible_paths: &[PathBuf],
+    entries: Vec<UiPickerEntry>,
+) {
+    if previous_paths == visible_paths {
+        for (index, entry) in entries.into_iter().enumerate() {
+            model.set_row_data(index, entry);
+        }
+    } else {
+        model.set_vec(entries);
+    }
 }
 
 fn visible_picker_paths(
@@ -1313,6 +1335,41 @@ mod tests {
         );
         assert_eq!(active_place_index(&home.join("Documents")), 2);
         assert_eq!(active_place_index(Path::new("/tmp")), -1);
+    }
+
+    #[test]
+    fn picker_selection_updates_rows_without_replacing_the_list_model() {
+        let path = PathBuf::from("/tmp/folder");
+        let model = VecModel::from(vec![UiPickerEntry {
+            name: "folder".into(),
+            path: path.to_string_lossy().to_string().into(),
+            is_dir: true,
+            size_label: "".into(),
+            type_label: "Folder".into(),
+            selected: false,
+        }]);
+
+        sync_picker_entry_model(
+            &model,
+            std::slice::from_ref(&path),
+            std::slice::from_ref(&path),
+            vec![UiPickerEntry {
+                name: "folder".into(),
+                path: path.to_string_lossy().to_string().into(),
+                is_dir: true,
+                size_label: "".into(),
+                type_label: "Folder".into(),
+                selected: true,
+            }],
+        );
+
+        assert_eq!(model.row_count(), 1);
+        assert!(
+            model
+                .row_data(0)
+                .expect("folder row should remain")
+                .selected
+        );
     }
 
     #[test]
