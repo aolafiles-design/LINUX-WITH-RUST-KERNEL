@@ -507,7 +507,7 @@ fn discover_apps_from(directories: &[PathBuf], icons: &HashMap<String, PathBuf>)
     let favorites = [
         "google-chrome.desktop",
         "flowork-settings.desktop",
-        "nemo.desktop",
+        "flowork-files.desktop",
         "flowork-connector.desktop",
         "9router.desktop",
         "code.desktop",

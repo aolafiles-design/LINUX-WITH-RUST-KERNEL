@@ -83,6 +83,27 @@ export component HeaderIconButton inherits Rectangle {
         ArcTo { x: 8; y: 17; radius-x: 2; radius-y: 2; sweep: true; }
     }
 
+    if root.glyph == "folder" : Path {
+        x: 10px;
+        y: 10px;
+        width: 20px;
+        height: 20px;
+        viewbox-width: 20;
+        viewbox-height: 20;
+        fill: transparent;
+        stroke: root.current-icon-color;
+        stroke-width: 1.8px;
+        MoveTo { x: 2; y: 5; }
+        LineTo { x: 8; y: 5; }
+        LineTo { x: 10; y: 7; }
+        LineTo { x: 18; y: 7; }
+        LineTo { x: 18; y: 17; }
+        LineTo { x: 2; y: 17; }
+        Close {}
+        MoveTo { x: 2; y: 8; }
+        LineTo { x: 18; y: 8; }
+    }
+
     if root.glyph == "power" : Path {
         x: 10px;
         y: 10px;
@@ -423,6 +444,34 @@ component QuickControlSlider inherits Rectangle {
     }
 }
 
+component FolderShortcut inherits Rectangle {
+    in property <string> label: "";
+    in property <string> location: "";
+    callback selected(string);
+
+    height: 30px;
+    border-radius: 7px;
+    background: shortcut-touch.has-hover ? #67e8f926 : #ffffff08;
+    accessible-role: button;
+    accessible-label: root.label;
+
+    Text {
+        x: 10px;
+        width: parent.width - 20px;
+        height: parent.height;
+        text: root.label;
+        color: Theme.text-primary;
+        font-family: Theme.font-body;
+        font-size: 12px;
+        vertical-alignment: center;
+    }
+
+    shortcut-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.selected(root.location); }
+    }
+}
+
 export component DesktopHeader inherits Window {
     title: "MR. FLOW Slint Panel";
     no-frame: true;
@@ -441,7 +490,7 @@ export component DesktopHeader inherits Window {
     callback close-window(string);
     callback quick-control-requested(string);
 
-    property <length> right-width: 266px;
+    property <length> right-width: 304px;
     property <length> task-width: max(0px, root.width - root.right-width - 70px);
 
     changed menu-open => { root.menu-toggled(self.menu-open); }
@@ -608,11 +657,10 @@ export component DesktopHeader inherits Window {
             clicked => { root.quick-control-requested("router"); }
         }
         HeaderIconButton {
-            glyph: "power";
-            description: "Power";
+            glyph: "folder";
+            description: "Open folder";
             tooltip-below: true;
-            icon-color: #ff9a9a;
-            clicked => { root.quick-control-requested("power"); }
+            clicked => { root.quick-control-requested("folders"); }
         }
         HeaderIconButton {
             glyph: "screenshot";
@@ -636,8 +684,15 @@ export component DesktopHeader inherits Window {
             glyph: "contrast";
             description: "Contrast";
             tooltip-below: true;
-            tooltip-align: "right";
             clicked => { root.quick-control-requested("contrast"); }
+        }
+        HeaderIconButton {
+            glyph: "power";
+            description: "Power";
+            tooltip-below: true;
+            tooltip-align: "right";
+            icon-color: #ff9a9a;
+            clicked => { root.quick-control-requested("power"); }
         }
     }
 
@@ -653,7 +708,7 @@ export component DesktopHeader inherits Window {
 export component QuickControlsPanel inherits Window {
     title: "MR. FLOW Quick Controls";
     no-frame: true;
-    preferred-width: 270px;
+    preferred-width: 300px;
     preferred-height: 104px;
     min-width: 270px;
     min-height: 88px;
@@ -679,6 +734,7 @@ export component QuickControlsPanel inherits Window {
     callback contrast-changed(float);
     callback close-requested();
     callback router-action(string);
+    callback folder-requested(string);
 
     Rectangle {
         x: 0px;
@@ -726,6 +782,72 @@ export component QuickControlsPanel inherits Window {
                 glyph: "lock";
                 description: "Lock screen";
                 clicked => { root.power-action("lock"); }
+            }
+        }
+
+        if root.mode == "folders" : VerticalLayout {
+            x: 14px;
+            y: 12px;
+            width: parent.width - 28px;
+            height: parent.height - 24px;
+            spacing: 3px;
+
+            Text {
+                text: "Open folder";
+                color: Theme.text-primary;
+                font-family: Theme.font-body;
+                font-size: 15px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+
+            FolderShortcut {
+                width: parent.width;
+                label: "Home";
+                location: "home";
+                selected(location) => { root.folder-requested(location); }
+            }
+            FolderShortcut {
+                width: parent.width;
+                label: "Desktop";
+                location: "desktop";
+                selected(location) => { root.folder-requested(location); }
+            }
+            FolderShortcut {
+                width: parent.width;
+                label: "Documents";
+                location: "documents";
+                selected(location) => { root.folder-requested(location); }
+            }
+            FolderShortcut {
+                width: parent.width;
+                label: "Downloads";
+                location: "downloads";
+                selected(location) => { root.folder-requested(location); }
+            }
+            FolderShortcut {
+                width: parent.width;
+                label: "Pictures";
+                location: "pictures";
+                selected(location) => { root.folder-requested(location); }
+            }
+            FolderShortcut {
+                width: parent.width;
+                label: "Music";
+                location: "music";
+                selected(location) => { root.folder-requested(location); }
+            }
+            FolderShortcut {
+                width: parent.width;
+                label: "Videos";
+                location: "videos";
+                selected(location) => { root.folder-requested(location); }
+            }
+            FolderShortcut {
+                width: parent.width;
+                label: "Computer";
+                location: "computer";
+                selected(location) => { root.folder-requested(location); }
             }
         }
 

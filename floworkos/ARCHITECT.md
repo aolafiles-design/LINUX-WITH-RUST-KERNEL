@@ -38,7 +38,7 @@ Flowork OS operates as a unified vertical architecture spanning from bare-metal 
 graph TD
     subgraph Layer5["Layer 5: Sovereign UI & Desktop Shell"]
         UI_WM["Slint Shell + X11 transition (xfwm4; flowork-wm experimental)"]
-        UI_NEMO["Nemo File Manager (12 Pinned Sovereign Bookmarks)"]
+        UI_FILES["Flowork Files (Rust/Slint file manager)"]
         UI_HUD["Alacritty Glass HUD, Plank Dock, Launchpad & Companion Sidebar"]
     end
 
@@ -163,7 +163,7 @@ graph TD
 
 ## 4. The 12 Canonical Sovereign Pillars (Detailed Specifications)
 
-Flowork OS organizes all agent and desktop resources into **12 modular, bookmarked pillars** pinned in Nemo (`/etc/skel/.config/gtk-3.0/bookmarks`) alongside `README.md` and `ARCHITECT.md` (**14 canonical docs** referenced by `00_preamble.md`):
+Flowork OS organizes all agent and desktop resources into **12 modular pillars** exposed through Flowork Files alongside `README.md` and `ARCHITECT.md` (**14 canonical docs** referenced by `00_preamble.md`):
 
 ```text
 /opt/floworkos/
@@ -309,7 +309,7 @@ Flowork OS enforces a transparent overlay standard ([glass_hud_spec.md](file:///
                                     │
 ┌───────────────────────────────────▼────────────────────────────────────┐
 │                   FLOWORK SOVEREIGN DESKTOP SHELL                      │
-│   flowork-wm Compositor | Quantum Glass HUD | Plank | Nemo 12 Vault    │
+│ flowork-wm Compositor | Quantum Glass HUD | Plank | Flowork Files     │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 

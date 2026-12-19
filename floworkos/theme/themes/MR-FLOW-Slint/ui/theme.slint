@@ -10,6 +10,13 @@ export struct ApplicationEntry {
     has-icon: bool,
 }
 
+export struct WorkflowFileEntry {
+    name: string,
+    path: string,
+    is-directory: bool,
+    selected: bool,
+}
+
 export struct ChatMessageEntry {
     role: string,
     text: string,

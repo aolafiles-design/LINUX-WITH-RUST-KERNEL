@@ -1,12 +1,12 @@
 # Flowork and application launchers retained in the minimal desktop.
 9router.desktop
-audacity.desktop
 Alacritty.desktop
 calamares.desktop
 code.desktop
 com.google.Chrome.desktop
 com.microsoft.VSCode.UrlHandler.desktop
 flowork-computer.desktop
+flowork-files.desktop
 flowork-connector.desktop
 flowork-installer.desktop
 flowork-power-menu.desktop
@@ -15,7 +15,6 @@ flowork-settings.desktop
 flowork-start-menu.desktop
 google-chrome.desktop
 mrflow-cli.desktop
-nemo.desktop
 nm-applet.desktop
 nm-connection-editor.desktop
 nvidia-settings.desktop

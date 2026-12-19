@@ -19,18 +19,17 @@ Flowork OS provides a unified triple-surface application presentation layer:
 - **Engine:** `xfce4-popup-whiskermenu` triggered via `Alt+F1` or physical `Super` key (remapped via `xcape`).
 - **Discovery Paths:** Scans `/usr/share/applications/` and `~/.local/share/applications/`.
 - **Session Sync:** `/opt/floworkos/session/flowork-session.sh` synchronizes only launchers allowed by `/opt/floworkos/system/desktop-app-allowlist.txt`.
-- **Favorites Sidebar:** `/etc/skel` and active profiles pin the core Flowork services, Nemo, Chrome, Audacity 3.7.9, Visual Studio Code, and MrFlow CLI:
+- **Favorites Sidebar:** `/etc/skel` and active profiles pin the core Flowork services, Flowork Files, Chrome, Visual Studio Code, and MrFlow CLI:
   ```ini
-  favorites=9router.desktop,flowork-connector.desktop,nemo.desktop,google-chrome.desktop,audacity.desktop,flowork-settings.desktop,code.desktop,mrflow-cli.desktop
+  favorites=9router.desktop,flowork-connector.desktop,flowork-files.desktop,google-chrome.desktop,flowork-settings.desktop,code.desktop,mrflow-cli.desktop
   ```
-- **Audacity ISO asset:** The requested `3.7-alpha-20261111` build is not present in the official Audacity releases. The bundled official 3.7.9 Ubuntu 22.04 AppImage is `/opt/floworkos/apps/audacity-3.7.9-x64-22.04.AppImage` (SHA-256 `e03f51163e370277039c2f2f665376a86b56aa51c9056aba00f8712d889ed654`).
 
 ### B. Launchpad (Modern Glass App Drawer)
 - **Engine:** The active desktop shell provides a native Slint application launcher. No separate Orbit Spotlight source is present in this tree.
 - **Shortcuts:** Use the Applications control in the Slint desktop header.
 - **Discovery Mechanism:** The Slint shell reads desktop entries and icons from XDG application paths when its launcher opens. The minimal profiles and ISO Builder seed only approved launchers plus package-provided system controls.
 
-The GTK migration is in progress, not complete. The selected GTK/WebKitGTK applications (App Manager, FXCalc, Tarot Oracle, Shutdown Timer, Flowork Stage/Profile, and OpenScreen) have been removed rather than migrated. MrFlow Router now opens its Rust-served web dashboard through the default browser and no longer ships or launches a PyGObject/GTK3 UI. Nemo, XFCE, and LightDM/Slick Greeter remain the chosen desktop infrastructure and still depend on GTK libraries; GTK icon/cursor settings are retained for these components. Cinnamon is not an active session. GTK and GNOME libraries cannot be removed from the ISO until the remaining desktop infrastructure has replacements.
+The GTK migration is in progress, not complete. Flowork Files is the default standalone Rust/Slint file manager; it replaces the previous file-manager launcher and directory MIME association. The selected GTK/WebKitGTK applications (App Manager, FXCalc, Tarot Oracle, Shutdown Timer, Flowork Stage/Profile, and OpenScreen) have been removed rather than migrated. MrFlow Router now opens its Rust-served web dashboard through the default browser and no longer ships or launches a PyGObject/GTK3 UI. XFCE and LightDM/Slick Greeter remain desktop infrastructure and still depend on GTK libraries; GTK icon/cursor settings are retained for these components. Cinnamon is not an active session. GTK and GNOME libraries cannot be removed from the ISO until the remaining desktop infrastructure has replacements.
 
 ### C. Bottom Dock (Plank Modern Dock)
 - **Engine:** Plank running the `Flowork-Modern` glass theme.

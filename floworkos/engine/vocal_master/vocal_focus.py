@@ -121,7 +121,7 @@ def open_music_dir(music_dir: Optional[str] = None) -> None:
     """Open the Music directory detached in the user's file manager."""
     target = music_dir or get_music_dir()
     os.makedirs(target, exist_ok=True)
-    opener = shutil.which("xdg-open") or shutil.which("nemo") or shutil.which("thunar")
+    opener = shutil.which("xdg-open") or shutil.which("flowork-files")
     if not opener:
         return
     subprocess.Popen(

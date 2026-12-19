@@ -4,6 +4,7 @@ import {
     ChatMessageEntry,
     WorkspaceEntry,
     WorkspaceWindowEntry,
+    WorkflowFileEntry,
 } from "theme.slint";
 import { SpatialScene } from "components/spatial-scene.slint";
 import { MenuTree } from "components/menu-tree.slint";
@@ -15,6 +16,7 @@ import {
     QuickControlsPanel,
 } from "components/desktop-header.slint";
 import { WorkspaceOverview } from "components/workspace-overview.slint";
+import { WorkflowDialog } from "components/workflow-dialog.slint";
 
 export {
     ApplicationEntry,
@@ -22,6 +24,7 @@ export {
     Theme,
     WorkspaceEntry,
     WorkspaceWindowEntry,
+    WorkflowFileEntry,
     ApplicationsMenu,
     DesktopHeader,
     QuickControlsPanel,
@@ -51,6 +54,19 @@ export component AppWindow inherits Window {
     in property <[ApplicationEntry]> search-results: [];
     in-out property <string> agent-input: "";
     in-out property <bool> dismiss-popups: false;
+    in-out property <bool> workflow-dialog-open: false;
+    in-out property <bool> workflow-dialog-text-mode: false;
+    in-out property <bool> workflow-dialog-multiple: false;
+    in-out property <bool> workflow-dialog-text-required: true;
+    in-out property <string> workflow-dialog-title: "";
+    in-out property <string> workflow-dialog-prompt: "";
+    in-out property <string> workflow-dialog-filter-label: "";
+    in-out property <string> workflow-dialog-current-path: "";
+    in-out property <string> workflow-dialog-path-input: "";
+    in-out property <string> workflow-dialog-text-value: "";
+    in-out property <[string]> workflow-dialog-selected-paths: [];
+    in-out property <[WorkflowFileEntry]> workflow-dialog-entries: [];
+    in-out property <string> workflow-dialog-error: "";
 
     callback select-workflow(int);
     callback search-changed(string);
@@ -59,6 +75,11 @@ export component AppWindow inherits Window {
     callback agent-command-submitted(string);
     callback toggle-voice();
     callback dismiss-popups-requested();
+    callback open-folder-requested(string);
+    callback workflow-dialog-navigate-requested(string);
+    callback workflow-dialog-file-selected(string);
+    callback workflow-dialog-confirm-requested();
+    callback workflow-dialog-cancel-requested();
 
     // Aspect-preserving scale factor anchored to 2560x1080 master canvas
     property <float> scale: min(root.width / 2560px, root.height / 1080px);
@@ -78,7 +99,11 @@ export component AppWindow inherits Window {
                 return accept;
             }
             if (event.text == Key.Escape) {
-                root.search-open = false;
+                if (root.workflow-dialog-open) {
+                    root.workflow-dialog-cancel-requested();
+                } else {
+                    root.search-open = false;
+                }
                 return accept;
             }
             return reject;
@@ -99,6 +124,7 @@ export component AppWindow inherits Window {
             x: 0px;
             y: 0px;
             s: root.scale;
+            folder-selected(location) => { root.open-folder-requested(location); }
         }
 
         // Layer 1: Collapsible Left Node-Tree Menu (default closed/stacked; click center hub to expand)
@@ -143,5 +169,27 @@ export component AppWindow inherits Window {
         width: 100%;
         height: 100%;
         clicked => { root.dismiss-popups-requested(); }
+    }
+
+    WorkflowDialog {
+        viewport-width: root.width;
+        viewport-height: root.height;
+        open: root.workflow-dialog-open;
+        text-mode: root.workflow-dialog-text-mode;
+        multiple: root.workflow-dialog-multiple;
+        text-required: root.workflow-dialog-text-required;
+        title: root.workflow-dialog-title;
+        prompt: root.workflow-dialog-prompt;
+        filter-label: root.workflow-dialog-filter-label;
+        current-path: root.workflow-dialog-current-path;
+        path-input <=> root.workflow-dialog-path-input;
+        text-value <=> root.workflow-dialog-text-value;
+        selected-paths <=> root.workflow-dialog-selected-paths;
+        entries: root.workflow-dialog-entries;
+        error-message: root.workflow-dialog-error;
+        navigate-requested(path) => { root.workflow-dialog-navigate-requested(path); }
+        file-selected(path) => { root.workflow-dialog-file-selected(path); }
+        confirm-requested => { root.workflow-dialog-confirm-requested(); }
+        cancel-requested => { root.workflow-dialog-cancel-requested(); }
     }
 }

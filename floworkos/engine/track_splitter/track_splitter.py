@@ -53,7 +53,7 @@ def open_output_dir(target_dir: str):
         return
     try:
         subprocess.Popen(
-            ["nemo", target_dir],
+            ["flowork-files", target_dir],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             start_new_session=True,

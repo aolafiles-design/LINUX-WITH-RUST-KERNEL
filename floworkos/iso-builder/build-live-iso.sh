@@ -216,6 +216,58 @@ check_prerequisites() {
         return 1
     fi
 
+    local slint_theme_dir="${FLOWORK_ROOT}/theme/themes/MR-FLOW-Slint"
+    local spatial_scene="${slint_theme_dir}/ui/components/spatial-scene.slint"
+    local app_window="${slint_theme_dir}/ui/app-window.slint"
+    local workflow_dialog="${slint_theme_dir}/ui/components/workflow-dialog.slint"
+    local scene_assets="${slint_theme_dir}/assets/scene-layers"
+    local slint_main="${slint_theme_dir}/src/main.rs"
+    local session_source="${FLOWORK_ROOT}/session/flowork-session.sh"
+    local spatial_targets=(games desktop applications pictures audio videos downloads screenshots documents skills)
+    local scene_layers=(
+        object-games.png object-desktop.png object-applications.png object-pictures.png
+        object-audio.png object-videos.png object-downloads.png object-screenshots.png
+        object-documents.png object-skills.png scene-landscape.png scene-cyan-routes.png
+        scene-gold-routes.png scene-wire-grid.png
+    )
+    local scene_ready=1
+    if [ ! -f "$spatial_scene" ] \
+        || ! grep -Fq 'folder-selected(string)' "$spatial_scene" \
+        || ! grep -Fq 'open-folder-requested(string)' "$app_window" \
+        || ! grep -Fq 'PathBuf::from("/opt/floworkos/apps")' "$slint_main" \
+        || ! grep -Fq 'WorkflowDialog' "$app_window" \
+        || [ ! -f "$workflow_dialog" ] \
+        || [ ! -d "${FLOWORK_ROOT}/apps" ] \
+        || ! grep -Fq 'PathBuf::from("/opt/floworkos/system/system_promp/promps")' "$slint_main" \
+        || ! grep -Fq 'PathBuf::from("/opt/floworkos/skills")' "$slint_main" \
+        || [ ! -d "${FLOWORK_ROOT}/system/system_promp/promps" ] \
+        || [ ! -d "${FLOWORK_ROOT}/skills" ] \
+        || ! grep -Fq 'os.path.join(t, "Pictures", "Screenshots")' "${BUILDER_DIR}/build-live-iso.sh" \
+        || ! grep -Fq 'for d in ["Desktop", "Games", "Applications", "Audio", "Skills"]' "${BUILDER_DIR}/build-live-iso.sh" \
+        || ! grep -Fq '"$HOME/Games"' "$session_source"; then
+        scene_ready=0
+    fi
+    local target
+    for target in "${spatial_targets[@]}"; do
+        if ! grep -Fq "location: \"${target}\";" "$spatial_scene"; then
+            scene_ready=0
+            break
+        fi
+    done
+    local layer
+    for layer in "${scene_layers[@]}"; do
+        if [ ! -s "${scene_assets}/${layer}" ]; then
+            scene_ready=0
+            break
+        fi
+    done
+    if [ "$scene_ready" -eq 1 ]; then
+        echo "│ [✓] Clickable 10-folder Slint scene & ISO folder seeds : OK"
+    else
+        echo "│ [✗] Spatial folder links, optimized scene layers, or ISO home-folder seeds are incomplete!"
+        return 1
+    fi
+
     local slint_menu="${FLOWORK_ROOT}/apps/flowork-start-menu/ui/main.slint"
     local slint_theme="${FLOWORK_ROOT}/theme/Flowork-OS/slint/theme.slint"
     local menu_icon="${FLOWORK_ROOT}/theme/Flowork-OS/flowork/menu-symbolic.svg"
@@ -379,6 +431,38 @@ check_prerequisites() {
         return 1
     fi
 
+    local files_app="${FLOWORK_ROOT}/apps/flowork-files"
+    local files_binary="${FLOWORK_ROOT}/bin/flowork-files"
+    if [ -x "$files_binary" ] \
+        && file "$files_binary" | grep -q "ELF 64-bit LSB" \
+        && [ -f "${files_app}/Cargo.toml" ] \
+        && [ -f "${files_app}/Cargo.lock" ] \
+        && [ -f "${files_app}/build.sh" ] \
+        && [ -f "${files_app}/build.rs" ] \
+        && [ -f "${files_app}/src/main.rs" ] \
+        && [ -f "${files_app}/ui/main.slint" ] \
+        && ! grep -Eiq 'gtk|gdk|cinnamon|nemo|webkit' "${files_app}/Cargo.toml" "${files_app}/Cargo.lock" \
+        && [ -f "${FLOWORK_ROOT}/apps/flowork-files.desktop" ] \
+        && [ -f "${FLOWORK_ROOT}/apps/flowork-computer.desktop" ] \
+        && grep -Fxq "flowork-files.desktop" "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" \
+        && grep -Fxq 'inode/directory=flowork-files.desktop' "${FLOWORK_ROOT}/theme/mimeapps.list" \
+        && grep -Fxq 'inode/directory=flowork-files.desktop;' "${FLOWORK_ROOT}/apps/mimeinfo.cache" \
+        && ! grep -Eiq 'nemo' "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" \
+            "${FLOWORK_ROOT}/apps/flowork-files.desktop" \
+            "${FLOWORK_ROOT}/apps/flowork-computer.desktop" \
+            "${FLOWORK_ROOT}/theme/mimeapps.list" \
+        && grep -Fq '"nemo.desktop"' "${FLOWORK_ROOT}/session/flowork-session.sh" \
+        && ! grep -Eq 'org\.nemo\.' "${FLOWORK_ROOT}/session/flowork-session.sh"; then
+        if env -u LD_PRELOAD ldd "$files_binary" 2>&1 | grep -q "not found"; then
+            echo "│ [✗] Flowork Files binary has missing shared libraries!"
+            return 1
+        fi
+        echo "│ [✓] GTK-free Flowork Files binary, launchers, MIME defaults, and session integration : OK"
+    else
+        echo "│ [✗] Flowork Files build, launcher, MIME default, or allowlist integration missing!"
+        return 1
+    fi
+
     if [ -x "${FLOWORK_ROOT}/bin/flowork-start-menu" ] \
         && [ -f "${FLOWORK_ROOT}/apps/flowork-start-menu/Cargo.toml" ] \
         && [ -f "${FLOWORK_ROOT}/apps/flowork-start-menu/Cargo.lock" ] \
@@ -407,10 +491,24 @@ check_prerequisites() {
         return 1
     fi
 
-    if [ -x "${FLOWORK_ROOT}/apps/audacity-3.7.9-x64-22.04.AppImage" ] && [ -f "${FLOWORK_ROOT}/apps/audacity.desktop" ]; then
-        echo "│ [✓] Required Audacity 3.7.9 AppImage & Launcher : OK"
-    else
-        echo "│ [✗] Required Audacity 3.7.9 AppImage or launcher missing!"
+    local removed_app
+    for removed_app in \
+        app-manager \
+        audacity-3.7.9-x64-22.04.AppImage \
+        audacity.desktop \
+        downflow \
+        flowork-stage \
+        flowork-stealth \
+        rust-anything \
+        skillevaluator \
+        wine-staging; do
+        if [ -e "${FLOWORK_ROOT}/apps/${removed_app}" ] || [ -L "${FLOWORK_ROOT}/apps/${removed_app}" ]; then
+            echo "│ [✗] User-removed app remains in ISO sources: ${removed_app}"
+            return 1
+        fi
+    done
+    if grep -Fxq 'audacity.desktop' "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt"; then
+        echo "│ [✗] Removed Audacity launcher remains in the ISO allowlist!"
         return 1
     fi
 
@@ -711,8 +809,14 @@ check_prerequisites() {
                   "${FLOWORK_ROOT}/runtime/models/u2netp/u2netp.onnx" \
                   "${FLOWORK_ROOT}/runtime/models/piper/en_US-ryan-medium.onnx" \
                   "${FLOWORK_ROOT}/runtime/models/whisper-tiny/models--Systran--faster-whisper-tiny" \
+                  "${FLOWORK_ROOT}/engine/vocal_master/vocal_focus.py" \
+                  "${FLOWORK_ROOT}/engine/stem_split/stem_split.py" \
                   "${FLOWORK_ROOT}/engine/suno_59s/suno_59s.py" \
-                  "${FLOWORK_ROOT}/engine/suno_cover/suno_cover.py"; do
+                  "${FLOWORK_ROOT}/engine/title_generator/title_generator.py" \
+                  "${FLOWORK_ROOT}/engine/bg_remove/bg_remove.py" \
+                  "${FLOWORK_ROOT}/engine/suno_cover/suno_cover.py" \
+                  "${FLOWORK_ROOT}/engine/renderer_4k/renderer_4k.py" \
+                  "${FLOWORK_ROOT}/engine/track_splitter/track_splitter.py"; do
         if [ ! -e "$req_rt" ]; then
             echo "│ [✗] Missing unified core node runtime/model/engine asset for ISO: ${req_rt}"
             return 1
@@ -831,7 +935,7 @@ with open(allowlist_path, encoding="utf-8") as allowlist_file:
 def keep_desktop(name):
     return any(fnmatch.fnmatchcase(name, pattern) for pattern in keep_desktops)
 
-print("   → Ensuring clean Documents, Downloads, Pictures, Videos in /etc/skel and /home/flowork...")
+print("   → Ensuring all ten spatial folders in /etc/skel and /home/flowork...")
 for t in targets:
     for d in ["Documents", "Downloads", "Pictures", "Videos"]:
         dpath = f"{t}/{d}"
@@ -847,6 +951,13 @@ for t in targets:
                     except Exception:
                         pass
         open(os.path.join(dpath, ".gitkeep"), "a").close()
+    for d in ["Desktop", "Games", "Applications", "Audio", "Skills"]:
+        dpath = os.path.join(t, d)
+        os.makedirs(dpath, exist_ok=True)
+        open(os.path.join(dpath, ".gitkeep"), "a").close()
+    screenshots = os.path.join(t, "Pictures", "Screenshots")
+    os.makedirs(screenshots, exist_ok=True)
+    open(os.path.join(screenshots, ".gitkeep"), "a").close()
 
 print("   → Deploying Sovereign .gitignore Protection to /etc/skel and /home/flowork...")
 for t in targets:
@@ -860,9 +971,9 @@ if os.path.exists(f"{src_home}/.config/dconf/user"):
     for t in targets:
         shutil.copy2(f"{src_home}/.config/dconf/user", f"{t}/.config/dconf/user")
 
-print("   → Synchronizing XFCE4, XFWM4, Plank, Nemo, & GTK configurations...")
+print("   → Synchronizing XFCE4, XFWM4, Plank, and GTK compatibility configurations...")
 configs_to_sync = [
-    "xfce4", "plank", "nemo", "gtk-3.0", "gtk-4.0", "alacritty", "flowork", "flowork-apk", "menus",
+    "xfce4", "plank", "gtk-3.0", "gtk-4.0", "alacritty", "flowork", "flowork-apk", "menus",
     "craft-anything", "gridcraft", "photocraft", "tracedraw", "neofetch", "autostart"
 ]
 for cfg in configs_to_sync:
@@ -926,6 +1037,13 @@ for f in glob.glob(f"{src_home}/.local/share/applications/*.desktop") + glob.glo
             os.symlink(linkto, usr_dest)
         else:
             shutil.copy2(f, usr_dest)
+
+mimeapps_source = "/opt/floworkos/theme/mimeapps.list"
+if os.path.isfile(mimeapps_source):
+    for t in targets:
+        config_dir = os.path.join(t, ".config")
+        os.makedirs(config_dir, exist_ok=True)
+        shutil.copy2(mimeapps_source, os.path.join(config_dir, "mimeapps.list"))
 
 if os.path.exists(f"{src_home}/.local/share/icons"):
     for t in targets:
@@ -1257,8 +1375,6 @@ opt/floworkos/documents
 opt/floworkos/artifacts/*
 opt/floworkos/artifacts
 opt/floworkos/data/*
-opt/floworkos/apps/wine-staging/*
-opt/floworkos/apps/wine-staging
 usr/lib/llvm-16/*
 usr/lib/llvm-16
 usr/lib/llvm-18/*
@@ -1371,9 +1487,6 @@ opt/floworkos/system/triger/*/.last_alert
 opt/floworkos/system/triger/*/.state.json
 opt/floworkos/system/triger/*/__pycache__/*
 opt/floworkos/system/triger/*/__pycache__
-opt/floworkos/apps/flowork-stealth/profiles/*/user_data/*
-opt/floworkos/apps/flowork-stealth/profiles/*/user_data/.*
-opt/floworkos/apps/flowork-stealth/profiles/*/user_data_chrome/*
 opt/floworkos/apps/suno-demucs/*
 opt/floworkos/apps/suno-demucs
 opt/floworkos/apps/dramaboxflow/apk_pulled/*
@@ -1416,6 +1529,8 @@ opt/floworkos/wm/target/*
 opt/floworkos/wm/target
 opt/floworkos/apps/flowork-start-menu/target/*
 opt/floworkos/apps/flowork-start-menu/target
+opt/floworkos/apps/flowork-files/target/*
+opt/floworkos/apps/flowork-files/target
 opt/floworkos/apps/cutvii/src-tauri/target/*
 opt/floworkos/apps/cutvii/src-tauri/target
 opt/floworkos/mrflow-rs/target/*
@@ -1866,9 +1981,6 @@ EOF_PSEUDO
         echo "etc/systemd/system.conf.d d 755 0 0" >> "$PSEUDO_FILE"
         echo "etc/systemd/system.conf.d/10-flowork-silent.conf f 644 0 0 cat /etc/systemd/system.conf.d/10-flowork-silent.conf" >> "$PSEUDO_FILE"
     fi
-
-    # Decoupled placeholder directories for on-demand downloads (777 permissions)
-    echo "opt/floworkos/apps/wine-staging d 777 1000 1000" >> "$PSEUDO_FILE"
 
     # Sovereign Zero-Leak Global Git Shield
     echo "etc/flowork-global.gitignore f 644 0 0 cat /etc/flowork-global.gitignore" >> "$PSEUDO_FILE"

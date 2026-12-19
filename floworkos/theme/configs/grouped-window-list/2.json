@@ -4,7 +4,7 @@
     "value": [
       "flowork-connector.desktop",
       "flowork-drive.desktop",
-      "nemo.desktop",
+      "flowork-files.desktop",
       "gnome-terminal.desktop"
     ]
   }

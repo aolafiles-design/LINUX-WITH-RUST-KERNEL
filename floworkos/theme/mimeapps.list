@@ -73,4 +73,4 @@ application/x-rar=org.gnome.FileRoller.desktop
 application/vnd.rar=org.gnome.FileRoller.desktop
 
 # File System / Directory
-inode/directory=nemo.desktop
+inode/directory=flowork-files.desktop

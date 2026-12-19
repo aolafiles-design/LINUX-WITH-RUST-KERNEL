@@ -267,7 +267,7 @@ def clean_orphaned_app_configs(dry_run: bool = False) -> tuple[int, int]:
     protected_cfg = {
         "xfce4", "gtk-3.0", "gtk-4.0", "systemd", "autostart", "pulse", "pipewire",
         "dconf", "fontconfig", "mimeapps.list", "user-dirs.dirs", "flowork", "mrflow",
-        "google-chrome", "chromium", "code", "Code", "nemo", "picom", "menus",
+        "google-chrome", "chromium", "code", "Code", "picom", "menus",
     }
     if os.path.isdir(cfg_dir):
         try:
@@ -497,7 +497,7 @@ def run_f_cleaner(mode: str = "one-click", dry_run: bool = False) -> dict:
         "/tmp/flowork_numba_cache",
         "/tmp/flowork_prompt_*",
         "/tmp/mrflow_*",
-        # Node 08 & Desktop System (Nemo / XDG / Trash / Thumbnails)
+        # Node 08 & Desktop System (XDG / Trash / Thumbnails)
         os.path.join(home, ".cache/thumbnails/*/*"),
         os.path.join(home, ".cache/thumbnails/*"),
         os.path.join(home, ".local/share/recently-used.xbel"),

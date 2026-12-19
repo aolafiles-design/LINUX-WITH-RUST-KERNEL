@@ -27,7 +27,7 @@
       },
       "app": {
         "type": "string",
-        "description": "Optional application name to filter (e.g. 'flowork-studio', 'nemo', 'gimp')."
+        "description": "Optional application name to filter (e.g. 'flowork-studio', 'flowork-files', 'gimp')."
       },
       "target": {
         "type": "string",

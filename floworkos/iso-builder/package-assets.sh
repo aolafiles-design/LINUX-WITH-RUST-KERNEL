@@ -25,13 +25,12 @@ if [ -d "android-sdk/system-images" ] && [ -d "android-sdk/emulator" ]; then
     echo "  ✓ flowork-android-subsystem.tar.zst created: $(du -h "${DEST_DIR}/flowork-android-subsystem.tar.zst" | cut -f1)"
 fi
 
-# 2. Wine Staging & Audio Production
-if [ -d "apps/wine-staging" ]; then
-    echo "→ Packaging Wine Staging & Audio Production Engine..."
+# 2. Wine Staging runtime
+if [ -d "runtime/wine-staging" ]; then
+    echo "→ Packaging Wine Staging runtime..."
     tar -I 'zstd -T0 -3' -cf \
         "${DEST_DIR}/flowork-wine-staging.tar.zst" \
-        apps/wine-staging \
-        apps/flstudio 2>/dev/null || tar -I 'zstd -T0 -3' -cf "${DEST_DIR}/flowork-wine-staging.tar.zst" apps/wine-staging
+        runtime/wine-staging
     echo "  ✓ flowork-wine-staging.tar.zst created: $(du -h "${DEST_DIR}/flowork-wine-staging.tar.zst" | cut -f1)"
 fi
 

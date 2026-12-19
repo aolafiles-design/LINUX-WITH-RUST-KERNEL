@@ -230,7 +230,7 @@ fi
 killall -9 plank flowork-muelle-dock flowork-muelle-daemon 2>/dev/null || true
 
 # 8. Clean Desktop & User Directories
-mkdir -p "$HOME/.config/gtk-3.0" "$HOME/Desktop" "$HOME/Documents" "$HOME/Downloads" "$HOME/Music" "$HOME/Pictures" "$HOME/Pictures/Screenshots" "$HOME/Videos"
+mkdir -p "$HOME/.config/gtk-3.0" "$HOME/Desktop" "$HOME/Documents" "$HOME/Downloads" "$HOME/Music" "$HOME/Pictures" "$HOME/Pictures/Screenshots" "$HOME/Videos" "$HOME/Games" "$HOME/Applications" "$HOME/Audio" "$HOME/Skills"
 cat << 'EOF_DIRS' > "$HOME/.config/user-dirs.dirs"
 XDG_DESKTOP_DIR="$HOME/Desktop"
 XDG_DOWNLOAD_DIR="$HOME/Downloads"
@@ -241,11 +241,6 @@ XDG_MUSIC_DIR="$HOME/Music"
 XDG_PICTURES_DIR="$HOME/Pictures"
 XDG_VIDEOS_DIR="$HOME/Videos"
 EOF_DIRS
-
-gsettings set org.nemo.desktop home-icon-visible false 2>/dev/null || true
-gsettings set org.nemo.desktop trash-icon-visible false 2>/dev/null || true
-gsettings set org.nemo.window-state sidebar-bookmark-breakpoint 20 2>/dev/null || true
-gsettings set org.nemo.window-state start-with-menu-bar false 2>/dev/null || true
 
 # Keep the icon and cursor choices available to applications using GNOME settings.
 gsettings set org.gnome.desktop.interface icon-theme 'Flowork-Quantum-Glass' 2>/dev/null || true
@@ -258,7 +253,8 @@ gsettings reset org.gnome.desktop.interface gtk-theme 2>/dev/null || true
 
 # Clean standard and sovereign bookmarks (Dynamic $HOME + Apps + 11 Canonical Pillars)
 mkdir -p "$HOME/.config/gtk-3.0"
-mkdir -p "$HOME"/{Documents,Downloads,Music,Pictures,Videos} 2>/dev/null || true
+mkdir -p "$HOME"/{Documents,Downloads,Music,Pictures,Videos,Games,Applications,Audio,Skills} 2>/dev/null || true
+mkdir -p "$HOME/Pictures/Screenshots"
 mkdir -p /opt/floworkos/{.fl_brain,history,history/chats,apps,screenshots,tools,agents,mcp,policies,skills,connector,system/triger,system/system_promp/promps} 2>/dev/null || true
 chmod 777 /opt/floworkos/.fl_brain /opt/floworkos/history /opt/floworkos/history/chats 2>/dev/null || true
 if [ -x "$FLOWORK_OS_ROOT/bin/flowork-sync-bookmarks" ]; then
@@ -337,17 +333,12 @@ elif command -v flowork-sysd >/dev/null 2>&1 && ! pgrep -f "flowork-sysd" >/dev/
   flowork-sysd &
 fi
 
-# 14. Ensure Downflow Automation API is enabled for agent MCP integration
-if [ -x "$FLOWORK_OS_ROOT/apps/downflow/misterdownloadmanager-cli" ]; then
-  "$FLOWORK_OS_ROOT/apps/downflow/misterdownloadmanager-cli" api on >/dev/null 2>&1 &
-fi
-
-# 15. Ensure Live Mount Compatibility for Calamares Installer
+# 14. Ensure Live Mount Compatibility for Calamares Installer
 if [ -d "/run/live/medium" ] && [ ! -e "/cdrom" ]; then
   sudo ln -s /run/live/medium /cdrom 2>/dev/null || true
 fi
 
-# 16. Sync Desktop Applications & Enforce Sovereign Anti-Duplicate Menu Shield
+# 15. Sync Desktop Applications & Enforce Sovereign Anti-Duplicate Menu Shield
 mkdir -p "$HOME/.local/share/applications"
 
 is_allowed_app_desktop() {
@@ -376,8 +367,18 @@ for app_dir in "$FLOWORK_OS_ROOT/apps" /usr/share/applications; do
   done
 done
 
+if ! command -v xdg-mime >/dev/null 2>&1; then
+  printf '[Flowork] xdg-mime is required to register Flowork Files as the directory handler.\n' >&2
+  exit 1
+fi
+if ! xdg-mime default flowork-files.desktop inode/directory; then
+  printf '[Flowork] Failed to register Flowork Files as the directory handler.\n' >&2
+  exit 1
+fi
+
 # Enforce clean Start Menu: suppress duplicate and legacy system entries
 for hidden_entry in \
+    "nemo.desktop" \
     "com.microsoft.VSCode.desktop" \
     "plank.desktop" \
     "picom.desktop" \
@@ -429,13 +430,6 @@ if command -v xfconf-query >/dev/null 2>&1; then
   xfconf-query -c xfce4-keyboard-shortcuts -p /commands/custom/XF86AudioMicMute -n -t string -s "pactl set-source-mute @DEFAULT_SOURCE@ toggle" 2>/dev/null || true
   xfconf-query -c xfce4-keyboard-shortcuts -p /commands/custom/XF86MonBrightnessUp -n -t string -s "/usr/local/bin/flowork-brightness up" 2>/dev/null || true
   xfconf-query -c xfce4-keyboard-shortcuts -p /commands/custom/XF86MonBrightnessDown -n -t string -s "/usr/local/bin/flowork-brightness down" 2>/dev/null || true
-fi
-
-# Nemo Desktop & Disk Visibility (Show C:, D:, E:, USB, Network Shares on Desktop)
-if command -v gsettings >/dev/null 2>&1; then
-  gsettings set org.nemo.desktop volumes-visible true 2>/dev/null || true
-  gsettings set org.nemo.desktop computer-icon-visible true 2>/dev/null || true
-  gsettings set org.nemo.desktop show-desktop-icons true 2>/dev/null || true
 fi
 
 # Connector Clean Vault Enforcement (Prevent user token leakage on Live ISO)

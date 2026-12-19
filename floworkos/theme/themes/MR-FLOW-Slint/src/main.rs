@@ -1,5 +1,5 @@
 use serde_json::Value;
-use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
 use std::collections::{HashSet, VecDeque};
 use std::fs;
@@ -67,7 +67,7 @@ struct WorkflowMeta {
     label: &'static str,
     title: &'static str,
     description: &'static str,
-    command: &'static str,
+    program: &'static str,
 }
 
 const WORKFLOWS: &[WorkflowMeta] = &[
@@ -75,57 +75,57 @@ const WORKFLOWS: &[WorkflowMeta] = &[
         id: 1,
         label: "1. VOCAL",
         title: "Vocal Processor",
-        description: "Isolate, denoise, and master studio vocals with Rust DSP pipelines.",
-        command: "mr-flow-daemon --module vocal --rate 48000 --profile studio",
+        description: "Isolate, denoise, and master studio vocals.",
+        program: "/opt/floworkos/bin/flowork-vocal-master",
     },
     WorkflowMeta {
         id: 2,
         label: "2. STEAM SPLIT",
         title: "Stem Separator",
-        description: "Split tracks into drums, bass, vocals, and harmonic stems on GPU/CPU.",
-        command: "mr-flow-daemon --module stem-split --stems 4 --precision fp16",
+        description: "Separate vocals and backing music from an audio track.",
+        program: "/opt/floworkos/bin/flowork-stem-split",
     },
     WorkflowMeta {
         id: 3,
         label: "3. SUNO5S",
         title: "Suno5s Generator",
-        description: "Trigger 5-second generative audio motif loops and arrangement seeds.",
-        command: "mr-flow-daemon --module suno5s --window 5s --sync-clock",
+        description: "Fit an audio file to Suno's 59-second limit.",
+        program: "/opt/floworkos/bin/flowork-suno-59s",
     },
     WorkflowMeta {
         id: 4,
         label: "4. TITLE GEN",
         title: "Title Generator",
-        description: "Synthesize high-CTR titles, metadata tags, and chapter markers.",
-        command: "mr-flow-daemon --module title-gen --format json --lang id,en",
+        description: "Generate title suggestions from a song or artist name.",
+        program: "/usr/bin/python3",
     },
     WorkflowMeta {
         id: 5,
         label: "5. BG REMOVE",
         title: "Background Remover",
-        description: "Matte foreground subjects and export clean RGBA alpha channels.",
-        command: "mr-flow-daemon --module bg-remove --alpha-matting refined",
+        description: "Remove an image background and save a transparent PNG.",
+        program: "/usr/bin/python3",
     },
     WorkflowMeta {
         id: 6,
         label: "6. YT COVER",
         title: "YouTube Cover Studio",
-        description: "Compose 16:9 thumbnail layers with typographic framing presets.",
-        command: "mr-flow-daemon --module yt-cover --canvas 1920x1080 --hdr",
+        description: "Create a YouTube cover from two images and a title.",
+        program: "/opt/floworkos/bin/flowork-suno-cover",
     },
     WorkflowMeta {
         id: 7,
         label: "7. 4K RENDER",
         title: "4K Hardware Render",
-        description: "Hardware-accelerated VAAPI/NVENC 3840x2160 render queue on Linux.",
-        command: "mr-flow-daemon --module render-4k --codec av1 --hwaccel vaapi",
+        description: "Render a 4K video from audio and one or more images.",
+        program: "/usr/bin/python3",
     },
     WorkflowMeta {
         id: 8,
         label: "8. TRACK SPLIT",
         title: "Track Splitter",
-        description: "Detect silence boundaries and slice long sessions into tagged tracks.",
-        command: "mr-flow-daemon --module track-split --threshold -42db --flac",
+        description: "Split a long audio file into tracks at silent gaps.",
+        program: "/opt/floworkos/bin/flowork-track-split",
     },
 ];
 
@@ -1784,6 +1784,53 @@ fn launch_network_settings() -> Result<(), String> {
         .map_err(|error| format!("Could not open network settings: {error}"))
 }
 
+fn folder_shortcut_path(home: &Path, location: &str) -> Result<PathBuf, String> {
+    Ok(match location {
+        "home" => home.to_path_buf(),
+        "games" => PathBuf::from("/opt/floworkos/system/system_promp/promps"),
+        "desktop" => home.join("Desktop"),
+        "applications" => PathBuf::from("/opt/floworkos/apps"),
+        "pictures" => home.join("Pictures"),
+        "audio" => home.join("Audio"),
+        "videos" => home.join("Videos"),
+        "downloads" => home.join("Downloads"),
+        "screenshots" => home.join("Pictures").join("Screenshots"),
+        "documents" => home.join("Documents"),
+        "skills" => PathBuf::from("/opt/floworkos/skills"),
+        "music" => home.join("Music"),
+        _ => return Err(format!("Unknown folder shortcut: {location}")),
+    })
+}
+
+fn launch_folder(location: &str) -> Result<(), String> {
+    let home = std::env::var_os("HOME")
+        .filter(|home| !home.is_empty())
+        .map(PathBuf::from)
+        .ok_or_else(|| "Could not determine the home folder".to_string())?;
+    if location == "computer" {
+        return Command::new("flowork-files")
+            .arg("--computer")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map(|_| ())
+            .map_err(|error| format!("Could not open Computer in Flowork Files: {error}"));
+    }
+    let path = folder_shortcut_path(&home, location)?;
+    fs::create_dir_all(&path)
+        .map_err(|error| format!("Could not create {}: {error}", path.display()))?;
+    let mut command = Command::new("flowork-files");
+    command.arg(path);
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| format!("Could not open {location} in Flowork Files: {error}"))
+}
+
 fn run_power_action(action: &str) -> Result<(), String> {
     match action {
         "shutdown" => {
@@ -2002,20 +2049,455 @@ fn keep_application_windows_below_header() -> Result<(), String> {
     Ok(())
 }
 
-/// Hook this function into your Linux Rust kernel / systemd / UNIX socket daemon.
-fn dispatch_linux_workflow(command: &str) {
-    println!("[mr-flow-shell] dispatch -> {command}");
-    // Example real Linux execution hook:
-    // let _ = std::process::Command::new("sh").arg("-c").arg(command).spawn();
+#[derive(Clone, Copy)]
+enum WorkflowInput {
+    File {
+        filter_label: &'static str,
+        extensions: &'static [&'static str],
+    },
+    Files {
+        filter_label: &'static str,
+        extensions: &'static [&'static str],
+    },
+    Text {
+        required: bool,
+    },
 }
 
-fn route_agent_prompt(raw: &str) -> (Option<i32>, String, String) {
+struct WorkflowStep {
+    title: &'static str,
+    prompt: &'static str,
+    input: WorkflowInput,
+    prefix: Vec<std::ffi::OsString>,
+    repeat_prefix: bool,
+    suffix: Vec<std::ffi::OsString>,
+}
+
+struct WorkflowRequest {
+    id: i32,
+    steps: Vec<WorkflowStep>,
+    current_step: usize,
+    current_directory: PathBuf,
+    args: Vec<std::ffi::OsString>,
+}
+
+fn file_step(
+    title: &'static str,
+    prompt: &'static str,
+    filter_label: &'static str,
+    extensions: &'static [&'static str],
+    prefix: &[&str],
+    repeat_prefix: bool,
+) -> WorkflowStep {
+    WorkflowStep {
+        title,
+        prompt,
+        input: WorkflowInput::File {
+            filter_label,
+            extensions,
+        },
+        prefix: prefix.iter().map(Into::into).collect(),
+        repeat_prefix,
+        suffix: Vec::new(),
+    }
+}
+
+fn text_step(
+    title: &'static str,
+    prompt: &'static str,
+    required: bool,
+    prefix: &[&str],
+) -> WorkflowStep {
+    WorkflowStep {
+        title,
+        prompt,
+        input: WorkflowInput::Text { required },
+        prefix: prefix.iter().map(Into::into).collect(),
+        repeat_prefix: false,
+        suffix: Vec::new(),
+    }
+}
+
+fn workflow_request(id: i32) -> Result<WorkflowRequest, String> {
+    const AUDIO_EXTENSIONS: &[&str] = &["mp3", "wav", "flac", "m4a", "ogg", "aac"];
+    const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "webp", "bmp", "tiff", "tif"];
+    let audio_label = "Audio files (MP3, WAV, FLAC, M4A, OGG, AAC)";
+    let image_label = "Images (PNG, JPEG, WebP, BMP, TIFF)";
+    let mut steps = Vec::new();
+
+    match id {
+        1 => {
+            let mut step = file_step(
+                "Vocal Processor",
+                "Choose an audio file to isolate, denoise, and master.",
+                audio_label,
+                AUDIO_EXTENSIONS,
+                &[],
+                false,
+            );
+            step.suffix.push("--open-folder".into());
+            steps.push(step);
+        }
+        2 => {
+            let mut step = file_step(
+                "Stem Separator",
+                "Choose an audio file to separate into vocal and music stems.",
+                audio_label,
+                AUDIO_EXTENSIONS,
+                &[],
+                false,
+            );
+            step.suffix.push("--open-folder".into());
+            steps.push(step);
+        }
+        3 => steps.push(file_step(
+            "Suno 59s",
+            "Choose an audio file to fit within Suno's 59-second limit.",
+            audio_label,
+            AUDIO_EXTENSIONS,
+            &[],
+            false,
+        )),
+        4 => steps.push(text_step(
+            "Title Generator",
+            "Enter a song title, artist, or audio file path.",
+            true,
+            &["/opt/floworkos/engine/title_generator/title_generator.py"],
+        )),
+        5 => {
+            let mut step = file_step(
+                "Background Remover",
+                "Choose an image to remove its background.",
+                image_label,
+                IMAGE_EXTENSIONS,
+                &["/opt/floworkos/engine/bg_remove/bg_remove.py"],
+                false,
+            );
+            step.suffix.push("--open-folder".into());
+            steps.push(step);
+        }
+        6 => {
+            steps.push(file_step(
+                "YouTube Cover — Original",
+                "Choose the original/artist image.",
+                image_label,
+                IMAGE_EXTENSIONS,
+                &[],
+                false,
+            ));
+            steps.push(file_step(
+                "YouTube Cover — Cover",
+                "Choose the cover image.",
+                image_label,
+                IMAGE_EXTENSIONS,
+                &[],
+                false,
+            ));
+            steps.push(text_step(
+                "YouTube Cover — Title",
+                "Enter the main cover title.",
+                true,
+                &["--title"],
+            ));
+            steps.push(text_step(
+                "YouTube Cover — Subtitle",
+                "Enter an optional subtitle (leave blank and choose Continue to skip).",
+                false,
+                &["--subtitle"],
+            ));
+        }
+        7 => {
+            steps.push(file_step(
+                "4K Renderer — Audio",
+                "Choose the audio track for the video.",
+                audio_label,
+                AUDIO_EXTENSIONS,
+                &[
+                    "/opt/floworkos/engine/renderer_4k/renderer_4k.py",
+                    "--audio",
+                ],
+                false,
+            ));
+            let mut images = file_step(
+                "4K Renderer — Images",
+                "Choose one or more images for the video.",
+                image_label,
+                IMAGE_EXTENSIONS,
+                &["--image"],
+                true,
+            );
+            images.input = WorkflowInput::Files {
+                filter_label: image_label,
+                extensions: IMAGE_EXTENSIONS,
+            };
+            steps.push(images);
+        }
+        8 => {
+            let mut step = file_step(
+                "Track Splitter",
+                "Choose a long audio file to split at silent gaps.",
+                audio_label,
+                AUDIO_EXTENSIONS,
+                &[],
+                false,
+            );
+            step.suffix.push("--open".into());
+            steps.push(step);
+        }
+        _ => return Err(format!("Unknown workflow id: {id}")),
+    }
+
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .ok_or_else(|| "HOME is not set to an absolute path".to_owned())?;
+    Ok(WorkflowRequest {
+        id,
+        steps,
+        current_step: 0,
+        current_directory: home,
+        args: Vec::new(),
+    })
+}
+
+fn workflow_file_entries(
+    directory: &Path,
+    extensions: &[&str],
+) -> Result<(PathBuf, Vec<WorkflowFileEntry>), String> {
+    let directory = directory
+        .canonicalize()
+        .map_err(|error| format!("Cannot open {}: {error}", directory.display()))?;
+    if !directory.is_dir() {
+        return Err(format!("{} is not a folder", directory.display()));
+    }
+
+    let mut entries = Vec::new();
+    for entry in fs::read_dir(&directory)
+        .map_err(|error| format!("Cannot list {}: {error}", directory.display()))?
+    {
+        let entry = entry.map_err(|error| format!("Cannot read folder entry: {error}"))?;
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with('.') {
+            continue;
+        }
+        let path = entry.path();
+        let metadata = entry
+            .metadata()
+            .map_err(|error| format!("Cannot inspect {}: {error}", path.display()))?;
+        let is_directory = metadata.is_dir();
+        if !is_directory {
+            let extension = path
+                .extension()
+                .and_then(|value| value.to_str())
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            if !extensions.iter().any(|allowed| *allowed == extension) {
+                continue;
+            }
+        }
+        entries.push((
+            !is_directory,
+            name.to_ascii_lowercase(),
+            WorkflowFileEntry {
+                name: SharedString::from(name.as_ref()),
+                path: SharedString::from(path.to_string_lossy().as_ref()),
+                is_directory,
+                selected: false,
+            },
+        ));
+    }
+    entries.sort_by(|left, right| (&left.0, &left.1).cmp(&(&right.0, &right.1)));
+    Ok((
+        directory,
+        entries.into_iter().map(|(_, _, entry)| entry).collect(),
+    ))
+}
+
+fn set_workflow_dialog_step(ui: &AppWindow, request: &mut WorkflowRequest) {
+    let step = &request.steps[request.current_step];
+    ui.set_workflow_dialog_open(true);
+    ui.set_workflow_dialog_title(SharedString::from(step.title));
+    ui.set_workflow_dialog_prompt(SharedString::from(step.prompt));
+    ui.set_workflow_dialog_selected_paths(ModelRc::default());
+    ui.set_workflow_dialog_text_value(SharedString::from(""));
+    ui.set_workflow_dialog_error(SharedString::from(""));
+
+    match step.input {
+        WorkflowInput::File {
+            filter_label,
+            extensions,
+        }
+        | WorkflowInput::Files {
+            filter_label,
+            extensions,
+        } => {
+            ui.set_workflow_dialog_text_mode(false);
+            ui.set_workflow_dialog_multiple(matches!(step.input, WorkflowInput::Files { .. }));
+            ui.set_workflow_dialog_text_required(true);
+            ui.set_workflow_dialog_filter_label(SharedString::from(filter_label));
+            let path = request.current_directory.clone();
+            match workflow_file_entries(&path, extensions) {
+                Ok((directory, entries)) => {
+                    request.current_directory = directory.clone();
+                    ui.set_workflow_dialog_current_path(SharedString::from(
+                        directory.to_string_lossy().as_ref(),
+                    ));
+                    ui.set_workflow_dialog_path_input(SharedString::from(
+                        directory.to_string_lossy().as_ref(),
+                    ));
+                    ui.set_workflow_dialog_entries(ModelRc::from(Rc::new(VecModel::from(entries))));
+                }
+                Err(error) => {
+                    ui.set_workflow_dialog_entries(ModelRc::default());
+                    ui.set_workflow_dialog_error(SharedString::from(error));
+                }
+            }
+        }
+        WorkflowInput::Text { required } => {
+            ui.set_workflow_dialog_text_mode(true);
+            ui.set_workflow_dialog_multiple(false);
+            ui.set_workflow_dialog_text_required(required);
+            ui.set_workflow_dialog_filter_label(SharedString::from(""));
+            ui.set_workflow_dialog_entries(ModelRc::default());
+        }
+    }
+}
+
+fn append_workflow_step_arguments(request: &mut WorkflowRequest, values: &[std::ffi::OsString]) {
+    let step = &request.steps[request.current_step];
+    request.args.extend(step.prefix.iter().cloned());
+    for (index, value) in values.iter().enumerate() {
+        if step.repeat_prefix && index > 0 {
+            request.args.extend(step.prefix.iter().cloned());
+        }
+        request.args.push(value.clone());
+    }
+    request.args.extend(step.suffix.iter().cloned());
+}
+
+fn validate_workflow_selections(
+    paths: &[SharedString],
+    extensions: &[&str],
+    multiple: bool,
+) -> Result<Vec<PathBuf>, String> {
+    if paths.is_empty() || (!multiple && paths.len() != 1) {
+        return Err(if multiple {
+            "Choose at least one file.".to_owned()
+        } else {
+            "Choose a file before continuing.".to_owned()
+        });
+    }
+
+    paths
+        .iter()
+        .map(|path| {
+            let path = PathBuf::from(path.as_str());
+            if !path.is_file() {
+                return Err(format!("{} is not a file", path.display()));
+            }
+            let extension = path
+                .extension()
+                .and_then(|value| value.to_str())
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            if !extensions.iter().any(|allowed| *allowed == extension) {
+                return Err(format!("Unsupported file type: {}", path.display()));
+            }
+            Ok(path)
+        })
+        .collect()
+}
+
+fn begin_workflow(
+    ui: &AppWindow,
+    state: &Rc<RefCell<Option<WorkflowRequest>>>,
+    id: i32,
+) -> Result<(), String> {
+    let mut request = workflow_request(id)?;
+    set_workflow_dialog_step(ui, &mut request);
+    *state.borrow_mut() = Some(request);
+    Ok(())
+}
+
+fn workflow_output_summary(output: &std::process::Output) -> String {
+    let text = if output.status.success() {
+        String::from_utf8_lossy(&output.stdout).into_owned()
+    } else {
+        String::from_utf8_lossy(&output.stderr).into_owned()
+    };
+    let summary = text
+        .lines()
+        .rev()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .unwrap_or(if output.status.success() {
+            "Workflow completed."
+        } else {
+            "Workflow failed without an error message."
+        });
+    summary
+        .chars()
+        .rev()
+        .take(400)
+        .collect::<String>()
+        .chars()
+        .rev()
+        .collect()
+}
+
+fn send_workflow_notification(title: &str, body: &str) {
+    match Command::new("notify-send")
+        .args(["--app-name=Flowork", "--", title, body])
+        .output()
+    {
+        Ok(output) if output.status.success() => {}
+        Ok(output) => eprintln!(
+            "[mr-flow-shell] Could not show workflow notification: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        ),
+        Err(error) => eprintln!("[mr-flow-shell] Could not show workflow notification: {error}"),
+    }
+}
+
+fn start_workflow_process(id: i32, args: Vec<std::ffi::OsString>) -> Result<(), String> {
+    let workflow = WORKFLOWS
+        .iter()
+        .find(|workflow| workflow.id == id)
+        .ok_or_else(|| format!("Unknown workflow id: {id}"))?;
+
+    let child = Command::new(workflow.program)
+        .args(args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|error| format!("Could not start {}: {error}", workflow.title))?;
+    let title = workflow.title.to_owned();
+    send_workflow_notification(
+        &format!("{title} started"),
+        "The selected Python tool is running.",
+    );
+    std::thread::spawn(move || match child.wait_with_output() {
+        Ok(output) => {
+            let status = if output.status.success() {
+                format!("{title} completed")
+            } else {
+                format!("{title} failed")
+            };
+            send_workflow_notification(&status, &workflow_output_summary(&output));
+        }
+        Err(error) => eprintln!("[mr-flow-shell] Could not wait for {title}: {error}"),
+    });
+
+    Ok(())
+}
+
+fn route_agent_prompt(raw: &str) -> (Option<i32>, String) {
     let prompt = raw.trim();
     if prompt.is_empty() {
         return (
             None,
             "Welcome to your 2560x1080 spatial environment. Vocal processing, stem separation, and generative workflows are ready. What shall we flow today?".to_string(),
-            String::new(),
         );
     }
 
@@ -2028,10 +2510,9 @@ fn route_agent_prompt(raw: &str) -> (Option<i32>, String, String) {
                 return (
                     Some(wf.id),
                     format!(
-                        "Node {} armed. Dispatching {} on the Linux Rust runtime: \"{}\".",
-                        wf.label, wf.title, wf.command
+                        "Node {} armed: {}. Choose the input in the dialog to run the Python tool.",
+                        wf.label, wf.title
                     ),
-                    wf.command.to_string(),
                 );
             }
         }
@@ -2061,21 +2542,18 @@ fn route_agent_prompt(raw: &str) -> (Option<i32>, String, String) {
         return (
             Some(wf.id),
             format!(
-                "Routed \"{}\" to {}. {} Ready to run: {}",
-                prompt, wf.label, wf.description, wf.command
+                "Routed \"{}\" to {}. {} Choose the input in the dialog to run the Python tool.",
+                prompt, wf.label, wf.description
             ),
-            wf.command.to_string(),
         );
     }
 
-    let custom_cmd = format!("mr-flow-daemon --exec \"{}\"", prompt.replace('"', "\\\""));
     (
         None,
         format!(
-            "Command queued on Rust spatial bus: \"{}\". Specify any node (1-8) or workflow name to attach a direct module.",
+            "I couldn't match \"{}\" to one of the eight tools. Specify a node number (1-8) or tool name.",
             prompt
         ),
-        custom_cmd,
     )
 }
 
@@ -2683,24 +3161,160 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     });
 
+    let workflow_state = Rc::new(RefCell::new(None::<WorkflowRequest>));
+
     // Workflow node selection callback (1..8)
     let app_weak_select = app.as_weak();
     let chat_model_select = chat_model.clone();
+    let workflow_state_select = workflow_state.clone();
     app.on_select_workflow(move |node_id| {
         if let Some(ui) = app_weak_select.upgrade() {
             ui.set_active_workflow_id(node_id);
             ui.set_search_open(false);
             if let Some(wf) = WORKFLOWS.iter().find(|w| w.id == node_id) {
                 let msg = format!(
-                    "{} selected — {}. Command ready: {}",
-                    wf.label, wf.description, wf.command
+                    "{} selected — {} Opening the input dialog.",
+                    wf.label, wf.description
                 );
                 chat_model_select.push(ChatMessageEntry {
                     role: SharedString::from("agent"),
                     text: SharedString::from(msg),
                 });
-                dispatch_linux_workflow(wf.command);
+                if let Err(error) = begin_workflow(&ui, &workflow_state_select, node_id) {
+                    eprintln!("[mr-flow-shell] {error}");
+                }
             }
+        }
+    });
+
+    let app_weak_workflow_navigate = app.as_weak();
+    let workflow_state_navigate = workflow_state.clone();
+    app.on_workflow_dialog_navigate_requested(move |path| {
+        if let Some(ui) = app_weak_workflow_navigate.upgrade() {
+            let mut workflow_state = workflow_state_navigate.borrow_mut();
+            if let Some(request) = workflow_state.as_mut() {
+                request.current_directory = PathBuf::from(path.as_str());
+                set_workflow_dialog_step(&ui, request);
+            }
+        }
+    });
+
+    let app_weak_workflow_file = app.as_weak();
+    app.on_workflow_dialog_file_selected(move |path| {
+        if let Some(ui) = app_weak_workflow_file.upgrade() {
+            let mut selected = ui
+                .get_workflow_dialog_selected_paths()
+                .iter()
+                .collect::<Vec<_>>();
+            if ui.get_workflow_dialog_multiple() {
+                if let Some(index) = selected
+                    .iter()
+                    .position(|selected| selected.as_str() == path.as_str())
+                {
+                    selected.remove(index);
+                } else {
+                    selected.push(path);
+                }
+            } else {
+                selected = vec![path];
+            }
+            ui.set_workflow_dialog_selected_paths(ModelRc::from(Rc::new(VecModel::from(selected))));
+            let selected_paths = ui
+                .get_workflow_dialog_selected_paths()
+                .iter()
+                .map(|path| path.to_string())
+                .collect::<HashSet<_>>();
+            let entries = ui
+                .get_workflow_dialog_entries()
+                .iter()
+                .map(|mut entry| {
+                    entry.selected = selected_paths.contains(entry.path.as_str());
+                    entry
+                })
+                .collect::<Vec<_>>();
+            ui.set_workflow_dialog_entries(ModelRc::from(Rc::new(VecModel::from(entries))));
+        }
+    });
+
+    let app_weak_workflow_confirm = app.as_weak();
+    let workflow_state_confirm = workflow_state.clone();
+    app.on_workflow_dialog_confirm_requested(move || {
+        if let Some(ui) = app_weak_workflow_confirm.upgrade() {
+            let mut workflow_state = workflow_state_confirm.borrow_mut();
+            let Some(request) = workflow_state.as_mut() else {
+                ui.set_workflow_dialog_error(SharedString::from(
+                    "No workflow is waiting for input.",
+                ));
+                return;
+            };
+            let step = &request.steps[request.current_step];
+            let values = match step.input {
+                WorkflowInput::Text { required } => {
+                    let value = ui.get_workflow_dialog_text_value().trim().to_owned();
+                    if required && value.is_empty() {
+                        ui.set_workflow_dialog_error(SharedString::from(
+                            "Enter a value to continue.",
+                        ));
+                        return;
+                    }
+                    vec![value.into()]
+                }
+                WorkflowInput::File { extensions, .. } => {
+                    let paths = ui
+                        .get_workflow_dialog_selected_paths()
+                        .iter()
+                        .collect::<Vec<_>>();
+                    match validate_workflow_selections(&paths, extensions, false) {
+                        Ok(paths) => paths.into_iter().map(Into::into).collect(),
+                        Err(error) => {
+                            ui.set_workflow_dialog_error(SharedString::from(error));
+                            return;
+                        }
+                    }
+                }
+                WorkflowInput::Files { extensions, .. } => {
+                    let paths = ui
+                        .get_workflow_dialog_selected_paths()
+                        .iter()
+                        .collect::<Vec<_>>();
+                    match validate_workflow_selections(&paths, extensions, true) {
+                        Ok(paths) => paths.into_iter().map(Into::into).collect(),
+                        Err(error) => {
+                            ui.set_workflow_dialog_error(SharedString::from(error));
+                            return;
+                        }
+                    }
+                }
+            };
+            append_workflow_step_arguments(request, &values);
+            request.current_step += 1;
+            if request.current_step < request.steps.len() {
+                set_workflow_dialog_step(&ui, request);
+            } else if let Some(request) = workflow_state.take() {
+                ui.set_workflow_dialog_open(false);
+                let id = request.id;
+                let args = request.args;
+                std::thread::spawn(move || {
+                    if let Err(error) = start_workflow_process(id, args) {
+                        eprintln!("[mr-flow-shell] {error}");
+                    }
+                });
+            }
+        }
+    });
+
+    let app_weak_workflow_cancel = app.as_weak();
+    let workflow_state_cancel = workflow_state.clone();
+    app.on_workflow_dialog_cancel_requested(move || {
+        if let Some(ui) = app_weak_workflow_cancel.upgrade() {
+            ui.set_workflow_dialog_open(false);
+        }
+        workflow_state_cancel.borrow_mut().take();
+    });
+
+    app.on_open_folder_requested(move |location| {
+        if let Err(error) = launch_folder(&location) {
+            eprintln!("[mr-flow-shell] {error}");
         }
     });
 
@@ -2884,6 +3498,8 @@ fn main() -> Result<(), slint::PlatformError> {
         controls.set_mode(mode.clone());
         let (width, height) = if mode == "router" {
             (380, 246)
+        } else if mode == "folders" {
+            (300, 312)
         } else if mode == "power" {
             (270, 104)
         } else if mode == "screenshot" {
@@ -2997,6 +3613,14 @@ fn main() -> Result<(), slint::PlatformError> {
     quick_controls.on_power_action(move |action| {
         dismiss_popups_power();
         if let Err(error) = run_power_action(&action) {
+            eprintln!("[mr-flow-shell] {error}");
+        }
+    });
+
+    let dismiss_popups_folder = dismiss_popups.clone();
+    quick_controls.on_folder_requested(move |location| {
+        dismiss_popups_folder();
+        if let Err(error) = launch_folder(&location) {
             eprintln!("[mr-flow-shell] {error}");
         }
     });
@@ -3130,6 +3754,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let reply_timer_ref = reply_timer.clone();
     let app_weak_agent = app.as_weak();
     let chat_model_agent = chat_model.clone();
+    let workflow_state_agent = workflow_state.clone();
     app.on_agent_command_submitted(move |prompt| {
         if let Some(ui) = app_weak_agent.upgrade() {
             let trimmed = prompt.trim();
@@ -3139,7 +3764,7 @@ fn main() -> Result<(), slint::PlatformError> {
                     text: SharedString::from(trimmed),
                 });
             }
-            let (matched_id, reply, cmd) = route_agent_prompt(&prompt);
+            let (matched_id, reply) = route_agent_prompt(&prompt);
             if let Some(id) = matched_id {
                 ui.set_active_workflow_id(id);
             }
@@ -3164,8 +3789,10 @@ fn main() -> Result<(), slint::PlatformError> {
                 },
             );
 
-            if !cmd.is_empty() {
-                dispatch_linux_workflow(&cmd);
+            if let Some(id) = matched_id {
+                if let Err(error) = begin_workflow(&ui, &workflow_state_agent, id) {
+                    eprintln!("[mr-flow-shell] {error}");
+                }
             }
         }
     });
@@ -3189,6 +3816,125 @@ mod tests {
             slint::Color::from_rgb_u8(0, 255, 102)
         );
         assert!(parse_saved_accent(r##"{"secondary_color":"#00f2fe"}"##).is_err());
+    }
+
+    #[test]
+    fn workflow_menu_targets_installed_python_tools() {
+        let expected = [
+            "/opt/floworkos/bin/flowork-vocal-master",
+            "/opt/floworkos/bin/flowork-stem-split",
+            "/opt/floworkos/bin/flowork-suno-59s",
+            "/usr/bin/python3",
+            "/usr/bin/python3",
+            "/opt/floworkos/bin/flowork-suno-cover",
+            "/usr/bin/python3",
+            "/opt/floworkos/bin/flowork-track-split",
+        ];
+        assert_eq!(WORKFLOWS.len(), expected.len());
+        for (index, (workflow, program)) in WORKFLOWS.iter().zip(expected).enumerate() {
+            assert_eq!(workflow.id, index as i32 + 1);
+            assert_eq!(workflow.program, program, "{}", workflow.label);
+        }
+        assert_eq!(
+            route_agent_prompt("7 render").0,
+            Some(7),
+            "Agent workflow routing should activate the same Python tool"
+        );
+        assert_eq!(route_agent_prompt("unmapped request").0, None);
+    }
+
+    #[test]
+    fn workflow_file_browser_filters_extensions_and_keeps_folders() {
+        let temp = TestDirectory::new();
+        fs::create_dir(temp.0.join("albums")).unwrap();
+        fs::write(temp.0.join("song.WAV"), b"audio").unwrap();
+        fs::write(temp.0.join("cover.png"), b"image").unwrap();
+        fs::write(temp.0.join(".hidden.wav"), b"hidden").unwrap();
+
+        let (_, entries) = workflow_file_entries(&temp.0, &["wav"]).unwrap();
+        let names = entries
+            .iter()
+            .map(|entry| entry.name.to_string())
+            .collect::<Vec<_>>();
+        assert_eq!(names, ["albums", "song.WAV"]);
+        assert!(entries[0].is_directory);
+        assert!(!entries[1].is_directory);
+        assert!(!entries[1].selected);
+    }
+
+    #[test]
+    fn multi_image_workflow_builds_repeated_image_arguments() {
+        let mut request = workflow_request(7).unwrap();
+        append_workflow_step_arguments(
+            &mut request,
+            &[PathBuf::from("/tmp/audio.wav").into_os_string()],
+        );
+        request.current_step += 1;
+        append_workflow_step_arguments(
+            &mut request,
+            &[
+                PathBuf::from("/tmp/one.png").into_os_string(),
+                PathBuf::from("/tmp/two.png").into_os_string(),
+            ],
+        );
+        let args = request
+            .args
+            .iter()
+            .map(|arg| arg.to_string_lossy().to_string())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            args,
+            [
+                "/opt/floworkos/engine/renderer_4k/renderer_4k.py",
+                "--audio",
+                "/tmp/audio.wav",
+                "--image",
+                "/tmp/one.png",
+                "--image",
+                "/tmp/two.png",
+            ]
+        );
+    }
+
+    #[test]
+    fn resolves_spatial_folder_targets() {
+        let home = Path::new("/home/test-user");
+        for (location, expected) in [
+            ("desktop", "Desktop"),
+            ("pictures", "Pictures"),
+            ("audio", "Audio"),
+            ("videos", "Videos"),
+            ("downloads", "Downloads"),
+            ("screenshots", "Pictures/Screenshots"),
+            ("documents", "Documents"),
+        ] {
+            assert_eq!(
+                folder_shortcut_path(home, location).unwrap(),
+                home.join(expected),
+                "{location}"
+            );
+        }
+        assert_eq!(
+            folder_shortcut_path(home, "home").unwrap(),
+            home.to_path_buf()
+        );
+        assert_eq!(
+            folder_shortcut_path(home, "applications").unwrap(),
+            PathBuf::from("/opt/floworkos/apps")
+        );
+        assert_eq!(
+            folder_shortcut_path(home, "games").unwrap(),
+            PathBuf::from("/opt/floworkos/system/system_promp/promps")
+        );
+        assert_eq!(
+            folder_shortcut_path(home, "skills").unwrap(),
+            PathBuf::from("/opt/floworkos/skills")
+        );
+        assert_eq!(
+            folder_shortcut_path(home, "music").unwrap(),
+            home.join("Music")
+        );
+        assert!(folder_shortcut_path(home, "unknown").is_err());
     }
 
     impl TestDirectory {

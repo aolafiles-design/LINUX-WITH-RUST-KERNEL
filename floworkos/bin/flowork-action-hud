@@ -2,7 +2,7 @@
 """
 Flowork OS — Pure Optical Crystal Glass Action Confirmation HUD
 Pops up on cursor drop to confirm action before transforming media.
-Decoupled from XDND transaction: 100% immune to X11 grab deadlocks and Nemo freezing.
+Decoupled from XDND transaction: 100% immune to X11 grab deadlocks and file-manager freezing.
 """
 import os
 import sys
@@ -449,7 +449,7 @@ class ActionConfirmationHUD(Gtk.Window):
     def on_open_output(self, btn):
         if self.file_paths:
             p = self.file_paths[0].parent
-            subprocess.Popen(["nemo", str(p)])
+            subprocess.Popen(["/opt/floworkos/bin/flowork-files", str(p)])
         self.destroy()
 
 

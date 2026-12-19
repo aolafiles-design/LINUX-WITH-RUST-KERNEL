@@ -22,7 +22,7 @@ fn main() {
         "terminal theme", "transparan", "warna tulisan", "glassmorphism",
         "see-through", "contrast", "alacritty.toml", "mrflow-terminal",
         "crystal", "cembung", "cekung", "lekukan", "rumus", "kapsul",
-        "xfwm4", "resize", "maximize", "titlebar", "whiskermenu", "nemo",
+        "xfwm4", "resize", "maximize", "titlebar", "whiskermenu",
     ];
     for kw in &keywords {
         if msg.contains(kw) {

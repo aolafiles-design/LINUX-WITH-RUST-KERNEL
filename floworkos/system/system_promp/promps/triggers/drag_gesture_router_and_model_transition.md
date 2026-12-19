@@ -4,7 +4,7 @@
 Triggered when developing or refactoring contextual drag-and-drop radial menus (`flowork-radial-donut`), desktop panels (`xfce4-panel`), or model routing in sovereign connector (`flowork-connector`).
 
 ## 2. Mandatory Behavioral Invariants
-- **X11 Pointer Grab Deadlock Prevention:** Daemons tracking cursor drags (`XRecord`, `query_pointer`) must NEVER grab pointers or popup windows while file managers (Nemo/Thunar) hold active X11 pointer grabs. Keep radial menus disabled from autostart unless explicitly invoked.
+- **X11 Pointer Grab Deadlock Prevention:** Daemons tracking cursor drags (`XRecord`, `query_pointer`) must NEVER grab pointers or popup windows while a file manager holds active X11 pointer grabs. Keep radial menus disabled from autostart unless explicitly invoked.
 - **Strict Media Domain Gating:** Radial menus MUST restrict domains strictly to media (`AUDIO`, `IMAGE`). Generic code files (`.js`, `.py`, `.ts`), documents, and folders must reject drops immediately (`context.finish(False, False, time)`) and dismiss to release pointer grabs instantly.
 - **Dwell Time Verification:** Slices require 280ms hover dwell threshold before accepting drops. Premature drops or cursor passes cancel cleanly.
 - **Dead Center Neutral Zone:** Centers MUST provide 65px radius neutral cancel zone.

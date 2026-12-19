@@ -1,0 +1,309 @@
+import { Theme, WorkflowFileEntry } from "../theme.slint";
+
+component DialogButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> emphasized: false;
+    callback clicked();
+
+    height: 42px;
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: root.emphasized ? Theme.accent-cyan : Theme.border-subtle;
+    background: button-area.has-hover
+        ? (root.emphasized ? #0e7490 : #ffffff18)
+        : (root.emphasized ? #164e63 : #ffffff0a);
+
+    Text {
+        text: root.label;
+        color: Theme.text-primary;
+        font-family: Theme.font-ui;
+        font-size: 15px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    button-area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component WorkflowDialog inherits Rectangle {
+    in property <length> viewport-width;
+    in property <length> viewport-height;
+    in property <bool> open: false;
+    in property <bool> text-mode: false;
+    in property <bool> multiple: false;
+    in property <bool> text-required: true;
+    in property <string> title;
+    in property <string> prompt;
+    in property <string> filter-label;
+    in property <string> current-path;
+    in-out property <string> path-input;
+    in-out property <string> text-value;
+    in-out property <[string]> selected-paths: [];
+    in property <[WorkflowFileEntry]> entries: [];
+    in property <string> error-message;
+
+    callback navigate-requested(string);
+    callback file-selected(string);
+    callback confirm-requested();
+    callback cancel-requested();
+
+    width: root.viewport-width;
+    height: root.viewport-height;
+    background: #020810b8;
+    visible: root.open;
+
+    if root.open : TouchArea {
+        width: 100%;
+        height: 100%;
+    }
+
+    if root.open : Rectangle {
+        x: (root.width - min(root.width, 840px)) / 2;
+        y: (root.height - min(root.height, 700px)) / 2;
+        width: min(root.width, 840px);
+        height: min(root.height, 700px);
+        border-radius: 18px;
+        border-width: 1px;
+        border-color: #67e8f977;
+        background: @linear-gradient(180deg, #142638 0%, #091522 100%);
+        drop-shadow-blur: 36px;
+        drop-shadow-color: #000000cc;
+
+        Text {
+            x: 28px;
+            y: 20px;
+            width: parent.width - 82px;
+            height: 32px;
+            text: root.title;
+            color: Theme.text-primary;
+            font-family: Theme.font-ui;
+            font-size: 23px;
+            font-weight: 700;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        Rectangle {
+            x: parent.width - 58px;
+            y: 16px;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: close-area.has-hover ? #ef444433 : transparent;
+            Text {
+                text: "×";
+                color: Theme.text-primary;
+                font-size: 25px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            close-area := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.cancel-requested(); }
+            }
+        }
+
+        Text {
+            x: 28px;
+            y: 58px;
+            width: parent.width - 56px;
+            height: 26px;
+            text: root.prompt;
+            color: Theme.text-secondary;
+            font-family: Theme.font-body;
+            font-size: 14px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        if root.text-mode : Rectangle {
+            x: 28px;
+            y: 104px;
+            width: parent.width - 56px;
+            height: 52px;
+            border-radius: 9px;
+            border-width: 1px;
+            border-color: text-input.has-focus ? Theme.accent-cyan : Theme.border-subtle;
+            background: Theme.surface-input;
+
+            text-input := TextInput {
+                x: 14px;
+                y: 4px;
+                width: parent.width - 28px;
+                height: parent.height - 8px;
+                text <=> root.text-value;
+                color: Theme.text-primary;
+                font-family: Theme.font-body;
+                font-size: 16px;
+                vertical-alignment: center;
+                single-line: true;
+                accepted => { root.confirm-requested(); }
+            }
+        }
+
+        if !root.text-mode : Rectangle {
+            x: 28px;
+            y: 100px;
+            width: parent.width - 56px;
+            height: 48px;
+            border-radius: 9px;
+            background: Theme.surface-input;
+            border-width: 1px;
+            border-color: Theme.border-subtle;
+
+            Rectangle {
+                x: 4px;
+                y: 4px;
+                width: 42px;
+                height: parent.height - 8px;
+                border-radius: 7px;
+                background: up-area.has-hover ? #67e8f924 : transparent;
+                Text {
+                    text: "↑";
+                    color: Theme.accent-cyan;
+                    font-size: 20px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                up-area := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.navigate-requested(root.current-path + "/.."); }
+                }
+            }
+
+            TextInput {
+                x: 54px;
+                y: 2px;
+                width: parent.width - 66px;
+                height: parent.height - 4px;
+                text <=> root.path-input;
+                color: Theme.text-primary;
+                font-family: Theme.font-body;
+                font-size: 14px;
+                vertical-alignment: center;
+                single-line: true;
+                accepted => { root.navigate-requested(self.text); }
+            }
+
+            Text {
+                x: 4px;
+                y: parent.height + 5px;
+                width: parent.width - 8px;
+                height: 20px;
+                text: root.filter-label;
+                color: Theme.text-muted;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+        }
+
+        if !root.text-mode : Rectangle {
+            x: 28px;
+            y: 166px;
+            width: parent.width - 56px;
+            height: max(80px, parent.height - 264px);
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: #78b4d824;
+            background: #07111c99;
+            clip: true;
+
+            Flickable {
+                width: parent.width;
+                height: parent.height;
+                viewport-height: file-list.preferred-height;
+                file-list := VerticalLayout {
+                    width: parent.width;
+                    padding: 8px;
+                    spacing: 3px;
+
+                    for entry in root.entries : Rectangle {
+                        height: 38px;
+                        border-radius: 7px;
+                        background: entry-area.has-hover
+                            ? #67e8f927
+                            : (entry.selected ? #164e6366 : transparent);
+
+                        Text {
+                            x: 12px;
+                            width: parent.width - 24px;
+                            height: parent.height;
+                            text: entry.is-directory ? "▸  " + entry.name : "    " + entry.name;
+                            color: entry.is-directory ? Theme.accent-cyan : Theme.text-primary;
+                            font-family: Theme.font-body;
+                            font-size: 14px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        entry-area := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                if entry.is-directory {
+                                    root.navigate-requested(entry.path);
+                                } else {
+                                    root.file-selected(entry.path);
+                                }
+                            }
+                            double-clicked => {
+                                if !entry.is-directory && !root.multiple {
+                                    root.file-selected(entry.path);
+                                    root.confirm-requested();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.error-message != "" : Text {
+            x: 28px;
+            y: parent.height - 86px;
+            width: parent.width - 56px;
+            height: 24px;
+            text: root.error-message;
+            color: #fca5a5;
+            font-family: Theme.font-body;
+            font-size: 13px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        Text {
+            x: 28px;
+            y: parent.height - 58px;
+            width: parent.width - 300px;
+            height: 42px;
+            text: root.text-mode
+                ? (root.text-required ? "A value is required." : "This value is optional.")
+                : (root.multiple ? root.selected-paths.length + " files selected" : root.selected-paths.length + " file selected");
+            color: Theme.text-muted;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+
+        DialogButton {
+            x: parent.width - 218px;
+            y: parent.height - 58px;
+            width: 88px;
+            label: "Cancel";
+            clicked => { root.cancel-requested(); }
+        }
+
+        DialogButton {
+            x: parent.width - 118px;
+            y: parent.height - 58px;
+            width: 90px;
+            label: root.text-mode
+                ? (root.text-required ? "Run" : "Continue")
+                : "Select";
+            emphasized: true;
+            clicked => { root.confirm-requested(); }
+        }
+        }
+    }
+}

@@ -1,5 +1,9 @@
 /target/
 /assets/
+!/assets/
+/assets/*
+!/assets/scene-layers/
+!/assets/scene-layers/**
 /.env
 /.env.*
 !.env.example
