@@ -340,7 +340,14 @@ check_prerequisites() {
         echo "│ [✗] Removed application launcher or OpenScreen Cargo package remains in ISO sources!"
         return 1
     fi
-    echo "│ [✓] Removed GTK/WebKitGTK applications and OpenScreen excluded : OK"
+    if [ ! -f "${FLOWORK_ROOT}/connector/bin/mrflow-gui.py" ] \
+        || grep -Eq '^[[:space:]]*(import[[:space:]]+gi|from[[:space:]]+gi\.repository)|Gtk\.|Gdk\.|PyGObject' \
+        "${FLOWORK_ROOT}/connector/bin/mrflow-gui.py" \
+        || grep -Eq 'mrflow-gui\.py|python3 .*GTK|PyGObject' "${FLOWORK_ROOT}/connector/bin/mrflow-router"; then
+        echo "│ [✗] Retired GTK-based Connector desktop UI remains in ISO sources!"
+        return 1
+    fi
+    echo "│ [✓] Removed GTK/WebKitGTK apps and Connector GTK UI excluded : OK"
 
     if [ -f "${FLOWORK_ROOT}/iso-builder/sanitize-desktop-profile.py" ]; then
         echo "│ [✓] ISO GTK theme override sanitizer : OK"

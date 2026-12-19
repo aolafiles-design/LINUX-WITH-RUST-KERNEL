@@ -7,7 +7,7 @@ Triggered when developing, debugging, or auditing `flowork-connector` account ro
 - **Strict Model Lock:** Lock exclusively to `gemini-3.8-flash-high`. Strictly forbid degradation or fallback to lower tier models. Retry up to 6 times with jitter backoff.
 - **Heartbeat Pulse Engine:** Spawn asynchronous 6s heartbeat ticker in `mrflow-rs` emitting `StreamEvent::ThoughtDelta` while awaiting TTFB to prevent UI/watchdog starvation during deep reasoning.
 - **Companion Watchdog:** Set inference timeout to 360s. Bind watchdog activity to both stdout and stderr telemetry lines to avoid killing active processes.
-- **Dynamic Account Controls:** In `mrflow-gui.py`, toggle authenticated state into dynamic Switch Account and Logout buttons with modal confirmation and non-destructive account retention.
+- **Dynamic Account Controls:** In the Connector web dashboard, expose Switch Account and Logout controls only when authenticated, confirm destructive account actions, and retain accounts unless explicitly removed.
 - **Fast Failover & Jitter:** Honor `retry-after` HTTP headers; apply 250ms–1000ms randomized jitter; use 35s per-account TTFB timeout for fast pool rotation.
 - **OTA Restart Persistence:** To prevent changes disappearing upon restart, always push via `upload-flowork-os.sh` to regenerate `manifest.json.gz` SHA-256 hashes matching `/opt/floworkos`. Ensure `flowork.dev` guards dev mode.
 

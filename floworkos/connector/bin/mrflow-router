@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# MrFlow Router - Native Linux Launcher & CLI Manager
-# Pure native desktop integration. Zero Google Chrome dependency.
+# MrFlow Router - Browser Dashboard Launcher & CLI Manager
+# The Rust service owns the UI backend; the dashboard opens in the user's browser.
 # Zero hardcoded usernames for Flowork OS ISO compatibility.
 # ==============================================================================
 
@@ -9,13 +9,13 @@ if [ -n "$FLOWORK_CONNECTOR_DIR" ] && [ -d "$FLOWORK_CONNECTOR_DIR" ]; then
     BASE_DIR="$FLOWORK_CONNECTOR_DIR"
 elif [ -n "$MRFLOW_CONNECTOR_DIR" ] && [ -d "$MRFLOW_CONNECTOR_DIR" ]; then
     BASE_DIR="$MRFLOW_CONNECTOR_DIR"
-elif [ -f "/opt/floworkos/connector/bin/mrflow-gui.py" ]; then
+elif [ -x "/opt/floworkos/connector/bin/flowork-connector" ]; then
     BASE_DIR="/opt/floworkos/connector"
 else
     SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
     BASE_DIR="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
-    if [ ! -f "$BASE_DIR/bin/mrflow-gui.py" ]; then
-        if [ -f "$HOME/mrflow/connector/bin/mrflow-gui.py" ]; then
+    if [ ! -x "$BASE_DIR/bin/flowork-connector" ]; then
+        if [ -x "$HOME/mrflow/connector/bin/flowork-connector" ]; then
             BASE_DIR="$HOME/mrflow/connector"
         fi
     fi
@@ -29,26 +29,30 @@ is_server_running() {
 }
 
 start_server_if_needed() {
-    if ! is_server_running; then
-        if command -v systemctl >/dev/null 2>&1; then
-            systemctl --user start mrflow-router.service >/dev/null 2>&1
-        fi
-        if ! is_server_running; then
-            if [ -x "/usr/local/bin/mrflow-router-daemon" ]; then
-                nohup /usr/local/bin/mrflow-router-daemon >/dev/null 2>&1 &
-            elif [ -x "$BASE_DIR/bin/flowork-connector" ]; then
-                nohup "$BASE_DIR/bin/flowork-connector" >/dev/null 2>&1 &
-            elif [ -x "/opt/floworkos/connector/bin/flowork-connector" ]; then
-                nohup /opt/floworkos/connector/bin/flowork-connector >/dev/null 2>&1 &
-            fi
-        fi
-        for i in {1..20}; do
-            if is_server_running; then
-                return 0
-            fi
-            sleep 0.2
-        done
+    if is_server_running; then
+        return 0
     fi
+
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl --user start mrflow-router.service >/dev/null 2>&1 || true
+    fi
+    if ! is_server_running; then
+        if [ -x "/usr/local/bin/mrflow-router-daemon" ]; then
+            nohup /usr/local/bin/mrflow-router-daemon >/dev/null 2>&1 &
+        elif [ -x "$BASE_DIR/bin/flowork-connector" ]; then
+            nohup "$BASE_DIR/bin/flowork-connector" >/dev/null 2>&1 &
+        elif [ -x "/opt/floworkos/connector/bin/flowork-connector" ]; then
+            nohup /opt/floworkos/connector/bin/flowork-connector >/dev/null 2>&1 &
+        fi
+    fi
+    for i in {1..20}; do
+        if is_server_running; then
+            return 0
+        fi
+        sleep 0.2
+    done
+    echo "[MrFlow Router] Error: Connector service did not become ready at $URL." >&2
+    return 1
 }
 
 # ── CLI Subcommands ──
@@ -111,17 +115,11 @@ else:
         ;;
 esac
 
-# ── Launch Native GTK3 Desktop GUI ──
-start_server_if_needed
-
-# Raise window if already open
-if command -v xdotool >/dev/null 2>&1; then
-    EXISTING_WIN=$(xdotool search --onlyvisible --name "MrFlow Router" 2>/dev/null | head -n 1)
-    if [ -n "$EXISTING_WIN" ]; then
-        xdotool windowactivate "$EXISTING_WIN"
-        exit 0
-    fi
+# ── Open the GTK-independent web dashboard ──
+start_server_if_needed || exit 1
+if ! command -v xdg-open >/dev/null 2>&1; then
+    echo "[MrFlow Router] Error: xdg-open is required to open the dashboard." >&2
+    echo "[MrFlow Router] Open $URL/gui in a browser." >&2
+    exit 1
 fi
-
-# Launch Python GTK3 native desktop app
-exec python3 "$BASE_DIR/bin/mrflow-gui.py" "$@"
+exec xdg-open "$URL/gui"

@@ -1470,9 +1470,9 @@ fn handle_router_action(action: &str) -> Result<String, String> {
             Ok(format!("Cleared cooldowns for {cleared} accounts."))
         }
         "dashboard" => launch_router_action(
-            "python3",
-            &["/opt/floworkos/connector/bin/mrflow-gui.py"],
-            "Router Dashboard (GTK)",
+            "/opt/floworkos/connector/bin/mrflow-router",
+            &[],
+            "Router Dashboard",
         ),
         "cli" => launch_router_action("/usr/local/bin/mrflow-terminal", &[], "MrFlow CLI"),
         "sidebar" => launch_router_action(

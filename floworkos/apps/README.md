@@ -30,7 +30,7 @@ Flowork OS provides a unified triple-surface application presentation layer:
 - **Shortcuts:** Use the Applications control in the Slint desktop header.
 - **Discovery Mechanism:** The Slint shell reads desktop entries and icons from XDG application paths when its launcher opens. The minimal profiles and ISO Builder seed only approved launchers plus package-provided system controls.
 
-The GTK migration is in progress, not complete. The selected GTK/WebKitGTK applications (App Manager, FXCalc, Tarot Oracle, Shutdown Timer, Flowork Stage/Profile, and OpenScreen) have been removed rather than migrated. MrFlow Router remains a GTK3/PyGObject application. Nemo, XFCE, and LightDM/Slick Greeter remain the chosen desktop infrastructure and still depend on GTK libraries; GTK icon/cursor settings are retained for these components. Cinnamon is not an active session. GTK and GNOME libraries cannot be removed from the ISO until the retained Router and desktop infrastructure have replacements.
+The GTK migration is in progress, not complete. The selected GTK/WebKitGTK applications (App Manager, FXCalc, Tarot Oracle, Shutdown Timer, Flowork Stage/Profile, and OpenScreen) have been removed rather than migrated. MrFlow Router now opens its Rust-served web dashboard through the default browser and no longer ships or launches a PyGObject/GTK3 UI. Nemo, XFCE, and LightDM/Slick Greeter remain the chosen desktop infrastructure and still depend on GTK libraries; GTK icon/cursor settings are retained for these components. Cinnamon is not an active session. GTK and GNOME libraries cannot be removed from the ISO until the remaining desktop infrastructure has replacements.
 
 ### C. Bottom Dock (Plank Modern Dock)
 - **Engine:** Plank running the `Flowork-Modern` glass theme.

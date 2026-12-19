@@ -38,7 +38,7 @@
     {
       "id": "connector_dynamic_model_selector",
       "file": "triggers/connector_dynamic_model_selector.md",
-      "rule": "Triggered when developing, refactoring, or configuring the Sovereign AI Connector, dynamic Google models, model submenus, dropdown opacity, or responsive TreeView layout.",
+      "rule": "Triggered when developing or configuring the Sovereign AI Connector, dynamic Google models, accessible browser model selection, or responsive dashboard layout.",
       "condition": "hasKeywords(['connector', 'model_selector', 'dropdown', 'models_sync', 'antigravity_menu', 'cloudcode', 'responsive_window', 'treeview', 'mrflow_gui']) || promptContains(['connector', 'dropdown', 'model', 'antigravity', 'submenus', 'resize', 'email', 'treeview', 'opacity'])"
     },
     {

@@ -12,23 +12,28 @@ echo "📡 Server Port: http://127.0.0.1:$PORT"
 echo "🎨 GUI Address: http://127.0.0.1:$PORT/gui"
 echo "=========================================================="
 
-# Check if port 9099 is already listening
-PID_OCCUPIED=$(lsof -ti :$PORT 2>/dev/null)
+# Do not terminate an arbitrary process just because it owns the Connector port.
+PID_OCCUPIED=$(lsof -ti ":$PORT" 2>/dev/null || true)
 if [ -n "$PID_OCCUPIED" ]; then
-    echo "⚠️ Port $PORT is already in use by PID $PID_OCCUPIED."
-    echo "Stopping previous connector process..."
-    kill -9 $PID_OCCUPIED 2>/dev/null || true
-    sleep 1
+    if curl --fail --silent --show-error --connect-timeout 1 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then
+        echo "[Flowork Connector] Already running at http://127.0.0.1:$PORT/gui"
+        if { [ -n "$DISPLAY" ] || [ -n "$WAYLAND_DISPLAY" ]; } && command -v xdg-open >/dev/null 2>&1; then
+            xdg-open "http://127.0.0.1:$PORT/gui" >/dev/null 2>&1 &
+        fi
+        exit 0
+    fi
+    echo "[Flowork Connector] Error: Port $PORT is occupied by PID(s) $PID_OCCUPIED; refusing to terminate them." >&2
+    exit 1
 fi
 
-# Launch browser if DISPLAY is present
-if [ -n "$DISPLAY" ]; then
+# Open the browser-based dashboard when a graphical session is available.
+if [ -n "$DISPLAY" ] || [ -n "$WAYLAND_DISPLAY" ]; then
     (
         sleep 1.5
-        if which google-chrome >/dev/null 2>&1; then
-            google-chrome "http://127.0.0.1:$PORT/gui" >/dev/null 2>&1 &
-        elif which xdg-open >/dev/null 2>&1; then
+        if command -v xdg-open >/dev/null 2>&1; then
             xdg-open "http://127.0.0.1:$PORT/gui" >/dev/null 2>&1 &
+        else
+            echo "[Flowork Connector] Dashboard available at http://127.0.0.1:$PORT/gui" >&2
         fi
     ) &
 fi

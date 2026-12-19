@@ -22,6 +22,7 @@
 - **Local Model Optimization**: Built-in JIT prompt condensation and fast-path classifier routing specifically designed to allow local models on CPU or GPU to operate with sub-second responsiveness without triggering fetch timeouts.
 - **Thought Stream Isolation**: Automatically parses DeepSeek and Qwen reasoning deltas (`d.reasoning` / `reasoning_content`) and projects them as `{ thought: true, text: ... }` for clean rendering in Mr. Flow's Thinking Cards.
 - **Embedded Web GUI & REST API**: Live dashboard at `/gui` for instant provider switching, real-time quota telemetry, and account health monitoring.
+- **GTK-independent desktop UI**: The Rust service serves the HTML/CSS/JavaScript dashboard and `mrflow-router` opens it through `xdg-open`. The PyGObject/GTK3 implementation is removed; `mrflow-gui.py` is only a compatibility shim for older Slint shell builds.
 
 ---
 
@@ -190,8 +191,8 @@ mrflow -p "ping" --skip-trust --approval-mode=sovereign
 /opt/floworkos/connector/
 ├── bin/
 │   ├── flowork-connector              <-- Pure Rust Gateway ELF (/opt/floworkos/connector-rs/, symlinked at /usr/local/bin/flowork-connector)
-│   ├── mrflow-gui.py                  <-- Desktop switchboard GUI
-│   ├── mrflow-router                  <-- Daemon lifecycle launcher
+│   ├── mrflow-gui.py                  <-- GTK-free compatibility shim for older shell builds
+│   ├── mrflow-router                  <-- Daemon lifecycle and browser dashboard launcher
 ├── config/
 │   ├── default.json                   <-- Port, host, account limit & cooldown defaults
 │   ├── models.json                    <-- Model aliases & catalog definitions (`default_model`)
@@ -201,7 +202,7 @@ mrflow -p "ping" --skip-trust --approval-mode=sovereign
 ├── data/
 │   ├── vault.json                     <-- Protected OAuth account pool, Flowork token & active provider state
 │   └── vault.clean.json               <-- Clean sanitized vault template for ISO mastering
-├── gui/                               <-- Embedded glass switchboard web assets (embedded fallback + disk override)
+├── gui/                               <-- Glass dashboard web assets (embedded fallback + disk override)
 ├── flowfs_core.py                     <-- FlowFS SQLite vector index & ambient screen memory core
 ├── start.sh                           <-- Manual daemon launcher
 └── README.md                          <-- Authoritative Architecture & Setup Guide
