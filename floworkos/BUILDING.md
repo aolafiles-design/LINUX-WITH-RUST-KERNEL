@@ -37,7 +37,7 @@ cd /opt/floworkos/apps/flowork-archive && ./build.sh
 cd /opt/floworkos/apps/flowork-system-monitor && ./build.sh
 ```
 
-Click FX still needs X11 RECORD and XShape; this GTK migration does not remove its X11 dependency. The theme manager now stores Flowork accent/icon state without GTK CSS, XSettings, or GNOME user overrides; XFCE/LightDM still require GTK and must be replaced before the host can pass the GTK-free ISO audit. `flowork-wm` is an experimental X11 window manager using `x11rb`; the repository has no Smithay compositor yet. Do not remove the X11/GTK desktop packages until a Smithay-based session and login path boot and pass live-image recovery tests.
+Click FX still needs X11 RECORD and XShape; this GTK migration does not remove its X11 dependency. The theme manager now stores Flowork accent/icon state without GTK CSS, XSettings, or GNOME user overrides; XFCE/LightDM still require GTK; the interim ISO build warns and permits them, but the image remains non-GTK-free until they are replaced. `flowork-wm` is an experimental X11 window manager using `x11rb`; the repository has no Smithay compositor yet. Do not remove the X11/GTK desktop packages until a Smithay-based session and login path boot and pass live-image recovery tests.
 
 The ISO profile sync no longer copies `gtk-3.0`, `gtk-4.0`, or Dconf user settings. It removes any existing Dconf database from the temporary live profiles before mastering; the builder restores the original host profiles after the build. Legacy GTK bookmarks are imported one-way into Flowork Files storage; the login session and bookmark synchronizer do not write GTK preferences or bookmark files.
 
