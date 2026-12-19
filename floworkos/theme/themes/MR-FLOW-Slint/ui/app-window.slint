@@ -37,7 +37,7 @@ export component AppWindow inherits Window {
     preferred-height: 1080px;
     min-width: 1024px;
     min-height: 432px;
-    background: Theme.bg-deep;
+    background: transparent;
     no-frame: true;
 
     in-out property <int> active-workflow-id: 1;
@@ -121,9 +121,9 @@ export component AppWindow inherits Window {
         width: root.stage-w;
         height: root.stage-h;
         clip: true;
-        background: Theme.bg-deep;
+        background: transparent;
 
-        // Artwork stays split into transparent layers; wallpaper background remains code-driven.
+        // Keep the stage transparent so the desktop wallpaper remains visible.
         SpatialScene {
             x: 0px;
             y: 0px;

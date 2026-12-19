@@ -184,6 +184,22 @@ export component SpatialScene inherits Rectangle {
     height: 1080px * root.s;
     background: transparent;
 
+    Rectangle {
+        x: 18px * root.s;
+        y: 232px * root.s;
+        width: 2160px * root.s;
+        height: 836px * root.s;
+        background: @radial-gradient(ellipse, #35458a60 0%, #29356f42 48%, #202b5900 100%);
+    }
+
+    Rectangle {
+        x: 40px * root.s;
+        y: 46px * root.s;
+        width: 690px * root.s;
+        height: 178px * root.s;
+        background: @radial-gradient(ellipse, #465ca54a 0%, #343f8030 52%, #252f6800 100%);
+    }
+
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/scene-landscape.png");
@@ -340,7 +356,7 @@ export component SpatialScene inherits Rectangle {
             width: 88px * root.s;
             height: 20px * root.s;
             text: row;
-            color: system-readout-hover.has-hover ? #8feaff : #88b5cb;
+            color: system-readout-hover.has-hover ? #e4e9ff : #a4b1df;
             font-family: Theme.font-ui;
             font-size: 11px * root.s;
             font-weight: 600;
@@ -355,7 +371,7 @@ export component SpatialScene inherits Rectangle {
             width: 520px * root.s;
             height: 20px * root.s;
             text: metric;
-            color: system-readout-hover.has-hover ? #e4faff : #b4c9d6;
+            color: system-readout-hover.has-hover ? #f1f3ff : #bdc7e4;
             font-family: Theme.font-ui;
             font-size: 13px * root.s;
             overflow: elide;
