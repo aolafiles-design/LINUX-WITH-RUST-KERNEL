@@ -101,13 +101,6 @@ fn processor_model(contents: &str) -> Result<String, String> {
         .ok_or_else(|| "/proc/cpuinfo does not report a processor model".to_string())
 }
 
-fn processor_thread_count(contents: &str) -> usize {
-    contents
-        .lines()
-        .filter(|line| line.starts_with("processor\t") || line.starts_with("processor "))
-        .count()
-}
-
 fn memory_usage(contents: &str) -> Result<String, String> {
     let mut total_kib = None;
     let mut available_kib = None;
@@ -2918,12 +2911,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 if let Some(percent) =
                     previous_cpu_counters.and_then(|previous| cpu_usage_percent(previous, current))
                 {
-                    let thread_count = fs::read_to_string("/proc/cpuinfo")
-                        .map(|contents| processor_thread_count(&contents))
-                        .unwrap_or_default();
-                    ui.set_cpu_info(SharedString::from(format!(
-                        "{percent:.0}% load · {thread_count} threads"
-                    )));
+                    ui.set_cpu_info(SharedString::from(format!("{percent:.0}% load")));
                 } else {
                     ui.set_cpu_info(SharedString::from("Sampling CPU load..."));
                 }
@@ -4071,10 +4059,6 @@ mod tests {
         let current = cpu_counters("cpu 120 30 60 490 60 0 0 0 0 0\n").unwrap();
         assert_eq!(previous, (600, 450));
         assert_eq!(cpu_usage_percent(previous, current), Some(37.5));
-        assert_eq!(
-            processor_thread_count("processor\t: 0\nprocessor\t: 1\n"),
-            2
-        );
         assert_eq!(
             processor_model("vendor_id : GenuineIntel\nmodel name : Example CPU\n").unwrap(),
             "Example CPU"
