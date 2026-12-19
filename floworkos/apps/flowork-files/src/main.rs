@@ -1800,6 +1800,36 @@ fn begin_paste(
     }
 }
 
+fn paste_destination(
+    current_dir: &Path,
+    selected_paths: &[PathBuf],
+    selected_path: Option<&Path>,
+    sources: &[PathBuf],
+) -> PathBuf {
+    if selected_paths.len() != 1 {
+        return current_dir.to_path_buf();
+    }
+    let Some(destination) = selected_path.filter(|path| path.is_dir()) else {
+        return current_dir.to_path_buf();
+    };
+
+    let destination_is_source_or_nested = sources.iter().any(|source| {
+        if destination == source || destination.starts_with(source) {
+            return true;
+        }
+        match (source.canonicalize(), destination.canonicalize()) {
+            (Ok(source), Ok(destination)) => destination.starts_with(source),
+            _ => false,
+        }
+    });
+
+    if destination_is_source_or_nested {
+        current_dir.to_path_buf()
+    } else {
+        destination.to_path_buf()
+    }
+}
+
 fn copy_item(source: &Path, target: &Path) -> Result<(), String> {
     let metadata = fs::symlink_metadata(source)
         .map_err(|error| format!("Cannot inspect {}: {error}", source.display()))?;
@@ -2712,15 +2742,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     match state.borrow().clipboard.clone() {
                         None => show_error(&ui, "Clipboard is empty.".to_owned()),
                         Some((sources, cut)) => {
-                            let selected_dir = if selected_paths.len() == 1 {
-                                selected
-                                    .as_deref()
-                                    .filter(|path| path.is_dir())
-                                    .map(Path::to_path_buf)
-                            } else {
-                                None
-                            };
-                            let destination = selected_dir.unwrap_or(current_dir);
+                            let destination = paste_destination(
+                                &current_dir,
+                                &selected_paths,
+                                selected.as_deref(),
+                                &sources,
+                            );
                             begin_paste(&ui, &mut state.borrow_mut(), sources, cut, destination);
                         }
                     }
@@ -2921,6 +2948,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     });
 
+    ui.invoke_focus_file_shortcuts();
     ui.run()?;
     Ok(())
 }
@@ -3161,6 +3189,36 @@ mod tests {
             paste_conflict_paths(std::slice::from_ref(&source_file), true, &source)
                 .expect("same-path cut inspected")
                 .is_empty()
+        );
+        fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn pasting_a_selected_folder_targets_its_parent_instead_of_itself() {
+        let root = temporary_directory();
+        let source_folder = root.join("Folder");
+        fs::create_dir(&source_folder).expect("source folder created");
+
+        assert_eq!(
+            paste_destination(
+                &root,
+                std::slice::from_ref(&source_folder),
+                Some(&source_folder),
+                std::slice::from_ref(&source_folder),
+            ),
+            root
+        );
+
+        let destination_folder = root.join("Destination");
+        fs::create_dir(&destination_folder).expect("destination folder created");
+        assert_eq!(
+            paste_destination(
+                &root,
+                std::slice::from_ref(&destination_folder),
+                Some(&destination_folder),
+                std::slice::from_ref(&source_folder),
+            ),
+            destination_folder
         );
         fs::remove_dir_all(root).expect("test directory removed");
     }
