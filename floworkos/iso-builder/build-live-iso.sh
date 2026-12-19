@@ -2534,7 +2534,7 @@ EOF_PSEUDO
         "${ISO_ROOT}"
 
     echo "→ Patching MBR partition 1 type to 0x83 (Linux partition for universal UEFI/BIOS detection)..."
-    python3 -c "
+    sudo python3 -c "
 with open('$FINAL_ISO', 'r+b') as f:
     f.seek(450)
     f.write(bytes([0x83]))
