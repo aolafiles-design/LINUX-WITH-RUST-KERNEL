@@ -341,18 +341,25 @@ fn icon_theme_roots() -> Vec<PathBuf> {
 }
 
 fn configured_icon_theme() -> String {
-    let config = std::env::var_os("HOME")
+    let mut configs = std::env::var_os("HOME")
         .map(PathBuf::from)
-        .map(|home| home.join(".config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"))
-        .and_then(|path| fs::read_to_string(path).ok());
-    let marker = "name=\"IconThemeName\" type=\"string\" value=\"";
-    config
-        .as_deref()
-        .and_then(|contents| contents.split_once(marker).map(|(_, value)| value))
-        .and_then(|value| value.split_once('"').map(|(theme, _)| theme))
-        .filter(|theme| !theme.is_empty())
-        .map(str::to_string)
-        .unwrap_or_else(|| "hicolor".to_string())
+        .map(|home| vec![home.join(".config/flowork/theme.json")])
+        .unwrap_or_default();
+    configs.push(PathBuf::from("/opt/floworkos/theme/current-theme.json"));
+
+    for config in configs {
+        let Ok(contents) = fs::read_to_string(config) else {
+            continue;
+        };
+        let theme = serde_json::from_str::<serde_json::Value>(&contents)
+            .ok()
+            .and_then(|value| value.get("icon_theme")?.as_str().map(str::to_owned));
+        if let Some(theme) = theme.filter(|theme| !theme.is_empty()) {
+            return theme;
+        }
+    }
+
+    "hicolor".to_owned()
 }
 
 fn theme_icon_directories(theme_dir: &Path) -> (Vec<String>, Vec<String>) {

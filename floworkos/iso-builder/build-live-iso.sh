@@ -284,15 +284,18 @@ check_prerequisites() {
         return 1
     fi
 
-    # 5b. The session runner must not create GTK/XSettings/GNOME user preferences.
+    # 5b. Session and theme tools must not write GTK/XSettings/GNOME user preferences.
     if ! grep -Eq 'gtk-(theme|icon-theme|cursor-theme|font-name)|gtk-update-icon-cache|xsettingsd|/Gtk/|gsettings .*org\.gnome\.desktop\.interface' "${FLOWORK_ROOT}/session/flowork-session.sh" \
-        && ! grep -Eq '^[[:space:]]*theme-name=' "${FLOWORK_ROOT}/system/lightdm/slick-greeter.conf" \
+        && ! grep -Eq 'gtk-(theme|icon-theme|cursor-theme|font-name)|gtk-[34]\.0|\.gtkrc-2\.0|xsettingsd|xfconf-query -c xsettings|/Gtk/|gsettings .*org\.gnome\.desktop\.interface' "${FLOWORK_ROOT}/theme/apply-flowork-theme.sh" "${FLOWORK_ROOT}/bin/flowork-theme-engine" \
+        && ! grep -Eq 'gtk-[34]\.0/settings\.ini|\.gtkrc-2\.0|xfconf4/xfconf-perchannel-xml/xsettings\.xml' "${FLOWORK_ROOT}/apps/flowork-start-menu/src/main.rs" "${FLOWORK_ROOT}/theme/themes/MR-FLOW-Slint/src/main.rs" \
+        && grep -Fxq 'theme-name=Adwaita-dark' "${FLOWORK_ROOT}/system/lightdm/slick-greeter.conf" \
         && grep -q 'value="Default"' /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml 2>/dev/null \
         && grep -Fxq 'cursor-theme-name=Adwaita' "${FLOWORK_ROOT}/system/lightdm/slick-greeter.conf" \
         && [ -f "/usr/share/themes/Default/xfwm4/themerc" ] \
         && [ -d "/usr/share/icons/Adwaita/cursors" ] \
         && [ -f "/usr/share/icons/Papirus-Dark/index.theme" ] \
         && [ -f "/usr/share/icons/Flowork-Quantum-Glass/index.theme" ] \
+        && grep -q '"icon_theme": "Flowork-Quantum-Glass"' "${FLOWORK_ROOT}/theme/current-theme.json" \
         && ! grep -Eq 'WhiteSur|breeze-dark' /usr/share/icons/Flowork-Quantum-Glass/index.theme \
         && ! grep -Eq '"gtk_theme"[[:space:]]*:' "${FLOWORK_ROOT}/theme/themes.json" \
         && ! grep -Eq '"gtk_theme"[[:space:]]*:' "${FLOWORK_ROOT}/theme/current-theme.json" \

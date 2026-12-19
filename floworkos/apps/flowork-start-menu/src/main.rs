@@ -1,6 +1,4 @@
-use slint::{
-    ComponentHandle, Image, ModelRc, Timer, TimerMode, VecModel,
-};
+use slint::{ComponentHandle, Image, ModelRc, Timer, TimerMode, VecModel};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -210,26 +208,28 @@ fn collect_desktop_files(root: &Path, files: &mut Vec<(String, PathBuf)>) {
     }
 }
 
+fn icon_theme_from_config(contents: &str) -> Option<String> {
+    serde_json::from_str::<serde_json::Value>(contents)
+        .ok()?
+        .get("icon_theme")?
+        .as_str()
+        .filter(|theme| !theme.is_empty())
+        .map(str::to_owned)
+}
+
 fn active_icon_theme() -> String {
-    for settings in [
-        std::env::var_os("HOME")
-            .map(PathBuf::from)
-            .map(|home| home.join(".config/gtk-3.0/settings.ini")),
-        Some(PathBuf::from("/etc/gtk-3.0/settings.ini")),
-    ]
-    .into_iter()
-    .flatten()
-    {
-        let Ok(contents) = fs::read_to_string(settings) else {
+    let mut configs = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .map(|home| vec![home.join(".config/flowork/theme.json")])
+        .unwrap_or_default();
+    configs.push(PathBuf::from("/opt/floworkos/theme/current-theme.json"));
+
+    for config in configs {
+        let Ok(contents) = fs::read_to_string(config) else {
             continue;
         };
-        if let Some(theme) = contents.lines().find_map(|line| {
-            let (key, value) = line.trim().split_once('=')?;
-            (key.trim() == "gtk-icon-theme-name").then(|| value.trim().trim_matches('"').to_owned())
-        }) {
-            if !theme.is_empty() {
-                return theme;
-            }
+        if let Some(theme) = icon_theme_from_config(&contents) {
+            return theme;
         }
     }
 
@@ -956,6 +956,19 @@ mod tests {
             Some(PathBuf::from("/icons/file-roller.svg"))
         );
         assert_eq!(resolve_icon(Some("gnome-app.svg"), &icons), Some(icon));
+    }
+
+    #[test]
+    fn icon_theme_comes_from_flowork_theme_state() {
+        assert_eq!(
+            icon_theme_from_config(r#"{"icon_theme":"Flowork-Quantum-Glass"}"#),
+            Some("Flowork-Quantum-Glass".to_owned())
+        );
+        assert_eq!(
+            icon_theme_from_config(r#"{"gtk_icon_theme":"legacy"}"#),
+            None
+        );
+        assert_eq!(icon_theme_from_config("{invalid json"), None);
     }
 
     #[test]
