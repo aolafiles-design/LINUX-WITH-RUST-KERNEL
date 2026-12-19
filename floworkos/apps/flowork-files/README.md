@@ -37,8 +37,10 @@ Features:
   it exceeds the sidebar height. The type filter is a compact
   control in the bottom action bar, with its options opening upward above it.
   Selection updates preserve the list model so double-click navigation into
-  subfolders works. Closing the picker window returns a
-  cancellation response to the requesting application.   Save-file dialogs keep Save enabled when a filename is present, including
+  subfolders works. The picker opens at a consistent 1000x680 logical-pixel
+  size for each request, while remaining resizable during use. Closing the
+  picker window returns a cancellation response to the requesting application.
+  Save-file dialogs keep Save enabled when a filename is present, including
   after navigating into another folder; Save Here dialogs remain enabled while
   navigating and use the current folder unless a folder is explicitly selected.
   Other portal interfaces retain

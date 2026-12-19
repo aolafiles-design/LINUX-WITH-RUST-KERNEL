@@ -573,6 +573,7 @@ check_prerequisites() {
         && grep -Fq 'fn cancel_active_request(' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn save_files_target_directory' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn can_accept_action(' "${files_app}/src/portal.rs" \
+        && grep -Fq 'set_size(slint::LogicalSize::new(1000.0, 680.0))' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn active_place_index(' "${files_app}/src/portal.rs" \
         && grep -Fq 'fn sync_picker_entry_model(' "${files_app}/src/portal.rs" \
         && grep -Fq 'type-filter-open: Rectangle' "${files_app}/ui/portal_picker.slint" \

@@ -730,6 +730,7 @@ fn activate_next_request(ui: &PortalPickerWindow, state: &Rc<RefCell<PickerState
     ui.set_status_message("".into());
     state.active = Some(request);
     reload_picker_directory(ui, &mut state);
+    ui.window().set_size(slint::LogicalSize::new(1000.0, 680.0));
     if let Err(error) = ui.window().show() {
         ui.set_status_message(format!("Cannot show file picker: {error}").into());
     }
