@@ -1,5 +1,5 @@
 import { Theme, FileEntry, TabItem, BreadcrumbItem, BookmarkEntry } from "types.slint";
-import { IconPath, FloworkLogo, ShadedFolderIcon, FileDocIcon } from "icons.slint";
+import { IconPath, ShadedFolderIcon, FileDocIcon } from "icons.slint";
 
 component WindowDot inherits Rectangle {
     in property <color> dot-color;
@@ -34,7 +34,7 @@ export component TopBar inherits Rectangle {
         spacing: 12px;
         alignment: space-between;
 
-        // Left: Traffic lights + logo
+        // Left: Traffic lights
         HorizontalLayout {
             spacing: 14px;
             alignment: start;
@@ -45,12 +45,6 @@ export component TopBar inherits Rectangle {
                 WindowDot { dot-color: #ff5f57; }
                 WindowDot { dot-color: #febc2e; }
                 WindowDot { dot-color: #28c840; }
-            }
-
-            HorizontalLayout {
-                spacing: 8px;
-                alignment: center;
-                FloworkLogo {}
             }
         }
 
