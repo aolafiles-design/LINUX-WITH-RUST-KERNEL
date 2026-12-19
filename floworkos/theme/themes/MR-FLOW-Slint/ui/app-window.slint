@@ -123,7 +123,13 @@ export component AppWindow inherits Window {
         clip: true;
         background: transparent;
 
-        // Keep the stage transparent so the desktop wallpaper remains visible.
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: @image-url("../wallpaper/flowork.jpeg");
+            image-fit: fill;
+        }
+
         SpatialScene {
             x: 0px;
             y: 0px;

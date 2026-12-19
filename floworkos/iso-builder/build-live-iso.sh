@@ -219,6 +219,7 @@ check_prerequisites() {
     local slint_theme_dir="${FLOWORK_ROOT}/theme/themes/MR-FLOW-Slint"
     local spatial_scene="${slint_theme_dir}/ui/components/spatial-scene.slint"
     local app_window="${slint_theme_dir}/ui/app-window.slint"
+    local slint_wallpaper="${slint_theme_dir}/wallpaper/flowork.jpeg"
     local workflow_dialog="${slint_theme_dir}/ui/components/workflow-dialog.slint"
     local scene_assets="${slint_theme_dir}/assets/scene-layers"
     local slint_main="${slint_theme_dir}/src/main.rs"
@@ -238,6 +239,8 @@ check_prerequisites() {
     local scene_ready=1
     if [ ! -f "$spatial_scene" ] \
         || ! grep -Fq 'folder-selected(string)' "$spatial_scene" \
+        || [ ! -s "$slint_wallpaper" ] \
+        || ! grep -Fq '@image-url("../wallpaper/flowork.jpeg")' "$app_window" \
         || ! grep -Fq 'open-folder-requested(string)' "$app_window" \
         || ! grep -Fq 'PathBuf::from("/opt/floworkos/apps")' "$slint_main" \
         || ! grep -Fq 'WorkflowDialog' "$app_window" \
