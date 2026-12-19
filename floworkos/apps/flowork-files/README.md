@@ -5,9 +5,11 @@ does not use GTK, Cinnamon, WebKitGTK, or an embedded browser.
 
 The interface uses Flowork's dark indigo-and-violet desktop palette with
 translucent Slint surfaces, a curved capsule header, deeply rounded sidebar and
-file-list panes, pill-shaped toolbar controls, and a compact locally generated
-PNG background at `assets/glass-background.png` with soft curved refraction
-ribbons. The glass styling takes visual inspiration from
+file-list panes, pill-shaped toolbar controls, and a provided glass artwork
+background optimized to 1040x700 in
+`theme/themes/MR-FLOW-Slint/assets/scene-layers/Gemini_Generated_Image.png`. A subtle dark
+overlay keeps file labels readable while preserving the artwork. The glass
+styling takes visual inspiration from
 [Glass Files — Interactive Folder by Daniss Godoy](https://www.figma.com/community/file/1711842850073823740/glass-files-interactive-folder),
 licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The Figma artwork itself is not bundled.

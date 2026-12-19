@@ -175,19 +175,25 @@ export component MainWindow inherits Window {
     Image {
         width: parent.width;
         height: parent.height;
-        source: @image-url("../assets/glass-background.png");
+        source: @image-url("../../../theme/themes/MR-FLOW-Slint/assets/scene-layers/Gemini_Generated_Image.png");
         image-fit: fill;
     }
 
     Rectangle {
-        x: 10px;
-        y: 10px;
-        width: parent.width - 20px;
-        height: parent.height - 20px;
+        width: parent.width;
+        height: parent.height;
+        background: #080b1678;
+    }
+
+    Rectangle {
+        x: parent.width * 0.13;
+        y: parent.height * 0.14;
+        width: parent.width * 0.74;
+        height: parent.height * 0.72;
         border-radius: 44px;
         border-width: 1px;
         border-color: #d9deff4a;
-        background: #101629d9;
+        background: #10162972;
 
         Rectangle {
             x: 14px;

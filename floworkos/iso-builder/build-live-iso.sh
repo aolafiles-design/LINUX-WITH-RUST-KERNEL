@@ -541,8 +541,8 @@ check_prerequisites() {
         && [ -f "${files_app}/build.rs" ] \
         && [ -f "${files_app}/src/main.rs" ] \
         && [ -f "${files_app}/ui/main.slint" ] \
-        && [ -s "${files_app}/assets/glass-background.png" ] \
-        && grep -Fq '@image-url("../assets/glass-background.png")' "${files_app}/ui/main.slint" \
+        && [ -s "${FLOWORK_ROOT}/theme/themes/MR-FLOW-Slint/assets/scene-layers/Gemini_Generated_Image.png" ] \
+        && grep -Fq '@image-url("../../../theme/themes/MR-FLOW-Slint/assets/scene-layers/Gemini_Generated_Image.png")' "${files_app}/ui/main.slint" \
         && grep -Fq 'BookmarkEntry' "${files_app}/ui/main.slint" \
         && grep -Fq 'home_dir().join(".config/flowork/bookmarks")' "${files_app}/src/main.rs" \
         && grep -Fq 'home_dir().join(".config/gtk-3.0/bookmarks")' "${files_app}/src/main.rs" \
