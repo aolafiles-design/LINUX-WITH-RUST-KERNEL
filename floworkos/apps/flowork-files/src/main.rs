@@ -1,12 +1,13 @@
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 use std::rc::Rc;
 use zip::write::SimpleFileOptions;
-use zip::{CompressionMethod, ZipArchive, ZipWriter};
+use zip::{CompressionMethod, ZipWriter};
 
 mod file_manager_ui {
     include!(concat!(env!("OUT_DIR"), "/main.rs"));
@@ -48,7 +49,7 @@ struct Entry {
     mime: String,
     path: PathBuf,
     is_directory: bool,
-    is_zip: bool,
+    is_archive: bool,
 }
 
 #[derive(Default)]
@@ -339,6 +340,36 @@ fn format_modified(modified: Option<std::time::SystemTime>) -> (String, u64) {
     (label, timestamp)
 }
 
+fn is_supported_archive(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            matches!(
+                extension.to_ascii_lowercase().as_str(),
+                "zip"
+                    | "tar"
+                    | "gz"
+                    | "gzip"
+                    | "bz"
+                    | "bz2"
+                    | "xz"
+                    | "txz"
+                    | "tbz"
+                    | "tbz2"
+                    | "tgz"
+                    | "lz"
+                    | "lzma"
+                    | "zst"
+                    | "7z"
+                    | "rar"
+                    | "cab"
+                    | "arj"
+                    | "iso"
+                    | "wim"
+            )
+        })
+}
+
 fn file_category(path: &Path, is_directory: bool) -> &'static str {
     if is_directory {
         return "folder";
@@ -358,7 +389,8 @@ fn file_category(path: &Path, is_directory: bool) -> &'static str {
         "py" => "python",
         "rs" | "c" | "h" | "cpp" | "js" | "ts" | "tsx" | "toml" | "yaml" | "yml" | "sh" | "md"
         | "txt" => "code",
-        "zip" | "tar" | "gz" | "xz" | "7z" | "rar" => "archive",
+        "zip" | "tar" | "gz" | "gzip" | "bz" | "bz2" | "xz" | "txz" | "tbz" | "tbz2" | "tgz"
+        | "lz" | "lzma" | "zst" | "7z" | "rar" | "cab" | "arj" | "iso" | "wim" => "archive",
         "mp3" | "wav" | "flac" | "ogg" => "audio",
         "mp4" | "mkv" | "webm" | "mov" => "video",
         _ => "file",
@@ -384,7 +416,7 @@ fn ui_entry(entry: &Entry) -> UiFileEntry {
         has_thumb: false,
         thumb: slint::Image::default(),
         selected: false,
-        is_zip: entry.is_zip,
+        is_archive: entry.is_archive,
     }
 }
 
@@ -432,10 +464,7 @@ fn list_directory(path: &Path) -> Result<Vec<Entry>, String> {
             }
         };
 
-        let is_zip = item_path
-            .extension()
-            .and_then(|extension| extension.to_str())
-            .is_some_and(|extension| extension.eq_ignore_ascii_case("zip"));
+        let is_archive = is_supported_archive(&item_path);
         entries.push(Entry {
             name: file_name,
             size,
@@ -445,7 +474,7 @@ fn list_directory(path: &Path) -> Result<Vec<Entry>, String> {
             mime,
             path: item_path,
             is_directory,
-            is_zip,
+            is_archive,
         });
     }
 
@@ -502,15 +531,11 @@ fn set_view(ui: &MainWindow, state: &mut AppState, status: &str) {
     state.visible_paths = visible.iter().map(|entry| entry.path.clone()).collect();
     ui.set_selected_count(state.selected_paths.len() as i32);
     ui.set_has_multi_selection(state.selected_paths.len() > 1);
-    ui.set_selected_zip_count(
+    ui.set_selected_archive_count(
         state
             .selected_paths
             .iter()
-            .filter(|path| {
-                path.extension()
-                    .and_then(|extension| extension.to_str())
-                    .is_some_and(|extension| extension.eq_ignore_ascii_case("zip"))
-            })
+            .filter(|path| is_supported_archive(path))
             .count() as i32,
     );
     ui.set_entries(ModelRc::new(VecModel::from(
@@ -878,84 +903,455 @@ fn create_zip_archive(directory: &Path, selected: &[PathBuf]) -> Result<PathBuf,
     Ok(output_path)
 }
 
-fn extracted_directory_path(directory: &Path, archive_path: &Path) -> Result<PathBuf, String> {
-    let stem = archive_path
-        .file_stem()
-        .ok_or_else(|| "ZIP archive has no file name.".to_owned())?
-        .to_string_lossy();
-    let base_name = format!("{stem} extracted");
-    for suffix in 0.. {
-        let name = if suffix == 0 {
-            base_name.clone()
-        } else {
-            format!("{base_name} ({suffix})")
-        };
-        let candidate = directory.join(name);
-        if !candidate.exists() && fs::symlink_metadata(&candidate).is_err() {
-            return Ok(candidate);
-        }
-    }
-    unreachable!()
+#[derive(Clone, Debug)]
+struct ArchiveMember {
+    path: PathBuf,
+    is_directory: bool,
 }
 
-fn extract_zip_archive(archive_path: &Path, directory: &Path) -> Result<PathBuf, String> {
-    let target = extracted_directory_path(directory, archive_path)?;
-    let file = fs::File::open(archive_path)
-        .map_err(|error| format!("Cannot open {}: {error}", archive_path.display()))?;
-    let mut archive = ZipArchive::new(file)
-        .map_err(|error| format!("Invalid ZIP archive {}: {error}", archive_path.display()))?;
-    fs::create_dir(&target)
-        .map_err(|error| format!("Cannot create {}: {error}", target.display()))?;
+fn safe_archive_member_path(name: &str) -> Result<Option<PathBuf>, String> {
+    let normalized = name.replace('\\', "/");
+    if normalized.is_empty() || normalized.starts_with('/') {
+        return Err(format!("Unsafe archive entry path: {name}"));
+    }
+    let mut path = PathBuf::new();
+    let mut first_component = true;
+    for component in Path::new(&normalized).components() {
+        match component {
+            Component::CurDir => {}
+            Component::Normal(value) => {
+                if first_component && value.to_string_lossy().contains(':') {
+                    return Err(format!("Unsafe archive entry path: {name}"));
+                }
+                first_component = false;
+                path.push(value);
+            }
+            _ => return Err(format!("Unsafe archive entry path: {name}")),
+        }
+    }
+    if path.as_os_str().is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(path))
+    }
+}
 
-    let extraction = (|| {
-        for index in 0..archive.len() {
-            let mut item = archive
-                .by_index(index)
-                .map_err(|error| format!("Cannot read ZIP entry {index}: {error}"))?;
-            let relative = item
-                .enclosed_name()
-                .ok_or_else(|| format!("ZIP contains an unsafe path: {}", item.name()))?
-                .to_path_buf();
-            if item
-                .unix_mode()
-                .is_some_and(|mode| mode & 0o170000 == 0o120000)
+fn parse_7z_listing(listing: &str) -> Result<Vec<ArchiveMember>, String> {
+    let listing = listing.replace("\r\n", "\n");
+    let (_, entries) = listing
+        .split_once("\n----------\n")
+        .ok_or_else(|| "Archive listing has no entry section.".to_owned())?;
+    let mut members = Vec::new();
+    for record in entries.split("\n\n") {
+        let mut path = None;
+        let mut is_directory = false;
+        let mut has_entry_metadata = false;
+        let mut is_link = false;
+        for line in record.lines() {
+            if let Some(value) = line.strip_prefix("Path = ") {
+                path = Some(value.to_owned());
+            } else if let Some(value) = line.strip_prefix("Folder = ") {
+                is_directory = value == "+";
+                has_entry_metadata = true;
+            } else if line.starts_with("Size = ") {
+                has_entry_metadata = true;
+            } else if line
+                .strip_prefix("Symbolic Link = ")
+                .is_some_and(|value| !value.is_empty())
+                || line
+                    .strip_prefix("Hard Link = ")
+                    .is_some_and(|value| !value.is_empty())
             {
+                is_link = true;
+            } else if let Some(attributes) = line.strip_prefix("Attributes = ") {
+                is_link |= attributes.trim_start().starts_with('l');
+            }
+        }
+        let Some(path) = path.filter(|_| has_entry_metadata) else {
+            continue;
+        };
+        if is_link {
+            return Err(format!(
+                "Archive links are not extracted for safety: {path}"
+            ));
+        }
+        let Some(path) = safe_archive_member_path(&path)? else {
+            continue;
+        };
+        if members
+            .iter()
+            .any(|member: &ArchiveMember| member.path == path)
+        {
+            return Err(format!(
+                "Archive contains duplicate entry paths: {}",
+                path.display()
+            ));
+        }
+        members.push(ArchiveMember { path, is_directory });
+    }
+    if members.is_empty() {
+        return Err("Archive contains no readable entries.".to_owned());
+    }
+
+    let entry_types = members
+        .iter()
+        .map(|member| (member.path.clone(), member.is_directory))
+        .collect::<HashMap<_, _>>();
+    for member in &members {
+        let mut parent = member.path.parent();
+        while let Some(path) = parent {
+            if entry_types.get(path) == Some(&false) {
                 return Err(format!(
-                    "ZIP symbolic links are not extracted: {}",
-                    item.name()
+                    "Archive file is also used as a parent folder: {}",
+                    path.display()
                 ));
             }
-            let output = target.join(relative);
-            if item.is_dir() {
-                fs::create_dir_all(&output)
-                    .map_err(|error| format!("Cannot create {}: {error}", output.display()))?;
-                continue;
+            parent = path.parent();
+        }
+    }
+    Ok(members)
+}
+
+fn archive_members(archive_path: &Path) -> Result<Vec<ArchiveMember>, String> {
+    let output = Command::new("7z")
+        .arg("l")
+        .arg("-slt")
+        .arg(archive_path)
+        .output()
+        .map_err(|error| format!("Cannot start 7z to inspect the archive: {error}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "Cannot inspect {}: {}",
+            archive_path.display(),
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+    let listing = String::from_utf8_lossy(&output.stdout);
+    parse_7z_listing(&listing)
+}
+
+fn extract_7z_layer(archive_path: &Path, destination: &Path) -> Result<(), String> {
+    let output = Command::new("7z")
+        .arg("x")
+        .arg("-y")
+        .arg(format!("-o{}", destination.display()))
+        .arg(archive_path)
+        .output()
+        .map_err(|error| format!("Cannot start 7z extraction: {error}"))?;
+    if !output.status.success() {
+        let detail = String::from_utf8_lossy(&output.stderr);
+        let detail = if detail.trim().is_empty() {
+            String::from_utf8_lossy(&output.stdout)
+        } else {
+            detail
+        };
+        return Err(format!(
+            "Cannot extract {}: {}",
+            archive_path.display(),
+            detail.trim()
+        ));
+    }
+    Ok(())
+}
+
+fn is_compressed_tar_wrapper(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            matches!(
+                extension.to_ascii_lowercase().as_str(),
+                "gz" | "gzip" | "bz" | "bz2" | "xz" | "txz" | "tbz" | "tbz2" | "tgz" | "zst"
+            )
+        })
+}
+
+fn validate_extraction_destinations(
+    directory: &Path,
+    members: &[ArchiveMember],
+) -> Result<(), String> {
+    for member in members {
+        let mut destination = directory.to_path_buf();
+        let components = member.path.components().collect::<Vec<_>>();
+        for (index, component) in components.iter().enumerate() {
+            let Component::Normal(name) = component else {
+                return Err(format!(
+                    "Unsafe archive entry path: {}",
+                    member.path.display()
+                ));
+            };
+            destination.push(name);
+            let is_leaf = index + 1 == components.len();
+            match fs::symlink_metadata(&destination) {
+                Ok(metadata) if metadata.file_type().is_symlink() => {
+                    return Err(format!(
+                        "Cannot extract through a symbolic link: {}",
+                        destination.display()
+                    ));
+                }
+                Ok(metadata) if !is_leaf || member.is_directory => {
+                    if !metadata.is_dir() {
+                        return Err(format!(
+                            "Archive destination is not a folder: {}",
+                            destination.display()
+                        ));
+                    }
+                }
+                Ok(_) => {
+                    return Err(format!(
+                        "An item already exists at the extraction path: {}",
+                        destination.display()
+                    ));
+                }
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                Err(error) => {
+                    return Err(format!(
+                        "Cannot inspect extraction path {}: {error}",
+                        destination.display()
+                    ));
+                }
             }
-            let parent = output
-                .parent()
-                .ok_or_else(|| "ZIP entry has no parent directory.".to_owned())?;
-            fs::create_dir_all(parent)
-                .map_err(|error| format!("Cannot create {}: {error}", parent.display()))?;
-            let mut destination = fs::OpenOptions::new()
+        }
+    }
+    Ok(())
+}
+
+fn unique_staging_directory() -> Result<PathBuf, String> {
+    let base = std::env::temp_dir();
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|error| format!("System clock error: {error}"))?
+        .as_nanos();
+    for suffix in 0..100u32 {
+        let candidate = base.join(format!(
+            "flowork-files-extract-{}-{nonce}-{suffix}",
+            std::process::id()
+        ));
+        match fs::create_dir(&candidate) {
+            Ok(()) => return Ok(candidate),
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+            Err(error) => {
+                return Err(format!(
+                    "Cannot create temporary extraction folder {}: {error}",
+                    candidate.display()
+                ));
+            }
+        }
+    }
+    Err("Cannot allocate a unique temporary extraction folder.".to_owned())
+}
+
+fn nested_archive_staging_directory(
+    staging: &Path,
+    members: &[ArchiveMember],
+) -> Result<PathBuf, String> {
+    for suffix in 0..100u32 {
+        let name = format!(".flowork-inner-archive-{}-{suffix}", std::process::id());
+        let relative = PathBuf::from(&name);
+        if members
+            .iter()
+            .any(|member| member.path.starts_with(&relative))
+        {
+            continue;
+        }
+        let candidate = staging.join(relative);
+        match fs::create_dir(&candidate) {
+            Ok(()) => return Ok(candidate),
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+            Err(error) => {
+                return Err(format!(
+                    "Cannot stage compressed archive data {}: {error}",
+                    candidate.display()
+                ));
+            }
+        }
+    }
+    Err("Cannot allocate a nested archive staging folder.".to_owned())
+}
+
+fn ensure_extraction_directory(
+    root: &Path,
+    relative: &Path,
+    created_directories: &mut Vec<PathBuf>,
+) -> Result<(), String> {
+    let mut current = root.to_path_buf();
+    for component in relative.components() {
+        let Component::Normal(name) = component else {
+            return Err(format!(
+                "Unsafe extraction folder path: {}",
+                relative.display()
+            ));
+        };
+        current.push(name);
+        match fs::symlink_metadata(&current) {
+            Ok(metadata) if metadata.file_type().is_symlink() || !metadata.is_dir() => {
+                return Err(format!(
+                    "Extraction path is not a safe folder: {}",
+                    current.display()
+                ));
+            }
+            Ok(_) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                fs::create_dir(&current)
+                    .map_err(|error| format!("Cannot create {}: {error}", current.display()))?;
+                created_directories.push(current.clone());
+            }
+            Err(error) => {
+                return Err(format!("Cannot inspect {}: {error}", current.display()));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn install_staged_archive(
+    staging: &Path,
+    directory: &Path,
+    members: &[ArchiveMember],
+) -> Result<(), String> {
+    let mut directories = HashSet::new();
+    for member in members {
+        if member.is_directory {
+            directories.insert(member.path.clone());
+        } else if let Some(parent) = member.path.parent() {
+            if !parent.as_os_str().is_empty() {
+                directories.insert(parent.to_path_buf());
+            }
+        }
+    }
+    let mut directories = directories.into_iter().collect::<Vec<_>>();
+    directories.sort_by_key(|path| path.components().count());
+
+    let mut created_directories = Vec::new();
+    let mut created_files = Vec::new();
+    let extraction = (|| {
+        for relative in directories {
+            ensure_extraction_directory(directory, &relative, &mut created_directories)?;
+        }
+        for member in members.iter().filter(|member| !member.is_directory) {
+            let source = staging.join(&member.path);
+            let source_metadata = fs::symlink_metadata(&source).map_err(|error| {
+                format!("Cannot inspect staged file {}: {error}", source.display())
+            })?;
+            if source_metadata.file_type().is_symlink() || !source_metadata.is_file() {
+                return Err(format!(
+                    "Archive entry is not a regular file: {}",
+                    member.path.display()
+                ));
+            }
+            let destination = directory.join(&member.path);
+            let mut input = fs::File::open(&source)
+                .map_err(|error| format!("Cannot read {}: {error}", source.display()))?;
+            let mut output = fs::OpenOptions::new()
                 .write(true)
                 .create_new(true)
-                .open(&output)
-                .map_err(|error| format!("Cannot create {}: {error}", output.display()))?;
-            io::copy(&mut item, &mut destination)
-                .map_err(|error| format!("Cannot extract {}: {error}", output.display()))?;
+                .open(&destination)
+                .map_err(|error| format!("Cannot create {}: {error}", destination.display()))?;
+            created_files.push(destination.clone());
+            io::copy(&mut input, &mut output)
+                .map_err(|error| format!("Cannot extract {}: {error}", destination.display()))?;
         }
         Ok(())
     })();
     if let Err(error) = extraction {
-        if let Err(cleanup_error) = fs::remove_dir_all(&target) {
-            return Err(format!(
-                "{error}; also could not remove partial extraction {}: {cleanup_error}",
-                target.display()
-            ));
+        let mut cleanup_errors = Vec::new();
+        for path in created_files.iter().rev() {
+            if let Err(cleanup_error) = fs::remove_file(path) {
+                cleanup_errors.push(format!("{}: {cleanup_error}", path.display()));
+            }
         }
-        return Err(error);
+        for path in created_directories.iter().rev() {
+            if let Err(cleanup_error) = fs::remove_dir(path) {
+                cleanup_errors.push(format!("{}: {cleanup_error}", path.display()));
+            }
+        }
+        if cleanup_errors.is_empty() {
+            return Err(error);
+        }
+        return Err(format!(
+            "{error}; could not clean partial extraction: {}",
+            cleanup_errors.join("; ")
+        ));
     }
-    Ok(target)
+    Ok(())
+}
+
+fn extract_archive_here(archive_path: &Path, directory: &Path) -> Result<PathBuf, String> {
+    let archive_path = archive_path
+        .canonicalize()
+        .map_err(|error| format!("Cannot resolve {}: {error}", archive_path.display()))?;
+    let directory = directory
+        .canonicalize()
+        .map_err(|error| format!("Cannot resolve {}: {error}", directory.display()))?;
+    if !is_supported_archive(&archive_path) {
+        return Err(format!(
+            "Unsupported archive format: {}",
+            archive_path.display()
+        ));
+    }
+    let mut members = archive_members(&archive_path)?;
+    let staging = unique_staging_directory()?;
+    let extraction = (|| {
+        let mut current_archive = archive_path.clone();
+        loop {
+            extract_7z_layer(&current_archive, &staging)?;
+            let is_wrapped_tar = is_compressed_tar_wrapper(&current_archive)
+                && members.len() == 1
+                && !members[0].is_directory
+                && members[0]
+                    .path
+                    .extension()
+                    .and_then(|extension| extension.to_str())
+                    .is_some_and(|extension| extension.eq_ignore_ascii_case("tar"))
+                && members[0].path.components().count() == 1;
+            if !is_wrapped_tar {
+                break;
+            }
+
+            let nested_archive = staging.join(&members[0].path);
+            let nested_metadata = fs::symlink_metadata(&nested_archive).map_err(|error| {
+                format!(
+                    "Cannot inspect compressed TAR payload {}: {error}",
+                    nested_archive.display()
+                )
+            })?;
+            if nested_metadata.file_type().is_symlink() || !nested_metadata.is_file() {
+                return Err(format!(
+                    "Compressed TAR payload is not a regular file: {}",
+                    nested_archive.display()
+                ));
+            }
+            members = archive_members(&nested_archive)?;
+            let nested_directory = nested_archive_staging_directory(&staging, &members)?;
+            let moved_archive = nested_directory.join(
+                nested_archive
+                    .file_name()
+                    .ok_or_else(|| "Compressed TAR payload has no file name.".to_owned())?,
+            );
+            fs::rename(&nested_archive, &moved_archive).map_err(|error| {
+                format!(
+                    "Cannot prepare compressed TAR payload {}: {error}",
+                    nested_archive.display()
+                )
+            })?;
+            current_archive = moved_archive;
+        }
+        validate_extraction_destinations(&directory, &members)?;
+        install_staged_archive(&staging, &directory, &members)?;
+        Ok(directory.clone())
+    })();
+    let cleanup = fs::remove_dir_all(&staging);
+    match (extraction, cleanup) {
+        (Ok(path), Ok(())) => Ok(path),
+        (Err(error), Ok(())) => Err(error),
+        (Ok(_), Err(error)) => Err(format!(
+            "Archive was extracted, but temporary data {} could not be removed: {error}",
+            staging.display()
+        )),
+        (Err(error), Err(cleanup_error)) => Err(format!(
+            "{error}; temporary data {} could not be removed: {cleanup_error}",
+            staging.display()
+        )),
+    }
 }
 
 fn copy_item(source: &Path, target: &Path) -> Result<(), String> {
@@ -1519,22 +1915,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     "extract" => {
                         let archives = selected_paths
                             .iter()
-                            .filter(|path| {
-                                path.extension()
-                                    .and_then(|extension| extension.to_str())
-                                    .is_some_and(|extension| extension.eq_ignore_ascii_case("zip"))
-                            })
+                            .filter(|path| is_supported_archive(path))
                             .cloned()
                             .collect::<Vec<_>>();
                         if archives.is_empty() {
-                            Err("Select one or more ZIP archives first.".to_owned())
+                            Err("Select one or more supported archives first.".to_owned())
                         } else if is_trash_directory(&current_dir) {
-                            Err("ZIP archives cannot be extracted in Trash.".to_owned())
+                            Err("Archives cannot be extracted in Trash.".to_owned())
                         } else {
                             let mut completed = Vec::new();
                             let mut failure = None;
                             for archive in &archives {
-                                match extract_zip_archive(archive, &current_dir) {
+                                match extract_archive_here(archive, &current_dir) {
                                     Ok(path) => completed.push(path),
                                     Err(error) => {
                                         failure = Some(error);
@@ -1860,14 +2252,16 @@ mod tests {
     }
 
     #[test]
-    fn zip_creation_and_extraction_preserve_nested_contents() {
+    fn zip_creation_and_extract_here_preserve_nested_contents() {
         let root = temporary_directory();
         let source = root.join("source");
         fs::create_dir_all(source.join("nested")).expect("nested folder created");
         fs::write(source.join("nested/data.txt"), "Flowork ZIP").expect("source file created");
         let archive =
             create_zip_archive(&root, std::slice::from_ref(&source)).expect("ZIP archive created");
-        let extracted = extract_zip_archive(&archive, &root).expect("archive extracted");
+        let destination = root.join("output");
+        fs::create_dir(&destination).expect("output folder created");
+        let extracted = extract_archive_here(&archive, &destination).expect("archive extracted");
         assert_eq!(
             fs::read_to_string(extracted.join("source/nested/data.txt"))
                 .expect("extracted file is readable"),
@@ -1878,7 +2272,7 @@ mod tests {
     }
 
     #[test]
-    fn zip_extraction_rejects_parent_paths_and_removes_partial_output() {
+    fn zip_extraction_rejects_parent_paths_without_writing_outside() {
         let root = temporary_directory();
         let archive_path = root.join("unsafe.zip");
         let file = fs::File::create(&archive_path).expect("archive file created");
@@ -1889,10 +2283,117 @@ mod tests {
         io::Write::write_all(&mut writer, b"outside").expect("test entry contents written");
         writer.finish().expect("test archive completed");
 
-        assert!(extract_zip_archive(&archive_path, &root).is_err());
+        let destination = root.join("output");
+        fs::create_dir(&destination).expect("output folder created");
+        assert!(extract_archive_here(&archive_path, &destination).is_err());
         assert!(!root.join("escape.txt").exists());
-        assert!(!root.join("unsafe extracted").exists());
+        assert!(!destination.join("escape.txt").exists());
         fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn archive_extraction_refuses_to_overwrite_existing_files() {
+        let root = temporary_directory();
+        let archive_path = root.join("sample.zip");
+        let file = fs::File::create(&archive_path).expect("archive file created");
+        let mut writer = ZipWriter::new(file);
+        writer
+            .start_file("existing.txt", SimpleFileOptions::default())
+            .expect("test entry created");
+        io::Write::write_all(&mut writer, b"archive contents").expect("entry written");
+        writer.finish().expect("test archive completed");
+
+        let destination = root.join("output");
+        fs::create_dir(&destination).expect("output folder created");
+        fs::write(destination.join("existing.txt"), "keep this").expect("existing file created");
+
+        assert!(extract_archive_here(&archive_path, &destination).is_err());
+        assert_eq!(
+            fs::read_to_string(destination.join("existing.txt"))
+                .expect("existing file remains readable"),
+            "keep this"
+        );
+        fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn tar_gz_extracts_contents_here_instead_of_leaving_nested_tar() {
+        let root = temporary_directory();
+        let source_directory = root.join("source");
+        fs::create_dir(&source_directory).expect("source folder created");
+        let source = source_directory.join("note.txt");
+        fs::write(&source, "Flowork TAR.GZ").expect("source file created");
+        let archive = root.join("bundle.tar.gz");
+        let output = Command::new("tar")
+            .arg("-czf")
+            .arg(&archive)
+            .arg("-C")
+            .arg(&source_directory)
+            .arg(".")
+            .output()
+            .expect("tar command is available");
+        assert!(
+            output.status.success(),
+            "tar failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let destination = root.join("output");
+        fs::create_dir(&destination).expect("output folder created");
+
+        extract_archive_here(&archive, &destination).expect("TAR.GZ extracted");
+
+        assert_eq!(
+            fs::read_to_string(destination.join("note.txt")).expect("extracted file is readable"),
+            "Flowork TAR.GZ"
+        );
+        assert!(!destination.join("bundle.tar").exists());
+        fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn seven_zip_extracts_directly_into_the_current_folder() {
+        let root = temporary_directory();
+        let source = root.join("note.txt");
+        fs::write(&source, "Flowork 7z").expect("source file created");
+        let archive = root.join("bundle.7z");
+        let output = Command::new("7z")
+            .current_dir(&root)
+            .arg("a")
+            .arg("-t7z")
+            .arg(&archive)
+            .arg("note.txt")
+            .output()
+            .expect("7z command is available");
+        assert!(
+            output.status.success(),
+            "7z failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let destination = root.join("output");
+        fs::create_dir(&destination).expect("output folder created");
+
+        extract_archive_here(&archive, &destination).expect("7z archive extracted");
+
+        assert_eq!(
+            fs::read_to_string(destination.join("note.txt")).expect("extracted file is readable"),
+            "Flowork 7z"
+        );
+        fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn archive_recognizes_common_formats_case_insensitively() {
+        for extension in [
+            "zip", "7z", "rar", "tar", "gz", "bz2", "xz", "tgz", "tbz2", "txz",
+        ] {
+            assert!(is_supported_archive(Path::new(&format!(
+                "archive.{extension}"
+            ))));
+            assert!(is_supported_archive(Path::new(
+                &format!("archive.{extension}").to_uppercase()
+            )));
+        }
+        assert!(!is_supported_archive(Path::new("document.txt")));
     }
 
     #[test]

@@ -26,8 +26,9 @@ Features:
   Shift-click, and select or clear all visible items. Ctrl+A/C/X/V, Ctrl+F,
   Ctrl+L, Delete, and F2 are also supported.
 - Copy, cut, paste, move to Trash, permanently delete, and create ZIP archives
-  for selected items. ZIP archives extract into a new sibling folder; unsafe
-  archive paths and symbolic links are rejected.
+  for selected items. Extract Here unpacks ZIP, 7z, RAR, TAR, and common
+  compressed TAR formats directly into the current folder. Existing files are
+  never overwritten; unsafe paths and archive links are rejected.
 - Open the Trash even before it exists, restore items using their `.trashinfo`
   metadata, and permanently delete items from inside the Trash.
 - Copy directories recursively without following symbolic links and refuse to

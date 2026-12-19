@@ -25,7 +25,7 @@ export component MainWindow inherits Window {
     in-out property <bool> has-selection: false;
     in-out property <bool> has-multi-selection: false;
     in-out property <int> selected-count: 0;
-    in-out property <int> selected-zip-count: 0;
+    in-out property <int> selected-archive-count: 0;
     in-out property <int> selected-index: -1;
     in-out property <string> current-path: "";
     in-out property <string> home-path: "";
@@ -192,7 +192,7 @@ export component MainWindow inherits Window {
                     view-mode: root.view-mode;
                     in-trash: root.is-trash;
                     selected-count: root.selected-count;
-                    selected-zip-count: root.selected-zip-count;
+                    selected-archive-count: root.selected-archive-count;
                     inspector-open: root.inspector-open;
                     sort-menu-open: root.sort-menu-open;
                     search-changed(query) => { root.search-changed(query); }
@@ -359,7 +359,7 @@ export component MainWindow inherits Window {
                 has-selection: root.has-selection;
                 has-multi-selection: root.has-multi-selection;
                 selected-count: root.selected-count;
-                selected-zip-count: root.selected-zip-count;
+                selected-archive-count: root.selected-archive-count;
                 in-trash: root.is-trash;
                 open-item => { root.action-requested("open"); }
                 action-requested(action) => { root.action-requested(action); }

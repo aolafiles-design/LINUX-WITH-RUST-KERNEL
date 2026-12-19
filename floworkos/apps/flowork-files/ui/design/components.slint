@@ -680,7 +680,7 @@ export component Toolbar inherits Rectangle {
     in property <string> view-mode: "grid";
     in property <bool> in-trash: false;
     in property <int> selected-count: 0;
-    in property <int> selected-zip-count: 0;
+    in property <int> selected-archive-count: 0;
     in property <bool> inspector-open: true;
     in property <bool> sort-menu-open: false;
     callback search-changed(string);
@@ -913,7 +913,7 @@ export component Toolbar inherits Rectangle {
                 label: "ZIP";
                 clicked => { create-zip(); }
             }
-            if selected-zip-count > 0 && !in-trash: ToolbarAction {
+            if selected-archive-count > 0 && !in-trash: ToolbarAction {
                 label: "Extract";
                 clicked => { extract-zip(); }
             }
@@ -950,7 +950,7 @@ export component FileCard inherits Rectangle {
             MenuItem { title: "Copy"; activated => { context-action("copy"); } }
             MenuItem { title: "Paste"; activated => { context-action("paste"); } }
             if !in-trash: MenuItem { title: "Compress to ZIP"; activated => { context-action("zip"); } }
-            if entry.is-zip && !in-trash: MenuItem {
+            if entry.is-archive && !in-trash: MenuItem {
                 title: "Extract Here";
                 activated => { context-action("extract"); }
             }
@@ -1064,7 +1064,7 @@ export component FileListRow inherits Rectangle {
             MenuItem { title: "Copy"; activated => { context-action("copy"); } }
             MenuItem { title: "Paste"; activated => { context-action("paste"); } }
             if !in-trash: MenuItem { title: "Compress to ZIP"; activated => { context-action("zip"); } }
-            if entry.is-zip && !in-trash: MenuItem {
+            if entry.is-archive && !in-trash: MenuItem {
                 title: "Extract Here";
                 activated => { context-action("extract"); }
             }
@@ -1210,7 +1210,7 @@ export component InspectorPane inherits Rectangle {
     in property <bool> has-selection: false;
     in property <bool> has-multi-selection: false;
     in property <int> selected-count: 0;
-    in property <int> selected-zip-count: 0;
+    in property <int> selected-archive-count: 0;
     in property <string> text-snippet: "";
 
     callback open-item();
@@ -1277,7 +1277,7 @@ export component InspectorPane inherits Rectangle {
             icon-d: "M4 4h16v16H4z M8 4v4 M12 4v4 M16 4v4 M8 12h8";
             clicked => { action-requested("zip"); }
         }
-        if selected-zip-count > 0 && !in-trash: InspectorBtn {
+        if selected-archive-count > 0 && !in-trash: InspectorBtn {
             label: "Extract selected ZIPs";
             icon-d: "M4 4h16v16H4z M8 4v4 M12 4v4 M16 4v4 M8 12h8";
             clicked => { action-requested("extract"); }
@@ -1419,8 +1419,8 @@ export component InspectorPane inherits Rectangle {
                     icon-d: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h6";
                     clicked => { open-properties(); }
                 }
-                if entry.is-zip && !in-trash: InspectorBtn {
-                    label: "Extract to Folder";
+                if entry.is-archive && !in-trash: InspectorBtn {
+                    label: "Extract Here";
                     icon-d: "M4 4h16v16H4z M8 4v4 M12 4v4 M16 4v4 M8 12h8";
                     clicked => { action-requested("extract"); }
                 }

@@ -563,7 +563,10 @@ check_prerequisites() {
         && grep -Fq 'ensure_trash_directories' "${files_app}/src/main.rs" \
         && grep -Fq 'restore_from_trash' "${files_app}/src/main.rs" \
         && grep -Fq 'create_zip_archive' "${files_app}/src/main.rs" \
-        && grep -Fq 'extract_zip_archive' "${files_app}/src/main.rs" \
+        && grep -Fq 'extract_archive_here' "${files_app}/src/main.rs" \
+        && grep -Fq 'parse_7z_listing' "${files_app}/src/main.rs" \
+        && grep -Fq 'is_compressed_tar_wrapper' "${files_app}/src/main.rs" \
+        && command -v 7z >/dev/null 2>&1 \
         && grep -Fq 'zip = ' "${files_app}/Cargo.toml" \
         && grep -Fq '@image-url("design/assets/bg-ambient.jpg")' "${files_app}/ui/main.slint" \
         && grep -Fq 'BookmarkEntry' "${files_app}/ui/main.slint" \
