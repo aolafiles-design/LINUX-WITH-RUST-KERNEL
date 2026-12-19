@@ -288,6 +288,7 @@ check_prerequisites() {
     if ! grep -Eq 'gtk-(theme|icon-theme|cursor-theme|font-name)|gtk-update-icon-cache|xsettingsd|/Gtk/|gsettings .*org\.gnome\.desktop\.interface' "${FLOWORK_ROOT}/session/flowork-session.sh" \
         && ! grep -Eq 'gtk-(theme|icon-theme|cursor-theme|font-name)|gtk-[34]\.0|\.gtkrc-2\.0|xsettingsd|xfconf-query -c xsettings|/Gtk/|gsettings .*org\.gnome\.desktop\.interface' "${FLOWORK_ROOT}/theme/apply-flowork-theme.sh" "${FLOWORK_ROOT}/bin/flowork-theme-engine" \
         && ! grep -Eq 'gtk-[34]\.0/settings\.ini|\.gtkrc-2\.0|xfconf4/xfconf-perchannel-xml/xsettings\.xml' "${FLOWORK_ROOT}/apps/flowork-start-menu/src/main.rs" "${FLOWORK_ROOT}/theme/themes/MR-FLOW-Slint/src/main.rs" \
+        && ! (grep -A4 '^configs_to_sync = \[' "${BUILDER_DIR}/build-live-iso.sh" | grep -Eq '"gtk-[34]\.0"') \
         && grep -Fxq 'theme-name=Adwaita-dark' "${FLOWORK_ROOT}/system/lightdm/slick-greeter.conf" \
         && grep -q 'value="Default"' /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml 2>/dev/null \
         && grep -Fxq 'cursor-theme-name=Adwaita' "${FLOWORK_ROOT}/system/lightdm/slick-greeter.conf" \
@@ -320,7 +321,7 @@ check_prerequisites() {
         && [ ! -e "${REAL_HOME}/.themes/Flowork-Quantum-Glass" ] \
         && ! find "${REAL_HOME}/.themes" -maxdepth 1 -iname 'WhiteSur*' -print -quit 2>/dev/null | grep -q . \
         && [ ! -e "/etc/gtk-3.0/gtk.css" ]; then
-        echo "│ [✓] Slint palette; legacy GNOME/Cinnamon assets removed; session GTK settings retired : OK"
+        echo "│ [✓] Slint palette; session/theme GTK overrides retired; stock greeter theme retained : OK"
     else
         echo "│ [✗] Legacy GNOME/Cinnamon theme assets or GTK overrides remain!"
         return 1
@@ -1169,9 +1170,9 @@ if os.path.exists(f"{src_home}/.config/dconf/user"):
     for t in targets:
         shutil.copy2(f"{src_home}/.config/dconf/user", f"{t}/.config/dconf/user")
 
-print("   → Synchronizing XFCE4, XFWM4, Plank, and GTK compatibility configurations...")
+print("   → Synchronizing XFCE4, XFWM4, Plank, and Flowork configurations...")
 configs_to_sync = [
-    "xfce4", "plank", "gtk-3.0", "gtk-4.0", "alacritty", "flowork", "flowork-apk", "menus",
+    "xfce4", "plank", "alacritty", "flowork", "flowork-apk", "menus",
     "craft-anything", "gridcraft", "photocraft", "tracedraw", "neofetch", "autostart"
 ]
 for cfg in configs_to_sync:
