@@ -329,11 +329,26 @@ check_prerequisites() {
 
     local broken_desktop_count=0
     local df try_exec exec_line exec_bin hidden_val nodisp_val
-    for df in /usr/share/applications/*.desktop; do
+    for df in /usr/share/applications/*.desktop /usr/local/share/applications/*.desktop; do
         [ -f "$df" ] || continue
         if [ "$df" = "/usr/share/applications/recordly.desktop" ] && [ ! -e "${FLOWORK_ROOT}/apps/recordly" ]; then
             continue
         fi
+        case "$(basename "$df")" in
+            flowork-profile.desktop)
+                if [ ! -e "${FLOWORK_ROOT}/bin/flowork-profile" ] \
+                    && [ ! -e "${FLOWORK_ROOT}/apps/flowork-profile" ]; then
+                    echo "│ [!] Retired Flowork Profile shortcut will be excluded: $df"
+                    continue
+                fi
+                ;;
+            audacity.desktop)
+                if [ ! -e "${FLOWORK_ROOT}/apps/audacity-3.7.9-x64-22.04.AppImage" ]; then
+                    echo "│ [!] Audacity shortcut has no packaged app and will be excluded: $df"
+                    continue
+                fi
+                ;;
+        esac
         hidden_val="$(grep -m1 '^Hidden=' "$df" 2>/dev/null | cut -d= -f2- || true)"
         nodisp_val="$(grep -m1 '^NoDisplay=' "$df" 2>/dev/null | cut -d= -f2- || true)"
         if [ "$hidden_val" = "true" ] || [ "$nodisp_val" = "true" ]; then
@@ -355,7 +370,7 @@ check_prerequisites() {
     if [ "$broken_desktop_count" -gt 0 ]; then
         return 1
     fi
-    echo "│ [✓] Visible Desktop Entries (/usr/share/applications) : Zero broken shortcuts"
+    echo "│ [✓] Visible Desktop Entries (system and local application dirs) : Zero broken shortcuts"
 
     if [ -r "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" ]; then
         echo "│ [✓] Minimal Desktop App Allowlist : OK"
@@ -1565,6 +1580,28 @@ usr/share/applications/recordly.desktop
 usr/share/pixmaps/recordly.png
 EOF_EXCLUDE_RECORDLY
     fi
+    if [ ! -e "${FLOWORK_ROOT}/bin/flowork-profile" ] \
+        && [ ! -e "${FLOWORK_ROOT}/apps/flowork-profile" ]; then
+        cat << EOF_EXCLUDE_PROFILE >> "$EXCLUDE_FILE"
+usr/share/applications/flowork-profile.desktop
+usr/local/share/applications/flowork-profile.desktop
+EOF_EXCLUDE_PROFILE
+    fi
+    if [ ! -e "${FLOWORK_ROOT}/apps/audacity-3.7.9-x64-22.04.AppImage" ]; then
+        cat << EOF_EXCLUDE_AUDACITY >> "$EXCLUDE_FILE"
+usr/share/applications/audacity.desktop
+usr/local/share/applications/audacity.desktop
+EOF_EXCLUDE_AUDACITY
+    fi
+    local obsolete_profile_alias
+    for obsolete_profile_alias in \
+        opt/floworkos/bin/mugshot \
+        usr/local/bin/mugshot \
+        usr/local/bin/flowork-profile; do
+        if [ -L "/${obsolete_profile_alias}" ] && [ ! -e "/${obsolete_profile_alias}" ]; then
+            printf '%s\n' "$obsolete_profile_alias" >> "$EXCLUDE_FILE"
+        fi
+    done
     cat << EOF_EXCLUDE >> "$EXCLUDE_FILE"
 opt/floworkos/theme/wallpapers/*
 opt/floworkos/theme/wallpapers/**
