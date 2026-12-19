@@ -25,31 +25,20 @@ component SceneArtworkLayer inherits Rectangle {
         height: root.layer-h * root.s;
         source: root.sticker-glow;
         image-fit: fill;
-        opacity: layer-hover.has-hover ? 1.0 : 0.76;
-        animate opacity { duration: 420ms; easing: ease-out; }
-    }
-
-    Rectangle {
-        x: (root.layer-x - root.layer-w * 0.12) * root.s;
-        y: (root.layer-y - root.layer-h * 0.12) * root.s;
-        width: root.layer-w * 1.24 * root.s;
-        height: root.layer-h * 1.24 * root.s;
-        background: @radial-gradient(ellipse, #7d89ff38 0%, #555fd42b 42%, #3e50c510 72%, #00000000 100%);
-        opacity: root.interactive && layer-hover.has-hover ? 1.0 : 0.0;
+        opacity: layer-hover.has-hover ? 0.7 : 0.35;
         animate opacity { duration: 420ms; easing: ease-out; }
     }
 
     Image {
-        x: (root.layer-x - (layer-hover.has-hover ? root.layer-w * 0.009 : 0px)) * root.s;
-        y: (root.layer-y - (layer-hover.has-hover ? 3px : 0px)) * root.s;
-        width: root.layer-w * (layer-hover.has-hover ? 1.018 : 1.0) * root.s;
-        height: root.layer-h * (layer-hover.has-hover ? 1.018 : 1.0) * root.s;
+        x: root.layer-x * root.s;
+        y: root.layer-y * root.s;
+        width: root.layer-w * root.s;
+        height: root.layer-h * root.s;
         source: root.layer-image;
         image-fit: fill;
         opacity: root.interactive
-            ? (layer-hover.has-hover ? 0.66 : 0.42)
+            ? (layer-hover.has-hover ? 0.56 : 0.34)
             : root.layer-opacity;
-        animate x, y, width, height { duration: 420ms; easing: ease-out; }
         animate opacity { duration: 420ms; easing: ease-out; }
     }
 
@@ -244,25 +233,25 @@ export component SpatialScene inherits Rectangle {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/scene-landscape.png");
         layer-x: 47.25px; layer-y: 396.56px; layer-w: 2105px; layer-h: 683px;
-        layer-opacity: 0.28;
+        layer-opacity: 0.18;
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/scene-wire-grid.png");
         layer-x: 627.77px; layer-y: 329.91px; layer-w: 1483px; layer-h: 404px;
-        layer-opacity: 0.16;
+        layer-opacity: 0.12;
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/scene-cyan-routes.png");
         layer-x: 594.01px; layer-y: 410.91px; layer-w: 1186px; layer-h: 476px;
-        layer-opacity: 0.24;
+        layer-opacity: 0.16;
     }
     SceneArtworkLayer {
         s: root.s;
         layer-image: @image-url("../../assets/scene-layers/scene-gold-routes.png");
         layer-x: 318.95px; layer-y: 455.62px; layer-w: 1972px; layer-h: 538px;
-        layer-opacity: 0.12;
+        layer-opacity: 0.08;
     }
 
     SceneCable {
