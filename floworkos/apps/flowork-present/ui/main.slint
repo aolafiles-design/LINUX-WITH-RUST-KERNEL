@@ -1,0 +1,209 @@
+export struct PresentationBlock {
+    kind: string,
+    text: string,
+    image: image,
+}
+
+component ActionButton inherits Rectangle {
+    in property <string> label;
+    in property <color> tint: #cbd5e1;
+    callback clicked();
+
+    height: 32px;
+    min-width: 42px;
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: #94a3b83d;
+    background: #1e293bcc;
+
+    Text {
+        text: root.label;
+        color: root.tint;
+        font-size: 12px;
+        font-weight: 650;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+component PresentationBlockView inherits Rectangle {
+    in property <PresentationBlock> block;
+    in property <float> font-scale: 1.0;
+
+    height: root.block.kind == "svg" ? 320px :
+        root.block.kind == "rule" ? 1px :
+        text-content.preferred-height + 22px;
+    border-radius: root.block.kind == "code" ? 9px : 0px;
+    border-width: root.block.kind == "code" ? 1px : 0px;
+    border-color: #94a3b82e;
+    background: root.block.kind == "code" ? #060a12 :
+        root.block.kind == "rule" ? #94a3b833 : transparent;
+
+    if root.block.kind == "svg" : Image {
+        source: root.block.image;
+        image-fit: contain;
+        width: parent.width;
+        height: parent.height;
+    }
+
+    if root.block.kind == "rule" : Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: #94a3b833;
+    }
+
+    text-content := Text {
+        visible: root.block.kind != "svg" && root.block.kind != "rule";
+        x: root.block.kind == "code" ? 14px : 0px;
+        y: 10px;
+        width: parent.width - (root.block.kind == "code" ? 28px : 0px);
+        text: root.block.text;
+        color: root.block.kind == "heading-1" ? #7dd3fc :
+            root.block.kind == "heading-2" ? #7dd3fc :
+            root.block.kind == "quote" ? #cbd5e1 :
+            root.block.kind == "code" ? #e2e8f0 : #e2e8f0;
+        font-family: root.block.kind == "code" ? "monospace" : "Inter";
+        font-size: (root.block.kind == "heading-1" ? 25px :
+            root.block.kind == "heading-2" ? 21px :
+            root.block.kind == "heading-3" ? 18px : 15px) * root.font-scale;
+        font-weight: (root.block.kind == "heading-1" || root.block.kind == "heading-2" ||
+            root.block.kind == "heading-3") ? 700 : 400;
+        wrap: word-wrap;
+        vertical-alignment: top;
+    }
+}
+
+export component PresentationWindow inherits Window {
+    title: "Flowork Presentation";
+    preferred-width: 920px;
+    preferred-height: 600px;
+    min-width: 520px;
+    min-height: 360px;
+    background: #0b0f1a;
+    always-on-top: true;
+
+    in-out property <string> window-title: "Mr. Flow Presentation";
+    in-out property <string> copy-status: "";
+    in-out property <[PresentationBlock]> blocks: [];
+    in-out property <float> font-scale: 1.0;
+    callback zoom-out-requested();
+    callback zoom-in-requested();
+    callback copy-requested();
+    callback close-requested();
+
+    FocusScope {
+        width: 100%;
+        height: 100%;
+
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.close-requested();
+                return accept;
+            }
+            return reject;
+        }
+
+        Rectangle {
+            x: 10px;
+            y: 10px;
+            width: parent.width - 20px;
+            height: parent.height - 20px;
+            border-radius: 15px;
+            border-width: 1px;
+            border-color: #38bdf87a;
+            background: #0b0f1a;
+
+            VerticalLayout {
+                spacing: 0;
+
+                Rectangle {
+                    height: 54px;
+                    border-radius: 14px;
+                    background: #0f172a;
+
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 12px;
+                        spacing: 9px;
+
+                        Rectangle {
+                            width: 104px;
+                            height: 24px;
+                            border-radius: 6px;
+                            background: #38bdf82e;
+                            border-width: 1px;
+                            border-color: #38bdf866;
+
+                            Text {
+                                text: "FLOWORK STAGE";
+                                color: #38bdf8;
+                                font-size: 9px;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Text {
+                            text: root.window-title;
+                            color: #f1f5f9;
+                            font-size: 14px;
+                            font-weight: 650;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                            vertical-alignment: center;
+                        }
+
+                        ActionButton {
+                            label: "A-";
+                            clicked => { root.zoom-out-requested(); }
+                        }
+                        ActionButton {
+                            label: "A+";
+                            clicked => { root.zoom-in-requested(); }
+                        }
+                        ActionButton {
+                            label: root.copy-status == "" ? "Copy" : root.copy-status;
+                            clicked => { root.copy-requested(); }
+                        }
+                        ActionButton {
+                            label: "Close";
+                            tint: #fca5a5;
+                            border-color: #ef444459;
+                            clicked => { root.close-requested(); }
+                        }
+
+                    }
+                }
+
+                Flickable {
+                    width: parent.width;
+                    height: parent.height - 54px;
+                    content-height: content-column.preferred-height;
+
+                    content-column := VerticalLayout {
+                        x: 26px;
+                        y: 18px;
+                        width: parent.width - 52px;
+                        spacing: 12px;
+
+                        for block in root.blocks: PresentationBlockView {
+                            block: block;
+                            font-scale: root.font-scale;
+                        }
+                    }
+                }
+
+                Timer {
+                    interval: 1500ms;
+                    running: root.copy-status != "";
+                    triggered => { root.copy-status = ""; }
+                }
+            }
+        }
+    }
+}

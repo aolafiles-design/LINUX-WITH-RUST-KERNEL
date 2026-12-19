@@ -17,7 +17,7 @@ sudo cp -a floworkos/. /opt/floworkos/
 ```
 
 For an existing installation, back it up and merge only reviewed source changes instead of blindly copying over it.
-The ISO builder reads its source files from `/opt/floworkos`, not from the Git checkout. Before building, make sure the reviewed versions of `session/flowork-session.sh`, `system/desktop-app-allowlist.txt`, and `theme/picom-quantum.conf` are staged there; preflight now fails if Cinnamon references remain in those desktop inputs. The user-profile gate, command palette, on-demand provisioner, action confirmation HUD, Click FX, and Flowork Files are Rust/Slint applications. Flowork Files owns the native sidebar bookmarks at `~/.config/flowork/bookmarks` and imports existing local GTK bookmarks on first launch. Click FX still needs X11 RECORD and XShape; this GTK migration does not remove its X11 dependency. Other GTK-backed apps and GTK compatibility settings remain until their replacements are ready.
+The ISO builder reads its source files from `/opt/floworkos`, not from the Git checkout. Before building, make sure the reviewed versions of `session/flowork-session.sh`, `system/desktop-app-allowlist.txt`, and `theme/picom-quantum.conf` are staged there; preflight now fails if Cinnamon references remain in those desktop inputs. The user-profile gate, command palette, on-demand provisioner, action confirmation HUD, Click FX, Presentation Stage, and Flowork Files are Rust/Slint applications. Presentation Stage preserves its `--title`, `--file`, `--stdin`, and positional-content CLI and renders Markdown blocks and inline SVG without GTK/WebKit. Flowork Files owns the native sidebar bookmarks at `~/.config/flowork/bookmarks` and imports existing local GTK bookmarks on first launch. Click FX still needs X11 RECORD and XShape; this GTK migration does not remove its X11 dependency. Other GTK-backed apps and GTK compatibility settings remain until their replacements are ready.
 
 ## Build Flowork Click FX
 
@@ -33,6 +33,25 @@ cargo build --release --locked
 
 The ISO preflight verifies the installed GTK-free binary, its systemd service,
 and exclusion of the application's Cargo `target/` directory from the image.
+
+## Build Flowork Presentation Stage
+
+The native Slint Presentation Stage keeps the existing `flowork-present`
+command interface. Markdown files can be supplied with `--file`, through
+`--stdin`, or as positional content; use `--title` to set the window title.
+Markdown headings, paragraphs, lists, quotes, tables, code blocks, rules, and
+raw SVG blocks are rendered by the native UI.
+
+```bash
+cd floworkos/apps/flowork-present
+cargo fmt -- --check
+cargo test --locked
+cargo build --release --locked
+```
+
+Run `./build.sh` on the configured Flowork OS host to install the release
+binary at `/opt/floworkos/bin/flowork-present`. The ISO preflight verifies its
+GTK/WebKit-free linkage and keeps the Cargo `target/` directory out of the image.
 
 ## Build the Slint desktop shell
 

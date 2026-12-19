@@ -628,6 +628,37 @@ check_prerequisites() {
         return 1
     fi
 
+    local present_app="${FLOWORK_ROOT}/apps/flowork-present"
+    local present_binary="${FLOWORK_ROOT}/bin/flowork-present"
+    if [ -x "$present_binary" ] \
+        && file "$present_binary" | grep -q "ELF 64-bit LSB" \
+        && [ -f "${present_app}/Cargo.toml" ] \
+        && [ -f "${present_app}/Cargo.lock" ] \
+        && [ -f "${present_app}/build.sh" ] \
+        && [ -f "${present_app}/build.rs" ] \
+        && [ -f "${present_app}/src/main.rs" ] \
+        && [ -f "${present_app}/src/lib.rs" ] \
+        && [ -f "${present_app}/ui/main.slint" ] \
+        && grep -Fq 'backend-winit' "${present_app}/Cargo.toml" \
+        && grep -Fq 'renderer-femtovg' "${present_app}/Cargo.toml" \
+        && grep -Fq 'pub fn parse_presentation' "${present_app}/src/lib.rs" \
+        && grep -Fq 'extract_svgs' "${present_app}/src/lib.rs" \
+        && ! grep -Eiq 'gtk|gdk|webkit|pygobject' "${present_app}/Cargo.toml" "${present_app}/Cargo.lock" \
+        && ! env -u LD_PRELOAD ldd "$present_binary" 2>&1 | grep -Eiq 'libgtk|libgdk|webkit' \
+        && grep -Fq 'flowork-present' \
+            "${FLOWORK_ROOT}/system/system_promp/promps/triggers/conversational_voice_synthesis.md" \
+        && grep -Fxq 'opt/floworkos/apps/flowork-present/target/*' "${BUILDER_DIR}/build-live-iso.sh" \
+        && grep -Fxq 'opt/floworkos/apps/flowork-present/target' "${BUILDER_DIR}/build-live-iso.sh"; then
+        if env -u LD_PRELOAD ldd "$present_binary" 2>&1 | grep -q "not found"; then
+            echo "│ [✗] Flowork Presentation binary has missing shared libraries!"
+            return 1
+        fi
+        echo "│ [✓] GTK/WebKit-free Rust/Slint Presentation Stage and Markdown/SVG support : OK"
+    else
+        echo "│ [✗] Flowork Presentation Rust/Slint build, GTK-free linkage, or prompt integration missing!"
+        return 1
+    fi
+
     local removed_app
     for removed_app in \
         app-manager \
@@ -1672,6 +1703,8 @@ opt/floworkos/apps/flowork-start-menu/target/*
 opt/floworkos/apps/flowork-start-menu/target
 opt/floworkos/apps/flowork-click-fx/target/*
 opt/floworkos/apps/flowork-click-fx/target
+opt/floworkos/apps/flowork-present/target/*
+opt/floworkos/apps/flowork-present/target
 opt/floworkos/apps/flowork-action-hud/target/*
 opt/floworkos/apps/flowork-action-hud/target
 opt/floworkos/apps/flowork-files/target/*
