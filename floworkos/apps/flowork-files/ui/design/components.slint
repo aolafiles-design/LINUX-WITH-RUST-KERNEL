@@ -34,7 +34,7 @@ export component TopBar inherits Rectangle {
         spacing: 12px;
         alignment: space-between;
 
-        // Left: Traffic lights + logo + title
+        // Left: Traffic lights + logo
         HorizontalLayout {
             spacing: 14px;
             alignment: start;
@@ -51,71 +51,10 @@ export component TopBar inherits Rectangle {
                 spacing: 8px;
                 alignment: center;
                 FloworkLogo {}
-                Text {
-                    text: "Flowork OS — File Explorer";
-                    color: Theme.text-primary;
-                    font-family: Theme.font-sans;
-                    font-size: 14px;
-                    font-weight: 700;
-                    vertical-alignment: center;
-                }
             }
         }
 
-        // Center: Tabs
-        HorizontalLayout {
-            spacing: 8px;
-            alignment: center;
-
-            for tab in tabs: Rectangle {
-                height: 32px;
-                min-width: 104px;
-                border-radius: 16px;
-                background: tab.active
-                    ? @linear-gradient(180deg, #1c3a4cf0 0%, #182e3df0 100%)
-                    : (tab-ta.has-hover ? #333e4de8 : #2a333fe0);
-                border-width: tab.active ? 1.5px : 1px;
-                border-color: tab.active ? Theme.border-cyan : #ffffff1f;
-                drop-shadow-blur: tab.active ? 10px : 0px;
-                drop-shadow-color: tab.active ? #38bdf845 : transparent;
-
-                tab-ta := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { tab-clicked(tab.id); }
-                }
-
-                HorizontalLayout {
-                    padding-left: 12px;
-                    padding-right: tab.active ? 8px : 14px;
-                    spacing: 7px;
-                    alignment: center;
-
-                    IconPath {
-                        y: (parent.height - self.height) / 2;
-                        size: 14px;
-                        stroke-w: 1.8px;
-                        stroke-color: tab.active ? #60d5f5 : #94a3b8;
-                        fill-color: tab.active ? #38bdf830 : transparent;
-                        d: tab.icon-kind == "plus"
-                            ? "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M12 11v4 M10 13h4"
-                            : tab.icon-kind == "script"
-                            ? "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6"
-                            : "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
-                    }
-                    Text {
-                        text: tab.label;
-                        color: tab.active ? #ffffff : Theme.text-secondary;
-                        font-family: Theme.font-sans;
-                        font-size: 12.5px;
-                        font-weight: tab.active ? 600 : 500;
-                        vertical-alignment: center;
-                    }
-                }
-            }
-
-        }
-
-        // Right: controls + profile pill
+        // Right: controls
         HorizontalLayout {
             spacing: 8px;
             alignment: end;
