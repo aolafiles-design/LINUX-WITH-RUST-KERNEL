@@ -2677,6 +2677,41 @@ mod tests {
     }
 
     #[test]
+    fn copy_and_move_preserve_names_with_spaces_and_unicode() {
+        let root = temporary_directory();
+        let source = root.join("source Ø Folder");
+        let destination = root.join("destination");
+        fs::create_dir(&source).expect("source folder created");
+        fs::create_dir(&destination).expect("destination folder created");
+        let name = "résumé final 資料.txt";
+        fs::write(source.join(name), "Flowork").expect("source file created");
+
+        copy_item(&source.join(name), &destination.join(name)).expect("file copied");
+        assert_eq!(
+            fs::read_to_string(destination.join(name)).expect("copy readable"),
+            "Flowork"
+        );
+
+        let moved = destination.join("moved file 日本語.txt");
+        move_item(&source.join(name), &moved, &destination).expect("file moved");
+        assert!(!source.join(name).exists());
+        assert_eq!(
+            fs::read_to_string(moved).expect("moved file readable"),
+            "Flowork"
+        );
+        fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn copy_reports_a_source_that_disappeared() {
+        let root = temporary_directory();
+        let error = copy_item(&root.join("missing file.txt"), &root.join("copy.txt"))
+            .expect_err("missing source is rejected");
+        assert!(error.contains("Cannot inspect"));
+        fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
     fn refuses_to_copy_a_directory_into_itself() {
         let root = temporary_directory();
         let source = root.join("source");

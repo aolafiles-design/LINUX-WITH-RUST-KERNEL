@@ -559,6 +559,8 @@ check_prerequisites() {
         && grep -Fq '!file-toolbar.search-focused' "${files_app}/ui/main.slint" \
         && grep -Fq 'sync_entry_model' "${files_app}/src/main.rs" \
         && grep -Fq 'model.set_row_data(index, entry);' "${files_app}/src/main.rs" \
+        && grep -Fq 'fn sort_entries(' "${files_app}/src/main.rs" \
+        && grep -Fq 'right.is_directory.cmp(&left.is_directory)' "${files_app}/src/main.rs" \
         && grep -Fq 'Command::new("gio")' "${files_app}/src/main.rs" \
         && grep -Fq '.arg("open")' "${files_app}/src/main.rs" \
         && grep -Fq 'select-all-requested' "${files_app}/ui/main.slint" \
