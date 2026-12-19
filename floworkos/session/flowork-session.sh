@@ -292,14 +292,44 @@ for app_dir in "$FLOWORK_OS_ROOT/apps" /usr/share/applications; do
   done
 done
 
+MIME_APPS_SOURCE="$FLOWORK_OS_ROOT/theme/mimeapps.list"
+if [ ! -r "$MIME_APPS_SOURCE" ]; then
+  printf '[Flowork] MIME default map is missing: %s\n' "$MIME_APPS_SOURCE" >&2
+  exit 1
+fi
+if ! command -v update-desktop-database >/dev/null 2>&1; then
+  printf '[Flowork] update-desktop-database is required to register application MIME types.\n' >&2
+  exit 1
+fi
+if ! update-desktop-database "$HOME/.local/share/applications"; then
+  printf '[Flowork] Failed to update the user desktop application database.\n' >&2
+  exit 1
+fi
+
 if ! command -v xdg-mime >/dev/null 2>&1; then
-  printf '[Flowork] xdg-mime is required to register Flowork Files as the directory handler.\n' >&2
+  printf '[Flowork] xdg-mime is required to register default applications by file type.\n' >&2
   exit 1
 fi
-if ! xdg-mime default flowork-files.desktop inode/directory; then
-  printf '[Flowork] Failed to register Flowork Files as the directory handler.\n' >&2
-  exit 1
-fi
+while IFS='=' read -r mime_type desktop_id; do
+  [ -n "$mime_type" ] || continue
+  case "$mime_type" in \#*) continue ;; esac
+  desktop_id="${desktop_id%%;*}"
+  if [ -z "$desktop_id" ] || ! xdg-mime default "$desktop_id" "$mime_type"; then
+    printf '[Flowork] Failed to register %s as the default handler for %s.\n' \
+      "$desktop_id" "$mime_type" >&2
+    exit 1
+  fi
+  registered_id="$(xdg-mime query default "$mime_type" 2>/dev/null || true)"
+  if [ "$registered_id" != "$desktop_id" ]; then
+    printf '[Flowork] MIME handler verification failed for %s: expected %s, got %s.\n' \
+      "$mime_type" "$desktop_id" "${registered_id:-<none>}" >&2
+    exit 1
+  fi
+done < <(awk '
+  /^\[Default Applications\]$/ { in_defaults = 1; next }
+  /^\[/ { in_defaults = 0 }
+  in_defaults && /=/ { print }
+' "$MIME_APPS_SOURCE")
 
 # Enforce clean Start Menu: suppress duplicate and legacy system entries
 for hidden_entry in \
@@ -389,11 +419,6 @@ if [ "${FLOWORK_SW_COMPOSITOR:-0}" -eq 0 ]; then
     picom --config "$FLOWORK_OS_ROOT/theme/picom-quantum.conf" -b 2>/dev/null || \
     picom --backend xrender --config "$FLOWORK_OS_ROOT/theme/picom-quantum.conf" -b 2>/dev/null || true
   fi
-fi
-
-# Default Sovereign Media Player for Video Formats
-if command -v xdg-mime >/dev/null 2>&1; then
-  xdg-mime default flowork-player.desktop video/mp4 video/x-matroska video/webm video/quicktime image/gif 2>/dev/null || true
 fi
 
 # 20. F-Cleaner Sentinel: Autonomous Low-Priority Background Hygiene Sweep (Auto-Trigger)

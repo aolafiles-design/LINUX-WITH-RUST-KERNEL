@@ -43,24 +43,24 @@ application/x-pdf=google-chrome.desktop
 application/postscript=google-chrome.desktop
 
 # Video & Audio Media Formats
-video/mp4=mpv.desktop
-video/mkv=mpv.desktop
-video/x-matroska=mpv.desktop
-video/webm=mpv.desktop
-video/quicktime=mpv.desktop
-video/x-msvideo=mpv.desktop
-video/ogg=mpv.desktop
-video/x-flv=mpv.desktop
-video/x-ms-wmv=mpv.desktop
-audio/mpeg=mpv.desktop
-audio/mp3=mpv.desktop
-audio/flac=mpv.desktop
-audio/wav=mpv.desktop
-audio/x-wav=mpv.desktop
-audio/ogg=mpv.desktop
-audio/aac=mpv.desktop
-audio/m4a=mpv.desktop
-audio/x-m4a=mpv.desktop
+video/mp4=flowork-player.desktop
+video/mkv=flowork-player.desktop
+video/x-matroska=flowork-player.desktop
+video/webm=flowork-player.desktop
+video/quicktime=flowork-player.desktop
+video/x-msvideo=flowork-player.desktop
+video/ogg=flowork-player.desktop
+video/x-flv=flowork-player.desktop
+video/x-ms-wmv=flowork-player.desktop
+audio/mpeg=flowork-player.desktop
+audio/mp3=flowork-player.desktop
+audio/flac=flowork-player.desktop
+audio/wav=flowork-player.desktop
+audio/x-wav=flowork-player.desktop
+audio/ogg=flowork-player.desktop
+audio/aac=flowork-player.desktop
+audio/m4a=flowork-player.desktop
+audio/x-m4a=flowork-player.desktop
 
 # Archive Formats
 application/zip=flowork-archive.desktop

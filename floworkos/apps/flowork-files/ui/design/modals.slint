@@ -127,7 +127,9 @@ export component NewFolderModal inherits Rectangle {
 
 export component ArchiveConflictModal inherits Rectangle {
     background: transparent;
+    in property <string> title: "Items already exist";
     in property <string> message: "";
+    in property <string> duplicate-label: "Keep Both";
     callback choice(string);
 
     ModalBackdrop { dismissed => { choice("cancel"); } }
@@ -151,7 +153,7 @@ export component ArchiveConflictModal inherits Rectangle {
             spacing: 16px;
 
             Text {
-                text: "Items already exist";
+                text: root.title;
                 color: #ffffff;
                 font-family: Theme.font-sans;
                 font-size: 16px;
@@ -173,7 +175,7 @@ export component ArchiveConflictModal inherits Rectangle {
                 alignment: end;
                 for option in [
                     { label: "Cancel", action: "cancel", accent: false },
-                    { label: "Keep Both", action: "keep-both", accent: false },
+                    { label: root.duplicate-label, action: "keep-both", accent: false },
                     { label: "Overwrite", action: "overwrite", accent: true },
                 ]: Rectangle {
                     width: 104px;

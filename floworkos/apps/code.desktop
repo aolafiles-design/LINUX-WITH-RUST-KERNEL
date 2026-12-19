@@ -8,7 +8,7 @@ Type=Application
 StartupNotify=false
 StartupWMClass=com.microsoft.VSCode
 Categories=TextEditor;Development;IDE;
-MimeType=application/x-code-workspace;
+MimeType=application/x-code-workspace;text/plain;text/markdown;text/x-markdown;text/x-web-markdown;text/x-log;text/x-readme;application/x-zerosize;application/json;application/xml;text/xml;text/x-python;application/x-shellscript;text/javascript;text/css;text/x-c;text/x-c++;text/x-diff;
 Actions=new-empty-window;Remix;
 Keywords=vscode;
 

@@ -562,6 +562,7 @@ check_prerequisites() {
         && grep -Fq 'fn sort_entries(' "${files_app}/src/main.rs" \
         && grep -Fq 'right.is_directory.cmp(&left.is_directory)' "${files_app}/src/main.rs" \
         && grep -Fq 'Command::new("gio")' "${files_app}/src/main.rs" \
+        && grep -Fq 'standard::content-type' "${files_app}/src/main.rs" \
         && grep -Fq '.arg("open")' "${files_app}/src/main.rs" \
         && grep -Fq 'select-all-requested' "${files_app}/ui/main.slint" \
         && grep -Fq 'location-bar.editing-path = true;' "${files_app}/ui/main.slint" \
@@ -576,6 +577,12 @@ check_prerequisites() {
         && grep -Fq 'extract_archive_here' "${files_app}/src/main.rs" \
         && grep -Fq 'archive_conflict_paths' "${files_app}/src/main.rs" \
         && grep -Fq 'ConflictPolicy::KeepBoth' "${files_app}/src/main.rs" \
+        && grep -Fq 'paste_conflict_paths' "${files_app}/src/main.rs" \
+        && grep -Fq 'fn paste_items(' "${files_app}/src/main.rs" \
+        && grep -Fq 'fn paste_one_item(' "${files_app}/src/main.rs" \
+        && grep -Fq 'paste-conflict-requested' "${files_app}/ui/main.slint" \
+        && grep -Fq 'duplicate-label: "Duplicate"' "${files_app}/ui/main.slint" \
+        && grep -Fq 'paste-conflict-dialog-open' "${files_app}/ui/main.slint" \
         && grep -Fq 'parse_7z_listing' "${files_app}/src/main.rs" \
         && grep -Fq 'is_compressed_tar_wrapper' "${files_app}/src/main.rs" \
         && grep -Fq 'ArchiveConflictModal' "${files_app}/ui/main.slint" \
@@ -594,6 +601,17 @@ check_prerequisites() {
         && grep -Fxq "flowork-files.desktop" "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" \
         && grep -Fxq 'inode/directory=flowork-files.desktop' "${FLOWORK_ROOT}/theme/mimeapps.list" \
         && grep -Fxq 'inode/directory=flowork-files.desktop;' "${FLOWORK_ROOT}/apps/mimeinfo.cache" \
+        && grep -Fxq 'text/plain=code.desktop' "${FLOWORK_ROOT}/theme/mimeapps.list" \
+        && grep -Fq 'MimeType=application/x-code-workspace;text/plain;' "${FLOWORK_ROOT}/apps/code.desktop" \
+        && grep -Fxq 'video/mp4=flowork-player.desktop' "${FLOWORK_ROOT}/theme/mimeapps.list" \
+        && grep -Fq 'MimeType=video/mp4;' "${FLOWORK_ROOT}/apps/flowork-player.desktop" \
+        && grep -Fxq 'flowork-player.desktop' "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" \
+        && grep -Fq 'application/zip=flowork-archive.desktop' "${FLOWORK_ROOT}/theme/mimeapps.list" \
+        && [ -f "${FLOWORK_ROOT}/apps/flowork-archive.desktop" ] \
+        && [ -x "${FLOWORK_ROOT}/bin/flowork-player" ] \
+        && command -v mpv >/dev/null 2>&1 \
+        && grep -Fq 'update-desktop-database' "${FLOWORK_ROOT}/session/flowork-session.sh" \
+        && grep -Fq 'xdg-mime default "$desktop_id" "$mime_type"' "${FLOWORK_ROOT}/session/flowork-session.sh" \
         && ! grep -Eiq 'nemo' "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" \
             "${FLOWORK_ROOT}/apps/flowork-files.desktop" \
             "${FLOWORK_ROOT}/apps/flowork-computer.desktop" \
@@ -604,7 +622,7 @@ check_prerequisites() {
             echo "│ [✗] Flowork Files binary has missing shared libraries!"
             return 1
         fi
-        echo "│ [✓] GTK-free Flowork Files binary, launchers, MIME defaults, and session integration : OK"
+        echo "│ [✓] Flowork Files, file-type application handlers, MIME defaults, and session integration : OK"
     else
         echo "│ [✗] Flowork Files build, launcher, MIME default, or allowlist integration missing!"
         return 1

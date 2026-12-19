@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Flowork Media Player
+GenericName=Media Player
+Comment=Play audio and video files
+Exec=/opt/floworkos/bin/flowork-player %F
+Icon=multimedia-player
+Terminal=false
+StartupNotify=true
+Categories=AudioVideo;Player;
+MimeType=video/mp4;video/mkv;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/ogg;video/x-flv;video/x-ms-wmv;audio/mpeg;audio/mp3;audio/flac;audio/wav;audio/x-wav;audio/ogg;audio/aac;audio/m4a;audio/x-m4a;

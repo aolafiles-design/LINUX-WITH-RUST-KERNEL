@@ -20,7 +20,10 @@ Features:
   to open it. Relative paths are resolved from the current folder.
 - Search file and folder names in the current folder with the toolbar search
   field or Ctrl+F.
-- Open files through the system's default application using `gio open`.
+- Open files through their MIME-registered default application using `gio
+  open`. The session registers the maintained mappings for text/code (VS Code),
+  web/PDF/images (Chrome), archives (Flowork Archive), audio/video (Flowork
+  Media Player), and directories (Flowork Files).
 - Double-click files to open them and directories to navigate; selection
   updates preserve the file model so the first click does not cancel the
   second click.
@@ -61,7 +64,7 @@ native Rust/Slint application and does not depend on GNOME or GTK.
 | Navigation and locations | Breadcrumbs, editable paths, parent/back/forward, common locations, mounted media, bookmarks | Multiple working tabs/windows and removable-volume eject |
 | Views, sorting, filters | Grid/list, name/size/date/type sorting, direction, current-folder query and kind filters | Configurable columns and persisted view preferences |
 | Selection and keyboard | Single, Ctrl-toggle, Shift-range, select/clear all, Ctrl+A/C/X/V, Ctrl+L/F, Delete, F2 | Arrow-key roving selection and broader shortcut/accessibility review |
-| Open and associations | Double-click opens through `gio` default handler; directories navigate | Per-file “Open With” chooser and setting defaults from the app |
+| Open and associations | Double-click opens through `gio` default handler selected by detected MIME type; directories navigate | Per-file “Open With” chooser and setting defaults from the app |
 | Clipboard and drag-and-drop | In-app copy/cut/paste for files and folders, with no overwrite | Cross-application clipboard integration and drag-and-drop |
 | File/folder operations | Create, rename, copy, move, Trash, permanent delete, ZIP creation | Bulk rename and clearer pre-operation confirmation for destructive actions |
 | Trash and recovery | Trash view, restore to original location, permanent deletion | Undo and an explicit empty-Trash operation |

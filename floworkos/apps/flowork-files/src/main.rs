@@ -65,6 +65,7 @@ struct AppState {
     clipboard: Option<(Vec<PathBuf>, bool)>,
     pending_archives: Vec<PreparedArchive>,
     pending_extract_directory: Option<PathBuf>,
+    pending_paste: Option<PendingPaste>,
     entry_model: Option<Rc<VecModel<UiFileEntry>>>,
 }
 
@@ -955,6 +956,13 @@ struct PreparedArchive {
     members: Vec<ArchiveMember>,
 }
 
+#[derive(Debug)]
+struct PendingPaste {
+    sources: Vec<PathBuf>,
+    cut: bool,
+    destination: PathBuf,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ConflictPolicy {
     Overwrite,
@@ -1744,6 +1752,54 @@ fn begin_archive_extraction(
     }
 }
 
+fn begin_paste(
+    ui: &MainWindow,
+    state: &mut AppState,
+    sources: Vec<PathBuf>,
+    cut: bool,
+    destination: PathBuf,
+) {
+    if is_trash_directory(&destination) {
+        show_error(ui, "Cannot paste items into Trash.".to_owned());
+        return;
+    }
+
+    match paste_conflict_paths(&sources, cut, &destination) {
+        Ok(conflicts) if !conflicts.is_empty() => {
+            let mut message = format!(
+                "{} destination item(s) already exist. Choose Overwrite, Duplicate, or Cancel.",
+                conflicts.len()
+            );
+            for path in conflicts.iter().take(4) {
+                message.push_str(&format!("\n{}", path.display()));
+            }
+            if conflicts.len() > 4 {
+                message.push_str(&format!("\n…and {} more", conflicts.len() - 4));
+            }
+            state.pending_paste = Some(PendingPaste {
+                sources,
+                cut,
+                destination,
+            });
+            ui.set_paste_conflict_message(message.into());
+            ui.set_paste_conflict_dialog_open(true);
+        }
+        Ok(_) => match paste_items(&sources, cut, &destination, ConflictPolicy::Overwrite) {
+            Ok(status) => {
+                if cut {
+                    state.clipboard = None;
+                }
+                refresh_directory(ui, state, &status);
+            }
+            Err(error) => {
+                refresh_directory(ui, state, "Refreshed after incomplete paste");
+                show_error(ui, error);
+            }
+        },
+        Err(error) => show_error(ui, error),
+    }
+}
+
 fn copy_item(source: &Path, target: &Path) -> Result<(), String> {
     let metadata = fs::symlink_metadata(source)
         .map_err(|error| format!("Cannot inspect {}: {error}", source.display()))?;
@@ -1838,14 +1894,383 @@ fn move_item(source: &Path, target: &Path, current_dir: &Path) -> Result<(), Str
     }
 }
 
+fn paste_conflict_paths(
+    sources: &[PathBuf],
+    cut: bool,
+    destination: &Path,
+) -> Result<Vec<PathBuf>, String> {
+    let mut conflicts = Vec::new();
+    for source in sources {
+        let name = source
+            .file_name()
+            .ok_or_else(|| format!("Cannot paste filesystem root: {}", source.display()))?;
+        let target = destination.join(name);
+        if cut && source == &target {
+            continue;
+        }
+        match fs::symlink_metadata(&target) {
+            Ok(_) => conflicts.push(target),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => {
+                return Err(format!(
+                    "Cannot inspect paste destination {}: {error}",
+                    target.display()
+                ));
+            }
+        }
+    }
+    Ok(conflicts)
+}
+
+fn unique_paste_duplicate(
+    parent: &Path,
+    name: &std::ffi::OsStr,
+    is_directory: bool,
+    reserved: &HashSet<PathBuf>,
+) -> Result<PathBuf, String> {
+    let path = Path::new(name);
+    let file_name = path.file_name().unwrap_or(name).to_string_lossy();
+    let extension = if is_directory {
+        None
+    } else {
+        path.extension()
+            .map(|extension| extension.to_string_lossy())
+    };
+    let stem = if is_directory {
+        file_name.into_owned()
+    } else {
+        path.file_stem()
+            .unwrap_or(name)
+            .to_string_lossy()
+            .into_owned()
+    };
+
+    for suffix in 2.. {
+        let duplicate_name = match extension.as_deref() {
+            Some(extension) if !extension.is_empty() => format!("{stem} ({suffix}).{extension}"),
+            _ => format!("{stem} ({suffix})"),
+        };
+        let candidate = parent.join(duplicate_name);
+        if reserved.contains(&candidate) {
+            continue;
+        }
+        match fs::symlink_metadata(&candidate) {
+            Ok(_) => continue,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(candidate),
+            Err(error) => {
+                return Err(format!(
+                    "Cannot inspect duplicate destination {}: {error}",
+                    candidate.display()
+                ));
+            }
+        }
+    }
+    unreachable!()
+}
+
+fn unique_paste_staging_directory(parent: &Path) -> Result<PathBuf, String> {
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|error| format!("System clock is invalid: {error}"))?
+        .as_nanos();
+    for attempt in 0.. {
+        let staging = parent.join(format!(
+            ".flowork-paste-{}-{nonce}-{attempt}",
+            std::process::id()
+        ));
+        match fs::create_dir(&staging) {
+            Ok(()) => return Ok(staging),
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(error) => {
+                return Err(format!(
+                    "Cannot create paste staging directory {}: {error}",
+                    staging.display()
+                ));
+            }
+        }
+    }
+    unreachable!()
+}
+
+fn remove_paste_item(path: &Path) -> Result<(), String> {
+    let metadata = fs::symlink_metadata(path)
+        .map_err(|error| format!("Cannot inspect {}: {error}", path.display()))?;
+    let result = if metadata.is_dir() && !metadata.file_type().is_symlink() {
+        fs::remove_dir_all(path)
+    } else {
+        fs::remove_file(path)
+    };
+    result.map_err(|error| format!("Cannot remove {}: {error}", path.display()))
+}
+
+fn paste_one_item(
+    source: &Path,
+    target: &Path,
+    destination: &Path,
+    cut: bool,
+    overwrite: bool,
+) -> Result<(), String> {
+    let target_parent = target
+        .parent()
+        .ok_or_else(|| "Cannot paste to a filesystem root.".to_owned())?;
+    let staging = unique_paste_staging_directory(target_parent)?;
+    let staged_item = staging.join("new-item");
+    let backup = staging.join("replaced-item");
+
+    let prepare = if cut {
+        move_item(source, &staged_item, destination)
+    } else {
+        copy_item(source, &staged_item)
+    };
+    if let Err(error) = prepare {
+        if staged_item.exists() || fs::symlink_metadata(&staged_item).is_ok() {
+            return Err(format!(
+                "{error}; staged data was preserved at {}",
+                staging.display()
+            ));
+        }
+        fs::remove_dir(&staging).map_err(|cleanup| {
+            format!(
+                "{error}; cannot clean paste staging directory {}: {cleanup}",
+                staging.display()
+            )
+        })?;
+        return Err(error);
+    }
+
+    let target_exists = match fs::symlink_metadata(target) {
+        Ok(_) => true,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => false,
+        Err(error) => {
+            if cut {
+                let source_parent = source.parent().unwrap_or(target_parent);
+                let restore_source = move_item(&staged_item, source, source_parent);
+                let cleanup = fs::remove_dir(&staging);
+                return Err(match (restore_source, cleanup) {
+                    (Ok(()), Ok(())) => {
+                        format!("Cannot inspect paste destination {}: {error}", target.display())
+                    }
+                    (restore, cleanup) => format!(
+                        "Cannot inspect paste destination {}: {error}; source restore: {}; staging cleanup: {}",
+                        target.display(),
+                        restore.err().unwrap_or_else(|| "ok".to_owned()),
+                        cleanup.err().map(|error| error.to_string()).unwrap_or_else(|| "ok".to_owned())
+                    ),
+                });
+            }
+            let cleanup = remove_paste_item(&staged_item);
+            let remove_staging = fs::remove_dir(&staging);
+            return Err(format!(
+                "Cannot inspect paste destination {}: {error}; staged item cleanup: {}; staging cleanup: {}",
+                target.display(),
+                cleanup.err().unwrap_or_else(|| "ok".to_owned()),
+                remove_staging.err().map(|error| error.to_string()).unwrap_or_else(|| "ok".to_owned())
+            ));
+        }
+    };
+    if target_exists && !overwrite {
+        let cleanup = if cut {
+            move_item(
+                &staged_item,
+                source,
+                source.parent().unwrap_or(target_parent),
+            )
+        } else {
+            remove_paste_item(&staged_item)
+        };
+        let remove_staging = fs::remove_dir(&staging);
+        return Err(format!(
+            "Paste destination already exists: {}; staged source cleanup: {}; staging cleanup: {}",
+            target.display(),
+            cleanup.err().unwrap_or_else(|| "ok".to_owned()),
+            remove_staging
+                .err()
+                .map(|error| error.to_string())
+                .unwrap_or_else(|| "ok".to_owned())
+        ));
+    }
+    if target_exists {
+        if let Err(error) = fs::rename(target, &backup) {
+            let restore_source = if cut {
+                move_item(
+                    &staged_item,
+                    source,
+                    source.parent().unwrap_or(target_parent),
+                )
+            } else {
+                remove_paste_item(&staged_item)
+            };
+            let cleanup = fs::remove_dir(&staging);
+            return Err(format!(
+                "Cannot preserve existing destination {}: {error}; source restore: {}; staging cleanup: {}",
+                target.display(),
+                restore_source.err().unwrap_or_else(|| "ok".to_owned()),
+                cleanup.err().map(|error| error.to_string()).unwrap_or_else(|| "ok".to_owned())
+            ));
+        }
+    }
+
+    if let Err(error) = fs::rename(&staged_item, target) {
+        let restore_target = if target_exists {
+            fs::rename(&backup, target)
+        } else {
+            Ok(())
+        };
+        let restore_source = if cut {
+            move_item(
+                &staged_item,
+                source,
+                source.parent().unwrap_or(target_parent),
+            )
+        } else {
+            remove_paste_item(&staged_item)
+        };
+        let cleanup = fs::remove_dir(&staging);
+        return Err(format!(
+            "Cannot install pasted item {}: {error}; previous destination restore: {}; source restore: {}; staging cleanup: {}",
+            target.display(),
+            restore_target.err().map(|error| error.to_string()).unwrap_or_else(|| "ok".to_owned()),
+            restore_source.err().map(|error| error.to_string()).unwrap_or_else(|| "ok".to_owned()),
+            cleanup.err().map(|error| error.to_string()).unwrap_or_else(|| "ok".to_owned())
+        ));
+    }
+
+    if target_exists {
+        remove_paste_item(&backup).map_err(|error| {
+            format!(
+                "Paste succeeded at {}, but the replaced item remains at {}: {error}",
+                target.display(),
+                backup.display()
+            )
+        })?;
+    }
+    fs::remove_dir(&staging).map_err(|error| {
+        format!(
+            "Paste succeeded at {}, but cannot remove staging directory {}: {error}",
+            target.display(),
+            staging.display()
+        )
+    })?;
+    Ok(())
+}
+
+fn paste_items(
+    sources: &[PathBuf],
+    cut: bool,
+    destination: &Path,
+    policy: ConflictPolicy,
+) -> Result<String, String> {
+    let mut reserved = HashSet::new();
+    let mut completed = 0;
+    for source in sources {
+        let name = source
+            .file_name()
+            .ok_or_else(|| format!("Cannot paste filesystem root: {}", source.display()))?;
+        let mut target = destination.join(name);
+        if cut && source == &target {
+            completed += 1;
+            continue;
+        }
+
+        let mut target_exists = match fs::symlink_metadata(&target) {
+            Ok(_) => true,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => false,
+            Err(error) => {
+                return Err(format!(
+                    "Cannot inspect paste destination {}: {error}",
+                    target.display()
+                ));
+            }
+        };
+        if (policy == ConflictPolicy::KeepBoth && target_exists)
+            || reserved.contains(&target)
+            || (!cut && source == &target)
+        {
+            let metadata = fs::symlink_metadata(source)
+                .map_err(|error| format!("Cannot inspect {}: {error}", source.display()))?;
+            target = unique_paste_duplicate(
+                destination,
+                name,
+                metadata.is_dir() && !metadata.file_type().is_symlink(),
+                &reserved,
+            )?;
+            target_exists = false;
+        }
+        reserved.insert(target.clone());
+
+        if let Err(error) = paste_one_item(
+            source,
+            &target,
+            destination,
+            cut,
+            policy == ConflictPolicy::Overwrite && target_exists,
+        ) {
+            return Err(if completed == 0 {
+                error
+            } else {
+                format!(
+                    "Pasted {completed}/{} item(s); stopped: {error}",
+                    sources.len()
+                )
+            });
+        }
+        completed += 1;
+    }
+    Ok(format!("Pasted {completed} item(s)"))
+}
+
+fn content_type(path: &Path) -> Result<String, String> {
+    let output = Command::new("gio")
+        .args(["info", "-a", "standard::content-type"])
+        .arg(path)
+        .output()
+        .map_err(|error| {
+            format!(
+                "Cannot detect the file type for {}: {error}",
+                path.display()
+            )
+        })?;
+    if !output.status.success() {
+        return Err(format!(
+            "Cannot detect the file type for {}: {}",
+            path.display(),
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .find_map(|line| {
+            line.trim()
+                .strip_prefix("standard::content-type: ")
+                .map(str::to_owned)
+        })
+        .filter(|content_type| !content_type.is_empty())
+        .ok_or_else(|| format!("GIO did not report a MIME type for {}.", path.display()))
+}
+
 fn open_path(path: &Path) -> Result<(), String> {
-    let status = Command::new("gio")
+    let mime_type = content_type(path)?;
+    let output = Command::new("gio")
         .arg("open")
         .arg(path)
-        .status()
-        .map_err(|error| format!("Could not start the default file handler: {error}"))?;
-    if !status.success() {
-        return Err(format!("The default file handler exited with {status}."));
+        .output()
+        .map_err(|error| {
+            format!(
+                "Cannot start the default application for {} ({mime_type}): {error}",
+                path.display()
+            )
+        })?;
+    if !output.status.success() {
+        let detail = String::from_utf8_lossy(&output.stderr);
+        let detail = if detail.trim().is_empty() {
+            format!("GIO exited with {}", output.status)
+        } else {
+            detail.trim().to_owned()
+        };
+        return Err(format!(
+            "Cannot open {} ({mime_type}): {detail}. Check that a default application is registered for this file type.",
+            path.display()
+        ));
     }
     Ok(())
 }
@@ -2195,6 +2620,48 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         let ui_weak = ui.as_weak();
         let state = state.clone();
+        ui.on_paste_conflict_requested(move |choice| {
+            let Some(ui) = ui_weak.upgrade() else {
+                return;
+            };
+            ui.set_paste_conflict_dialog_open(false);
+            let pending = state.borrow_mut().pending_paste.take();
+            let Some(pending) = pending else {
+                show_error(&ui, "No pending paste operation.".to_owned());
+                return;
+            };
+            match choice.as_str() {
+                "cancel" => ui.set_status_message("Paste cancelled".into()),
+                "overwrite" | "keep-both" => {
+                    let policy = if choice == "overwrite" {
+                        ConflictPolicy::Overwrite
+                    } else {
+                        ConflictPolicy::KeepBoth
+                    };
+                    match paste_items(&pending.sources, pending.cut, &pending.destination, policy) {
+                        Ok(status) => {
+                            if pending.cut {
+                                state.borrow_mut().clipboard = None;
+                            }
+                            refresh_directory(&ui, &mut state.borrow_mut(), &status);
+                        }
+                        Err(error) => {
+                            refresh_directory(
+                                &ui,
+                                &mut state.borrow_mut(),
+                                "Refreshed after incomplete paste",
+                            );
+                            show_error(&ui, error);
+                        }
+                    }
+                }
+                _ => show_error(&ui, format!("Unknown paste conflict choice: {choice}")),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let state = state.clone();
         ui.on_entry_activated(move |index| {
             if let Some(ui) = ui_weak.upgrade() {
                 let entry = state
@@ -2241,6 +2708,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     begin_archive_extraction(&ui, &mut state.borrow_mut(), &archives, &current_dir);
                     return;
                 }
+                if action == "paste" {
+                    match state.borrow().clipboard.clone() {
+                        None => show_error(&ui, "Clipboard is empty.".to_owned()),
+                        Some((sources, cut)) => {
+                            let selected_dir = if selected_paths.len() == 1 {
+                                selected
+                                    .as_deref()
+                                    .filter(|path| path.is_dir())
+                                    .map(Path::to_path_buf)
+                            } else {
+                                None
+                            };
+                            let destination = selected_dir.unwrap_or(current_dir);
+                            begin_paste(&ui, &mut state.borrow_mut(), sources, cut, destination);
+                        }
+                    }
+                    return;
+                }
                 let result = match action.as_str() {
                     "open" => selected
                         .as_deref()
@@ -2267,64 +2752,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 if action == "cut" { "Cut" } else { "Copied" },
                                 selected_paths.len()
                             ))
-                        }
-                    }
-                    "paste" => {
-                        let clipboard = state.borrow().clipboard.clone();
-                        match clipboard {
-                            None => Err("Clipboard is empty.".to_owned()),
-                            Some((sources, cut)) => {
-                                let selected_dir = if selected_paths.len() == 1 {
-                                    selected
-                                        .as_deref()
-                                        .filter(|path| path.is_dir())
-                                        .map(Path::to_path_buf)
-                                } else {
-                                    None
-                                };
-                                let destination = selected_dir.unwrap_or(current_dir);
-                                if is_trash_directory(&destination) {
-                                    Err("Cannot paste items into Trash.".to_owned())
-                                } else {
-                                    let mut completed = 0;
-                                    let mut failure = None;
-                                    for source in &sources {
-                                        let Some(name) = source.file_name() else {
-                                            failure =
-                                                Some("Cannot paste a filesystem root.".to_owned());
-                                            break;
-                                        };
-                                        let target = destination.join(name);
-                                        let operation = if cut && source == &target {
-                                            Ok(())
-                                        } else if cut {
-                                            move_item(source, &target, &destination)
-                                        } else {
-                                            copy_item(source, &target)
-                                        };
-                                        if let Err(error) = operation {
-                                            failure = Some(error);
-                                            break;
-                                        }
-                                        completed += 1;
-                                    }
-                                    if let Some(error) = failure {
-                                        Err(if completed == 0 {
-                                            error
-                                        } else {
-                                            format!(
-                                                "Pasted {completed}/{} item(s); stopped: {error}",
-                                                sources.len()
-                                            )
-                                        })
-                                    } else {
-                                        if cut {
-                                            state.borrow_mut().clipboard = None;
-                                        }
-                                        Ok(format!("Pasted {completed} item(s)"))
-                                    }
-                                }
-                            }
                         }
                     }
                     "trash" | "restore" => {
@@ -2374,7 +2801,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 match result {
                     Ok(message) => refresh_directory(&ui, &mut state.borrow_mut(), &message),
                     Err(error) => {
-                        if matches!(action.as_str(), "paste" | "trash" | "restore" | "extract") {
+                        if matches!(action.as_str(), "trash" | "restore" | "extract") {
                             refresh_directory(
                                 &ui,
                                 &mut state.borrow_mut(),
@@ -2520,6 +2947,18 @@ mod tests {
             decode_file_uri("file:///tmp/Flowork%20Files").expect("URI decodes"),
             PathBuf::from("/tmp/Flowork Files")
         );
+    }
+
+    #[test]
+    fn detects_file_mime_type_with_gio() {
+        let root = temporary_directory();
+        let text_file = root.join("document.txt");
+        fs::write(&text_file, "plain text").expect("text file created");
+        assert_eq!(
+            content_type(&text_file).expect("GIO detects text file"),
+            "text/plain"
+        );
+        fs::remove_dir_all(root).expect("test directory removed");
     }
 
     #[test]
@@ -2698,6 +3137,132 @@ mod tests {
         assert_eq!(
             fs::read_to_string(moved).expect("moved file readable"),
             "Flowork"
+        );
+        fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn paste_conflicts_are_detected_but_cutting_to_the_same_path_is_a_noop() {
+        let root = temporary_directory();
+        let source = root.join("source");
+        let destination = root.join("destination");
+        fs::create_dir(&source).expect("source folder created");
+        fs::create_dir(&destination).expect("destination folder created");
+        let source_file = source.join("report.txt");
+        fs::write(&source_file, "source").expect("source file created");
+        fs::write(destination.join("report.txt"), "existing").expect("existing file created");
+
+        assert_eq!(
+            paste_conflict_paths(std::slice::from_ref(&source_file), false, &destination)
+                .expect("conflicts inspected"),
+            vec![destination.join("report.txt")]
+        );
+        assert!(
+            paste_conflict_paths(std::slice::from_ref(&source_file), true, &source)
+                .expect("same-path cut inspected")
+                .is_empty()
+        );
+        fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn paste_keep_both_duplicates_files_and_preserves_existing_contents() {
+        let root = temporary_directory();
+        let source = root.join("source");
+        let destination = root.join("destination");
+        fs::create_dir(&source).expect("source folder created");
+        fs::create_dir(&destination).expect("destination folder created");
+        let source_file = source.join("report final.txt");
+        fs::write(&source_file, "new contents").expect("source file created");
+        fs::write(destination.join("report final.txt"), "keep this")
+            .expect("existing file created");
+
+        assert_eq!(
+            paste_items(
+                std::slice::from_ref(&source_file),
+                false,
+                &destination,
+                ConflictPolicy::KeepBoth
+            )
+            .expect("paste creates a duplicate"),
+            "Pasted 1 item(s)"
+        );
+        assert_eq!(
+            fs::read_to_string(destination.join("report final.txt"))
+                .expect("existing file remains"),
+            "keep this"
+        );
+        assert_eq!(
+            fs::read_to_string(destination.join("report final (2).txt"))
+                .expect("duplicate file is readable"),
+            "new contents"
+        );
+        assert!(fs::read_dir(&destination)
+            .expect("destination listed")
+            .all(|entry| !entry
+                .expect("entry read")
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".flowork-paste-")));
+        fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn paste_overwrite_replaces_existing_file_and_directory() {
+        let root = temporary_directory();
+        let source = root.join("source");
+        let destination = root.join("destination");
+        fs::create_dir(&source).expect("source folder created");
+        fs::create_dir(&destination).expect("destination folder created");
+
+        let source_file = source.join("same.txt");
+        fs::write(&source_file, "replacement").expect("source file created");
+        fs::write(destination.join("same.txt"), "old").expect("destination file created");
+        paste_items(
+            std::slice::from_ref(&source_file),
+            false,
+            &destination,
+            ConflictPolicy::Overwrite,
+        )
+        .expect("existing file overwritten");
+        assert_eq!(
+            fs::read_to_string(destination.join("same.txt")).expect("file is readable"),
+            "replacement"
+        );
+
+        fs::create_dir_all(source.join("bundle")).expect("source directory created");
+        fs::write(source.join("bundle/new.txt"), "new").expect("source child created");
+        fs::create_dir_all(destination.join("bundle")).expect("old directory created");
+        fs::write(destination.join("bundle/old.txt"), "old").expect("old child created");
+        paste_items(
+            &[source.join("bundle")],
+            false,
+            &destination,
+            ConflictPolicy::Overwrite,
+        )
+        .expect("existing directory overwritten");
+        assert!(!destination.join("bundle/old.txt").exists());
+        assert_eq!(
+            fs::read_to_string(destination.join("bundle/new.txt"))
+                .expect("replacement child is readable"),
+            "new"
+        );
+        fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn failed_overwrite_keeps_existing_destination_intact() {
+        let root = temporary_directory();
+        let destination = root.join("destination");
+        fs::create_dir(&destination).expect("destination folder created");
+        let source = root.join("missing.txt");
+        let target = destination.join("missing.txt");
+        fs::write(&target, "keep this").expect("existing destination created");
+
+        assert!(paste_items(&[source], false, &destination, ConflictPolicy::Overwrite).is_err());
+        assert_eq!(
+            fs::read_to_string(target).expect("old destination remains readable"),
+            "keep this"
         );
         fs::remove_dir_all(root).expect("test directory removed");
     }
