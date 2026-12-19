@@ -1,3 +1,5 @@
+# LINUX-WITH-RUST-KERNEL
+
 # MR. FLOW — Spatial Linux Desktop Theme (Slint `=1.19.1` + Rust)
 
 Tema shell desktop spasial `2560x1080` murni **Rust + Slint DSL (`.slint`)** tanpa HTML/JS/WebView dan tanpa GTK/GTK3 (`slint = "=1.19.1"` dengan `backend-winit` + `renderer-femtovg` / opsi `backend-linuxkms`, dan `slint-build = "=1.19.1"`).
