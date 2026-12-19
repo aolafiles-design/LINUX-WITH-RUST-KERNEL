@@ -900,14 +900,12 @@ export component Toolbar inherits Rectangle {
             alignment: start;
 
             ToolbarAction {
-                label: selected-count > 0 ? "Clear" : "Select All";
-                clicked => {
-                    if selected-count > 0 {
-                        clear-selection();
-                    } else {
-                        select-all();
-                    }
-                }
+                label: "Select All";
+                clicked => { select-all(); }
+            }
+            if selected-count > 0: ToolbarAction {
+                label: "Clear";
+                clicked => { clear-selection(); }
             }
             if selected-count > 0 && !in-trash: ToolbarAction {
                 label: "ZIP";

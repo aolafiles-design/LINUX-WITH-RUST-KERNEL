@@ -63,6 +63,8 @@ struct AppState {
     selected_paths: Vec<PathBuf>,
     selection_anchor: Option<PathBuf>,
     clipboard: Option<(Vec<PathBuf>, bool)>,
+    pending_archives: Vec<PreparedArchive>,
+    pending_extract_directory: Option<PathBuf>,
 }
 
 fn home_dir() -> PathBuf {
@@ -909,6 +911,19 @@ struct ArchiveMember {
     is_directory: bool,
 }
 
+#[derive(Debug)]
+struct PreparedArchive {
+    archive_path: PathBuf,
+    staging: PathBuf,
+    members: Vec<ArchiveMember>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ConflictPolicy {
+    Overwrite,
+    KeepBoth,
+}
+
 fn safe_archive_member_path(name: &str) -> Result<Option<PathBuf>, String> {
     let normalized = name.replace('\\', "/");
     if normalized.is_empty() || normalized.starts_with('/') {
@@ -1065,54 +1080,156 @@ fn is_compressed_tar_wrapper(path: &Path) -> bool {
         })
 }
 
-fn validate_extraction_destinations(
+fn archive_entry_types(members: &[ArchiveMember]) -> Result<HashMap<PathBuf, bool>, String> {
+    let mut entry_types = HashMap::new();
+    for member in members {
+        entry_types.insert(member.path.clone(), member.is_directory);
+        let mut parent = member.path.parent();
+        while let Some(path) = parent.filter(|path| !path.as_os_str().is_empty()) {
+            entry_types.entry(path.to_path_buf()).or_insert(true);
+            parent = path.parent();
+        }
+    }
+    if entry_types.iter().any(|(path, is_directory)| {
+        !is_directory
+            && entry_types
+                .iter()
+                .any(|(candidate, _)| candidate != path && candidate.starts_with(path))
+    }) {
+        return Err("Archive contains a file used as a parent folder.".to_owned());
+    }
+    Ok(entry_types)
+}
+
+fn archive_conflict_paths(
     directory: &Path,
     members: &[ArchiveMember],
-) -> Result<(), String> {
-    for member in members {
-        let mut destination = directory.to_path_buf();
-        let components = member.path.components().collect::<Vec<_>>();
-        for (index, component) in components.iter().enumerate() {
-            let Component::Normal(name) = component else {
+) -> Result<Vec<PathBuf>, String> {
+    let mut entries = archive_entry_types(members)?
+        .into_keys()
+        .collect::<Vec<_>>();
+    entries.sort();
+    let mut conflicts = Vec::new();
+    for relative in entries {
+        let target = directory.join(&relative);
+        match fs::symlink_metadata(&target) {
+            Ok(_) => conflicts.push(target),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => {
                 return Err(format!(
-                    "Unsafe archive entry path: {}",
-                    member.path.display()
+                    "Cannot inspect extraction path {}: {error}",
+                    target.display()
                 ));
-            };
-            destination.push(name);
-            let is_leaf = index + 1 == components.len();
-            match fs::symlink_metadata(&destination) {
-                Ok(metadata) if metadata.file_type().is_symlink() => {
-                    return Err(format!(
-                        "Cannot extract through a symbolic link: {}",
-                        destination.display()
-                    ));
-                }
-                Ok(metadata) if !is_leaf || member.is_directory => {
-                    if !metadata.is_dir() {
-                        return Err(format!(
-                            "Archive destination is not a folder: {}",
-                            destination.display()
-                        ));
-                    }
-                }
-                Ok(_) => {
-                    return Err(format!(
-                        "An item already exists at the extraction path: {}",
-                        destination.display()
-                    ));
-                }
-                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-                Err(error) => {
-                    return Err(format!(
-                        "Cannot inspect extraction path {}: {error}",
-                        destination.display()
-                    ));
-                }
             }
         }
     }
-    Ok(())
+    Ok(conflicts)
+}
+
+fn duplicate_archive_name(parent: &Path, name: &std::ffi::OsStr, is_directory: bool) -> PathBuf {
+    let name = Path::new(name);
+    let file_name = name
+        .file_name()
+        .unwrap_or(name.as_os_str())
+        .to_string_lossy();
+    let extension = if is_directory {
+        None
+    } else {
+        name.extension()
+            .map(|extension| extension.to_string_lossy())
+    };
+    let stem = if is_directory {
+        file_name.into_owned()
+    } else {
+        name.file_stem()
+            .unwrap_or(name.as_os_str())
+            .to_string_lossy()
+            .into_owned()
+    };
+    for suffix in 2.. {
+        let candidate_name = match extension.as_deref() {
+            Some(extension) if !extension.is_empty() => format!("{stem} ({suffix}).{extension}"),
+            _ => format!("{stem} ({suffix})"),
+        };
+        let candidate = parent.join(candidate_name);
+        if fs::symlink_metadata(&candidate).is_err() {
+            return candidate;
+        }
+    }
+    unreachable!()
+}
+
+fn resolve_archive_destinations(
+    directory: &Path,
+    members: &[ArchiveMember],
+    policy: ConflictPolicy,
+) -> Result<(HashMap<PathBuf, PathBuf>, HashMap<PathBuf, bool>), String> {
+    let entry_types = archive_entry_types(members)?;
+    let mut directories = entry_types
+        .iter()
+        .filter_map(|(path, is_directory)| is_directory.then_some(path.clone()))
+        .collect::<Vec<_>>();
+    directories.sort_by_key(|path| (path.components().count(), path.clone()));
+    let mut destinations = HashMap::new();
+    let mut occupied = HashSet::new();
+
+    for relative in &directories {
+        let parent = relative.parent().unwrap_or_else(|| Path::new(""));
+        let mapped_parent = destinations
+            .get(parent)
+            .cloned()
+            .unwrap_or_else(|| parent.to_path_buf());
+        let name = relative
+            .file_name()
+            .ok_or_else(|| format!("Invalid archive folder path: {}", relative.display()))?;
+        let mut candidate = mapped_parent.join(name);
+        let original_target = directory.join(&candidate);
+        let exists = fs::symlink_metadata(&original_target).is_ok();
+        let is_allocated = occupied.contains(&candidate);
+        if policy == ConflictPolicy::KeepBoth && (exists || is_allocated) {
+            candidate = duplicate_archive_name(&mapped_parent, name, true);
+            while occupied.contains(&candidate) {
+                candidate = duplicate_archive_name(
+                    &mapped_parent,
+                    candidate.file_name().unwrap_or(name),
+                    true,
+                );
+            }
+        }
+        occupied.insert(candidate.clone());
+        destinations.insert(relative.clone(), candidate);
+    }
+
+    for (relative, is_directory) in &entry_types {
+        if *is_directory {
+            continue;
+        }
+        let parent = relative.parent().unwrap_or_else(|| Path::new(""));
+        let mapped_parent = destinations
+            .get(parent)
+            .cloned()
+            .unwrap_or_else(|| parent.to_path_buf());
+        let name = relative
+            .file_name()
+            .ok_or_else(|| format!("Invalid archive file path: {}", relative.display()))?;
+        let mut candidate = mapped_parent.join(name);
+        let target = directory.join(&candidate);
+        if policy == ConflictPolicy::KeepBoth
+            && (fs::symlink_metadata(&target).is_ok() || occupied.contains(&candidate))
+        {
+            candidate = duplicate_archive_name(&mapped_parent, name, false);
+            while occupied.contains(&candidate) {
+                candidate = duplicate_archive_name(
+                    &mapped_parent,
+                    candidate.file_name().unwrap_or(name),
+                    false,
+                );
+            }
+        }
+        occupied.insert(candidate.clone());
+        destinations.insert(relative.clone(), candidate);
+    }
+    Ok((destinations, entry_types))
 }
 
 fn unique_staging_directory() -> Result<PathBuf, String> {
@@ -1207,26 +1324,71 @@ fn install_staged_archive(
     staging: &Path,
     directory: &Path,
     members: &[ArchiveMember],
+    policy: ConflictPolicy,
 ) -> Result<(), String> {
-    let mut directories = HashSet::new();
-    for member in members {
-        if member.is_directory {
-            directories.insert(member.path.clone());
-        } else if let Some(parent) = member.path.parent() {
-            if !parent.as_os_str().is_empty() {
-                directories.insert(parent.to_path_buf());
-            }
-        }
-    }
-    let mut directories = directories.into_iter().collect::<Vec<_>>();
-    directories.sort_by_key(|path| path.components().count());
-
+    let (destinations, entry_types) = resolve_archive_destinations(directory, members, policy)?;
     let mut created_directories = Vec::new();
     let mut created_files = Vec::new();
+    let backup_root = if policy == ConflictPolicy::Overwrite {
+        Some(unique_staging_directory()?)
+    } else {
+        None
+    };
+    let mut backups = Vec::new();
     let extraction = (|| {
-        for relative in directories {
-            ensure_extraction_directory(directory, &relative, &mut created_directories)?;
+        let mut entries = entry_types
+            .iter()
+            .map(|(relative, is_directory)| (relative.clone(), *is_directory))
+            .collect::<Vec<_>>();
+        entries.sort_by_key(|(relative, _)| (relative.components().count(), relative.clone()));
+        for (index, (relative, is_directory)) in entries.iter().enumerate() {
+            let target = directory.join(
+                destinations
+                    .get(relative)
+                    .ok_or_else(|| format!("No destination for {}", relative.display()))?,
+            );
+            let metadata = match fs::symlink_metadata(&target) {
+                Ok(metadata) => Some(metadata),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => None,
+                Err(error) => {
+                    return Err(format!("Cannot inspect {}: {error}", target.display()));
+                }
+            };
+            let replace_existing = metadata.as_ref().is_some_and(|metadata| {
+                metadata.file_type().is_symlink()
+                    || if *is_directory {
+                        !metadata.is_dir()
+                    } else {
+                        true
+                    }
+            });
+            if replace_existing {
+                let backup = backup_root
+                    .as_ref()
+                    .ok_or_else(|| "Archive conflict was not resolved.".to_owned())?
+                    .join(index.to_string());
+                fs::rename(&target, &backup).map_err(|error| {
+                    format!(
+                        "Cannot move existing item {} before overwrite: {error}",
+                        target.display()
+                    )
+                })?;
+                backups.push((backup, target));
+            }
         }
+
+        let mut directories = entry_types
+            .iter()
+            .filter_map(|(relative, is_directory)| is_directory.then_some(relative.clone()))
+            .collect::<Vec<_>>();
+        directories.sort_by_key(|path| (path.components().count(), path.clone()));
+        for relative in directories {
+            let target = destinations
+                .get(&relative)
+                .ok_or_else(|| format!("No destination for {}", relative.display()))?;
+            ensure_extraction_directory(directory, target, &mut created_directories)?;
+        }
+
         for member in members.iter().filter(|member| !member.is_directory) {
             let source = staging.join(&member.path);
             let source_metadata = fs::symlink_metadata(&source).map_err(|error| {
@@ -1238,7 +1400,11 @@ fn install_staged_archive(
                     member.path.display()
                 ));
             }
-            let destination = directory.join(&member.path);
+            let destination = directory.join(
+                destinations
+                    .get(&member.path)
+                    .ok_or_else(|| format!("No destination for {}", member.path.display()))?,
+            );
             let mut input = fs::File::open(&source)
                 .map_err(|error| format!("Cannot read {}: {error}", source.display()))?;
             let mut output = fs::OpenOptions::new()
@@ -1264,6 +1430,20 @@ fn install_staged_archive(
                 cleanup_errors.push(format!("{}: {cleanup_error}", path.display()));
             }
         }
+        for (backup, original) in backups.iter().rev() {
+            if let Err(restore_error) = fs::rename(backup, original) {
+                cleanup_errors.push(format!(
+                    "could not restore {} from {}: {restore_error}",
+                    original.display(),
+                    backup.display()
+                ));
+            }
+        }
+        if let Some(backup_root) = backup_root.as_ref() {
+            if let Err(cleanup_error) = fs::remove_dir_all(backup_root) {
+                cleanup_errors.push(format!("{}: {cleanup_error}", backup_root.display()));
+            }
+        }
         if cleanup_errors.is_empty() {
             return Err(error);
         }
@@ -1272,16 +1452,21 @@ fn install_staged_archive(
             cleanup_errors.join("; ")
         ));
     }
+    if let Some(backup_root) = backup_root {
+        fs::remove_dir_all(&backup_root).map_err(|error| {
+            format!(
+                "Archive extracted, but overwrite backups {} could not be removed: {error}",
+                backup_root.display()
+            )
+        })?;
+    }
     Ok(())
 }
 
-fn extract_archive_here(archive_path: &Path, directory: &Path) -> Result<PathBuf, String> {
+fn prepare_archive(archive_path: &Path) -> Result<PreparedArchive, String> {
     let archive_path = archive_path
         .canonicalize()
         .map_err(|error| format!("Cannot resolve {}: {error}", archive_path.display()))?;
-    let directory = directory
-        .canonicalize()
-        .map_err(|error| format!("Cannot resolve {}: {error}", directory.display()))?;
     if !is_supported_archive(&archive_path) {
         return Err(format!(
             "Unsupported archive format: {}",
@@ -1335,22 +1520,190 @@ fn extract_archive_here(archive_path: &Path, directory: &Path) -> Result<PathBuf
             })?;
             current_archive = moved_archive;
         }
-        validate_extraction_destinations(&directory, &members)?;
-        install_staged_archive(&staging, &directory, &members)?;
-        Ok(directory.clone())
+        archive_entry_types(&members)?;
+        Ok(PreparedArchive {
+            archive_path: archive_path.clone(),
+            staging: staging.clone(),
+            members,
+        })
     })();
-    let cleanup = fs::remove_dir_all(&staging);
-    match (extraction, cleanup) {
-        (Ok(path), Ok(())) => Ok(path),
+    match extraction {
+        Ok(prepared) => Ok(prepared),
+        Err(error) => {
+            if let Err(cleanup_error) = fs::remove_dir_all(&staging) {
+                return Err(format!(
+                    "{error}; temporary data {} could not be removed: {cleanup_error}",
+                    staging.display()
+                ));
+            }
+            Err(error)
+        }
+    }
+}
+
+fn discard_prepared_archive(prepared: PreparedArchive) -> Result<(), String> {
+    fs::remove_dir_all(&prepared.staging).map_err(|error| {
+        format!(
+            "Cannot remove temporary extraction data for {} at {}: {error}",
+            prepared.archive_path.display(),
+            prepared.staging.display()
+        )
+    })
+}
+
+fn extract_prepared_archive(
+    prepared: PreparedArchive,
+    directory: &Path,
+    policy: ConflictPolicy,
+) -> Result<PathBuf, String> {
+    let result = install_staged_archive(&prepared.staging, directory, &prepared.members, policy);
+    let cleanup = discard_prepared_archive(prepared);
+    match (result, cleanup) {
+        (Ok(()), Ok(())) => Ok(directory.to_path_buf()),
         (Err(error), Ok(())) => Err(error),
-        (Ok(_), Err(error)) => Err(format!(
-            "Archive was extracted, but temporary data {} could not be removed: {error}",
-            staging.display()
+        (Ok(()), Err(error)) => Err(format!(
+            "Archive extracted, but temporary data cleanup failed: {error}"
         )),
-        (Err(error), Err(cleanup_error)) => Err(format!(
-            "{error}; temporary data {} could not be removed: {cleanup_error}",
-            staging.display()
-        )),
+        (Err(error), Err(cleanup_error)) => Err(format!("{error}; {cleanup_error}")),
+    }
+}
+
+fn discard_prepared_archives(archives: Vec<PreparedArchive>) -> Result<(), String> {
+    let mut failures = Vec::new();
+    for archive in archives {
+        if let Err(error) = discard_prepared_archive(archive) {
+            failures.push(error);
+        }
+    }
+    if failures.is_empty() {
+        Ok(())
+    } else {
+        Err(failures.join("; "))
+    }
+}
+
+fn extract_prepared_archives(
+    archives: Vec<PreparedArchive>,
+    directory: &Path,
+    policy: ConflictPolicy,
+) -> Result<String, String> {
+    let total = archives.len();
+    let mut completed = 0;
+    let mut pending = archives.into_iter();
+    while let Some(archive) = pending.next() {
+        if let Err(error) = extract_prepared_archive(archive, directory, policy) {
+            let cleanup = discard_prepared_archives(pending.collect());
+            return match (completed, cleanup) {
+                (0, Ok(())) => Err(error),
+                (count, Ok(())) => Err(format!(
+                    "Extracted {count}/{total} archives; stopped: {error}"
+                )),
+                (_, Err(cleanup_error)) => Err(format!(
+                    "Extracted {completed}/{total} archives; stopped: {error}; {cleanup_error}"
+                )),
+            };
+        }
+        completed += 1;
+    }
+    Ok(format!("Extracted {completed} archive(s) here"))
+}
+
+fn begin_archive_extraction(
+    ui: &MainWindow,
+    state: &mut AppState,
+    archives: &[PathBuf],
+    directory: &Path,
+) {
+    if is_trash_directory(directory) {
+        show_error(ui, "Archives cannot be extracted in Trash.".to_owned());
+        return;
+    }
+    if archives.is_empty() {
+        show_error(
+            ui,
+            "Select one or more supported archives first.".to_owned(),
+        );
+        return;
+    }
+
+    let mut prepared = Vec::new();
+    let mut conflicts = HashSet::new();
+    let mut planned_targets = HashSet::new();
+    for archive in archives {
+        let plan = match prepare_archive(archive) {
+            Ok(plan) => plan,
+            Err(error) => {
+                let cleanup = discard_prepared_archives(prepared);
+                show_error(
+                    ui,
+                    match cleanup {
+                        Ok(()) => error,
+                        Err(cleanup_error) => format!("{error}; {cleanup_error}"),
+                    },
+                );
+                return;
+            }
+        };
+        match archive_conflict_paths(directory, &plan.members) {
+            Ok(paths) => conflicts.extend(paths),
+            Err(error) => {
+                prepared.push(plan);
+                let cleanup = discard_prepared_archives(prepared);
+                show_error(
+                    ui,
+                    match cleanup {
+                        Ok(()) => error,
+                        Err(cleanup_error) => format!("{error}; {cleanup_error}"),
+                    },
+                );
+                return;
+            }
+        }
+        match archive_entry_types(&plan.members) {
+            Ok(entries) => {
+                for relative in entries.into_keys() {
+                    let target = directory.join(relative);
+                    if !planned_targets.insert(target.clone()) {
+                        conflicts.insert(target);
+                    }
+                }
+            }
+            Err(error) => {
+                prepared.push(plan);
+                let cleanup = discard_prepared_archives(prepared);
+                show_error(
+                    ui,
+                    match cleanup {
+                        Ok(()) => error,
+                        Err(cleanup_error) => format!("{error}; {cleanup_error}"),
+                    },
+                );
+                return;
+            }
+        }
+        prepared.push(plan);
+    }
+
+    if !conflicts.is_empty() {
+        ui.set_archive_conflict_message(
+            format!(
+                "{} item(s) already exist in this folder. Choose whether to replace them or keep both; duplicates get a (2), (3), etc. suffix.",
+                conflicts.len()
+            )
+            .into(),
+        );
+        state.pending_archives = prepared;
+        state.pending_extract_directory = Some(directory.to_path_buf());
+        ui.set_archive_conflict_dialog_open(true);
+        return;
+    }
+
+    match extract_prepared_archives(prepared, directory, ConflictPolicy::Overwrite) {
+        Ok(status) => refresh_directory(ui, state, &status),
+        Err(error) => {
+            refresh_directory(ui, state, "Refreshed after incomplete extraction");
+            show_error(ui, error);
+        }
     }
 }
 
@@ -1748,6 +2101,63 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         let ui_weak = ui.as_weak();
         let state = state.clone();
+        ui.on_archive_conflict_requested(move |choice| {
+            let Some(ui) = ui_weak.upgrade() else {
+                return;
+            };
+            ui.set_archive_conflict_dialog_open(false);
+            let (archives, directory) = {
+                let mut state = state.borrow_mut();
+                (
+                    std::mem::take(&mut state.pending_archives),
+                    state.pending_extract_directory.take(),
+                )
+            };
+            let Some(directory) = directory else {
+                show_error(&ui, "No pending archive extraction.".to_owned());
+                return;
+            };
+            match choice.as_str() {
+                "cancel" => match discard_prepared_archives(archives) {
+                    Ok(()) => ui.set_status_message("Extraction cancelled".into()),
+                    Err(error) => show_error(&ui, error),
+                },
+                "overwrite" | "keep-both" => {
+                    let policy = if choice == "overwrite" {
+                        ConflictPolicy::Overwrite
+                    } else {
+                        ConflictPolicy::KeepBoth
+                    };
+                    match extract_prepared_archives(archives, &directory, policy) {
+                        Ok(status) => refresh_directory(&ui, &mut state.borrow_mut(), &status),
+                        Err(error) => {
+                            refresh_directory(
+                                &ui,
+                                &mut state.borrow_mut(),
+                                "Refreshed after incomplete extraction",
+                            );
+                            show_error(&ui, error);
+                        }
+                    }
+                }
+                _ => {
+                    let cleanup = discard_prepared_archives(archives);
+                    show_error(
+                        &ui,
+                        match cleanup {
+                            Ok(()) => format!("Unknown archive conflict choice: {choice}"),
+                            Err(error) => {
+                                format!("Unknown archive conflict choice: {choice}; {error}")
+                            }
+                        },
+                    );
+                }
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let state = state.clone();
         ui.on_entry_activated(move |index| {
             if let Some(ui) = ui_weak.upgrade() {
                 let entry = state
@@ -1785,6 +2195,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let selected = state.borrow().selected_path.clone();
                 let selected_paths = state.borrow().selected_paths.clone();
                 let current_dir = state.borrow().current_dir.clone();
+                if action == "extract" {
+                    let archives = selected_paths
+                        .iter()
+                        .filter(|path| is_supported_archive(path))
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    begin_archive_extraction(&ui, &mut state.borrow_mut(), &archives, &current_dir);
+                    return;
+                }
                 let result = match action.as_str() {
                     "open" => selected
                         .as_deref()
@@ -1912,39 +2331,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     "zip" => create_zip_archive(&current_dir, &selected_paths)
                         .map(|path| format!("Created {}", path.display())),
-                    "extract" => {
-                        let archives = selected_paths
-                            .iter()
-                            .filter(|path| is_supported_archive(path))
-                            .cloned()
-                            .collect::<Vec<_>>();
-                        if archives.is_empty() {
-                            Err("Select one or more supported archives first.".to_owned())
-                        } else if is_trash_directory(&current_dir) {
-                            Err("Archives cannot be extracted in Trash.".to_owned())
-                        } else {
-                            let mut completed = Vec::new();
-                            let mut failure = None;
-                            for archive in &archives {
-                                match extract_archive_here(archive, &current_dir) {
-                                    Ok(path) => completed.push(path),
-                                    Err(error) => {
-                                        failure = Some(error);
-                                        break;
-                                    }
-                                }
-                            }
-                            match failure {
-                                Some(error) if completed.is_empty() => Err(error),
-                                Some(error) => Err(format!(
-                                    "Extracted {}/{} archive(s); stopped: {error}",
-                                    completed.len(),
-                                    archives.len()
-                                )),
-                                None => Ok(format!("Extracted {} archive(s)", completed.len())),
-                            }
-                        }
-                    }
                     _ => Err(format!("Unsupported action: {action}")),
                 };
 
@@ -2261,7 +2647,12 @@ mod tests {
             create_zip_archive(&root, std::slice::from_ref(&source)).expect("ZIP archive created");
         let destination = root.join("output");
         fs::create_dir(&destination).expect("output folder created");
-        let extracted = extract_archive_here(&archive, &destination).expect("archive extracted");
+        let extracted = extract_prepared_archive(
+            prepare_archive(&archive).expect("archive prepared"),
+            &destination,
+            ConflictPolicy::Overwrite,
+        )
+        .expect("archive extracted");
         assert_eq!(
             fs::read_to_string(extracted.join("source/nested/data.txt"))
                 .expect("extracted file is readable"),
@@ -2285,14 +2676,14 @@ mod tests {
 
         let destination = root.join("output");
         fs::create_dir(&destination).expect("output folder created");
-        assert!(extract_archive_here(&archive_path, &destination).is_err());
+        assert!(prepare_archive(&archive_path).is_err());
         assert!(!root.join("escape.txt").exists());
         assert!(!destination.join("escape.txt").exists());
         fs::remove_dir_all(root).expect("test directory removed");
     }
 
     #[test]
-    fn archive_extraction_refuses_to_overwrite_existing_files() {
+    fn archive_extraction_offers_keep_both_and_overwrite() {
         let root = temporary_directory();
         let archive_path = root.join("sample.zip");
         let file = fs::File::create(&archive_path).expect("archive file created");
@@ -2307,11 +2698,70 @@ mod tests {
         fs::create_dir(&destination).expect("output folder created");
         fs::write(destination.join("existing.txt"), "keep this").expect("existing file created");
 
-        assert!(extract_archive_here(&archive_path, &destination).is_err());
+        let prepared = prepare_archive(&archive_path).expect("archive prepared");
+        assert_eq!(
+            archive_conflict_paths(&destination, &prepared.members)
+                .expect("conflicts inspected")
+                .len(),
+            1
+        );
+        extract_prepared_archive(prepared, &destination, ConflictPolicy::KeepBoth)
+            .expect("archive extracted as duplicate");
         assert_eq!(
             fs::read_to_string(destination.join("existing.txt"))
                 .expect("existing file remains readable"),
             "keep this"
+        );
+        assert_eq!(
+            fs::read_to_string(destination.join("existing (2).txt"))
+                .expect("duplicate file is readable"),
+            "archive contents"
+        );
+
+        let prepared = prepare_archive(&archive_path).expect("archive prepared again");
+        extract_prepared_archive(prepared, &destination, ConflictPolicy::Overwrite)
+            .expect("existing file overwritten");
+        assert_eq!(
+            fs::read_to_string(destination.join("existing.txt"))
+                .expect("overwritten file is readable"),
+            "archive contents"
+        );
+        fs::remove_dir_all(root).expect("test directory removed");
+    }
+
+    #[test]
+    fn keep_both_renames_a_conflicting_folder_and_keeps_its_contents_together() {
+        let root = temporary_directory();
+        let destination = root.join("output");
+        fs::create_dir_all(destination.join("bundle")).expect("existing folder created");
+        fs::write(destination.join("bundle/old.txt"), "keep").expect("existing file created");
+        let members = vec![
+            ArchiveMember {
+                path: PathBuf::from("bundle"),
+                is_directory: true,
+            },
+            ArchiveMember {
+                path: PathBuf::from("bundle/new.txt"),
+                is_directory: false,
+            },
+        ];
+
+        assert_eq!(
+            archive_conflict_paths(&destination, &members)
+                .expect("conflicts inspected")
+                .len(),
+            1
+        );
+        let (mapping, _) =
+            resolve_archive_destinations(&destination, &members, ConflictPolicy::KeepBoth)
+                .expect("destinations resolved");
+        assert_eq!(
+            mapping.get(Path::new("bundle")),
+            Some(&PathBuf::from("bundle (2)"))
+        );
+        assert_eq!(
+            mapping.get(Path::new("bundle/new.txt")),
+            Some(&PathBuf::from("bundle (2)/new.txt"))
         );
         fs::remove_dir_all(root).expect("test directory removed");
     }
@@ -2340,7 +2790,12 @@ mod tests {
         let destination = root.join("output");
         fs::create_dir(&destination).expect("output folder created");
 
-        extract_archive_here(&archive, &destination).expect("TAR.GZ extracted");
+        extract_prepared_archive(
+            prepare_archive(&archive).expect("TAR.GZ prepared"),
+            &destination,
+            ConflictPolicy::Overwrite,
+        )
+        .expect("TAR.GZ extracted");
 
         assert_eq!(
             fs::read_to_string(destination.join("note.txt")).expect("extracted file is readable"),
@@ -2372,7 +2827,12 @@ mod tests {
         let destination = root.join("output");
         fs::create_dir(&destination).expect("output folder created");
 
-        extract_archive_here(&archive, &destination).expect("7z archive extracted");
+        extract_prepared_archive(
+            prepare_archive(&archive).expect("7z archive prepared"),
+            &destination,
+            ConflictPolicy::Overwrite,
+        )
+        .expect("7z archive extracted");
 
         assert_eq!(
             fs::read_to_string(destination.join("note.txt")).expect("extracted file is readable"),

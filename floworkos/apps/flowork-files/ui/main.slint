@@ -6,7 +6,7 @@ import "./design/fonts/JetBrainsMono-Regular.ttf";
 
 import { Theme, FileEntry as DesignFileEntry, TabItem, BreadcrumbItem, BookmarkEntry } from "./design/types.slint";
 import { TopBar, BreadcrumbBar, Sidebar, Toolbar, FileCard, FileListRow, InspectorPane, StatusBar } from "./design/components.slint";
-import { NewFolderModal, PropertiesModal, SettingsModal, SortFilterPopover } from "./design/modals.slint";
+import { ArchiveConflictModal, NewFolderModal, PropertiesModal, SettingsModal, SortFilterPopover } from "./design/modals.slint";
 
 export component MainWindow inherits Window {
     title: "Flowork Files";
@@ -39,6 +39,8 @@ export component MainWindow inherits Window {
     in-out property <string> new-file-name: "New File.txt";
     in-out property <string> new-file-error: "";
     in-out property <bool> new-file-dialog-open: false;
+    in-out property <bool> archive-conflict-dialog-open: false;
+    in-out property <string> archive-conflict-message: "";
     in-out property <bool> settings-dialog-open: false;
     in-out property <bool> is-trash: false;
     in-out property <string> trash-path: "";
@@ -68,6 +70,7 @@ export component MainWindow inherits Window {
     callback create-file-requested(string);
     callback select-all-requested();
     callback clear-selection-requested();
+    callback archive-conflict-requested(string);
     callback rename-requested();
     callback rename-confirmed(string);
     callback rename-cancelled();
@@ -81,8 +84,10 @@ export component MainWindow inherits Window {
 
     forward-focus: app-key-handler;
     app-key-handler := FocusScope {
-        capture-key-pressed(event) => {
-            if (event.modifiers.control || event.modifiers.meta)
+        key-pressed(event) => {
+            if root.archive-conflict-dialog-open {
+                EventResult.reject
+            } else if (event.modifiers.control || event.modifiers.meta)
                 && (event.text == "l" || event.text == "L")
                 && !root.rename-dialog-open
                 && !root.new-folder-dialog-open
@@ -196,13 +201,8 @@ export component MainWindow inherits Window {
                     inspector-open: root.inspector-open;
                     sort-menu-open: root.sort-menu-open;
                     search-changed(query) => { root.search-changed(query); }
-                    select-all => {
-                        if root.selected-count > 0 {
-                            root.clear-selection-requested();
-                        } else {
-                            root.select-all-requested();
-                        }
-                    }
+                    select-all => { root.select-all-requested(); }
+                    clear-selection => { root.clear-selection-requested(); }
                     create-zip => { root.action-requested("zip"); }
                     extract-zip => { root.action-requested("extract"); }
                     toggle-sort-menu => { root.sort-menu-open = !root.sort-menu-open; }
@@ -422,6 +422,11 @@ export component MainWindow inherits Window {
         error-msg: root.new-file-error;
         cancel => { root.new-file-dialog-open = false; }
         confirm(name) => { root.create-file-requested(name); }
+    }
+
+    if root.archive-conflict-dialog-open: ArchiveConflictModal {
+        message: root.archive-conflict-message;
+        choice(action) => { root.archive-conflict-requested(action); }
     }
 
     if root.settings-dialog-open: SettingsModal {

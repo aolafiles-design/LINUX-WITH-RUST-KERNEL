@@ -125,6 +125,86 @@ export component NewFolderModal inherits Rectangle {
     }
 }
 
+export component ArchiveConflictModal inherits Rectangle {
+    background: transparent;
+    in property <string> message: "";
+    callback choice(string);
+
+    ModalBackdrop { dismissed => { choice("cancel"); } }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 500px;
+        height: 224px;
+        border-radius: 14px;
+        background: #222a35;
+        border-width: 1px;
+        border-color: #9db4cc44;
+        drop-shadow-blur: 28px;
+        drop-shadow-color: #00000099;
+
+        TouchArea {}
+
+        VerticalLayout {
+            padding: 22px;
+            spacing: 16px;
+
+            Text {
+                text: "Items already exist";
+                color: #ffffff;
+                font-family: Theme.font-sans;
+                font-size: 16px;
+                font-weight: 700;
+            }
+
+            Text {
+                vertical-stretch: 1;
+                text: root.message;
+                color: Theme.text-secondary;
+                font-family: Theme.font-sans;
+                font-size: 12.5px;
+                wrap: word-wrap;
+                vertical-alignment: center;
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                for option in [
+                    { label: "Cancel", action: "cancel", accent: false },
+                    { label: "Keep Both", action: "keep-both", accent: false },
+                    { label: "Overwrite", action: "overwrite", accent: true },
+                ]: Rectangle {
+                    width: 104px;
+                    height: 36px;
+                    border-radius: 8px;
+                    background: button-ta.has-hover
+                        ? (option.accent ? #259ad4 : #3b4656)
+                        : (option.accent ? #1f87bc : #2e3744);
+                    border-width: 1px;
+                    border-color: option.accent ? #7dd3fc88 : #ffffff1f;
+                    button-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { choice(option.action); }
+                    }
+                    Text {
+                        width: 100%;
+                        height: 100%;
+                        text: option.label;
+                        color: #ffffff;
+                        font-family: Theme.font-sans;
+                        font-size: 12px;
+                        font-weight: option.accent ? 600 : 500;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
 export component PreviewEditorModal inherits Rectangle {
     background: transparent;
     in property <FileEntry> entry;
