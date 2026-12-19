@@ -236,26 +236,7 @@ else
 fi
 
 
-# 9. Apply the Flowork desktop wallpaper.
-if command -v xfconf-query >/dev/null 2>&1; then
-  wallpaper_path="$FLOWORK_OS_ROOT/theme/themes/MR-FLOW-Slint/wallpaper/flowork.jpeg"
-  if [ -r "$wallpaper_path" ]; then
-    for property in \
-      /backdrop/screen0/monitor0/image-style \
-      /backdrop/screen0/monitor0/workspace0/image-style; do
-      if ! xfconf-query -c xfce4-desktop -p "$property" --create -t int -s 5; then
-        printf '[Flowork] Failed to set wallpaper scaling for %s.\n' "$property" >&2
-      fi
-      last_image_property="${property%image-style}last-image"
-      if ! xfconf-query -c xfce4-desktop -p "$last_image_property" \
-        --create -t string -s "$wallpaper_path"; then
-        printf '[Flowork] Failed to set wallpaper image for %s.\n' "$last_image_property" >&2
-      fi
-    done
-  else
-    printf '[Flowork] Desktop wallpaper is missing or unreadable: %s\n' "$wallpaper_path" >&2
-  fi
-fi
+# 9. Clear wallpaper pixmaps so the Slint holographic desktop stays visible.
 if command -v xprop >/dev/null 2>&1; then
   xprop -root -remove _XROOTPMAP_ID 2>/dev/null || true
   xprop -root -remove ESETROOT_PMAP_ID 2>/dev/null || true
