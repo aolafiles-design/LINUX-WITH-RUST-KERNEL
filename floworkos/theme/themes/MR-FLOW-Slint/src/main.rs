@@ -702,6 +702,8 @@ fn desktop_window_entries(
                 || !valid_window_id(id)
                 || title.trim().is_empty()
                 || title.contains("xfce4-panel")
+                || title == "FloworkClickOverlay"
+                || title == "xfce4-notifyd"
                 || title == "MR. FLOW — Spatial Linux Shell"
                 || title == "MR. FLOW Slint Panel"
                 || title == "MR. FLOW Applications"
@@ -4221,6 +4223,8 @@ mod tests {
             "0x00000010  0 1234  mrflow Visual Studio Code\n",
             "0x00000011  1 5678  mrflow Old Workspace App\n",
             "0x00000012  -1 7654  mrflow Sticky App\n",
+            "0x00000013  0 7654  mrflow FloworkClickOverlay\n",
+            "0x00000014  0 7654  mrflow xfce4-notifyd\n",
             "0x00000020  0 4321  mrflow MR. FLOW Slint Panel\n",
             "0x00000030  0 4321  mrflow MR. FLOW — Spatial Linux Shell\n",
         );
