@@ -16,6 +16,7 @@ export component PortalPickerWindow inherits Window {
     in-out property <string> dialog-title: "Open File";
     in-out property <string> accept-label: "";
     in-out property <string> current-path: "";
+    in-out property <int> active-place-index: -1;
     in-out property <[PickerEntry]> entries;
     in-out property <bool> save-mode: false;
     in-out property <bool> directory-mode: false;
@@ -142,36 +143,36 @@ export component PortalPickerWindow inherits Window {
                         Rectangle {
                             height: 38px;
                             border-radius: 8px;
-                            background: Theme.bg-card;
-                            Text { text: "⌂    Home"; color: Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
+                            background: root.active-place-index == 0 ? Theme.bg-card : transparent;
+                            Text { text: "⌂    Home"; color: root.active-place-index == 0 ? Theme.text-primary : Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
                             TouchArea { clicked => { root.navigate-requested("~"); } }
                         }
                         Rectangle {
                             height: 38px;
                             border-radius: 8px;
-                            background: transparent;
-                            Text { text: "↓    Downloads"; color: Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
+                            background: root.active-place-index == 1 ? Theme.bg-card : transparent;
+                            Text { text: "↓    Downloads"; color: root.active-place-index == 1 ? Theme.text-primary : Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
                             TouchArea { clicked => { root.navigate-requested("~/Downloads"); } }
                         }
                         Rectangle {
                             height: 38px;
                             border-radius: 8px;
-                            background: transparent;
-                            Text { text: "▤    Documents"; color: Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
+                            background: root.active-place-index == 2 ? Theme.bg-card : transparent;
+                            Text { text: "▤    Documents"; color: root.active-place-index == 2 ? Theme.text-primary : Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
                             TouchArea { clicked => { root.navigate-requested("~/Documents"); } }
                         }
                         Rectangle {
                             height: 38px;
                             border-radius: 8px;
-                            background: transparent;
-                            Text { text: "▧    Pictures"; color: Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
+                            background: root.active-place-index == 3 ? Theme.bg-card : transparent;
+                            Text { text: "▧    Pictures"; color: root.active-place-index == 3 ? Theme.text-primary : Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
                             TouchArea { clicked => { root.navigate-requested("~/Pictures"); } }
                         }
                         Rectangle {
                             height: 38px;
                             border-radius: 8px;
-                            background: transparent;
-                            Text { text: "▣    Desktop"; color: Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
+                            background: root.active-place-index == 4 ? Theme.bg-card : transparent;
+                            Text { text: "▣    Desktop"; color: root.active-place-index == 4 ? Theme.text-primary : Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
                             TouchArea { clicked => { root.navigate-requested("~/Desktop"); } }
                         }
 

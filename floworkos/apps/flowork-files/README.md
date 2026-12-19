@@ -29,8 +29,10 @@ Features:
   type categories, and application-provided MIME/glob filters. For open-file
   requests it initially selects the application's first supported-file filter
   (or its explicit current filter), rather than showing every file by default.
-  Requests without application filters continue to show all file types. Other portal
-  interfaces retain the system GTK backend as a fallback; the session installs
+  Requests without application filters continue to show all file types. Its
+  Places sidebar highlights the active standard folder and keeps that place
+  highlighted while browsing its subfolders. Other portal interfaces retain
+  the system GTK backend as a fallback; the session installs
   the backend registration and selects it only for `FileChooser`. Chrome
   launchers opt in to portal file dialogs; restart Chrome after this setting is
   installed so it uses the Flowork picker for downloads and uploads.

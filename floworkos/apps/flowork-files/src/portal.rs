@@ -212,6 +212,24 @@ const FILTER_CATEGORY_LABELS: [&str; 7] = [
     "Other",
 ];
 
+const PLACE_LABELS: [&str; 5] = ["Home", "Downloads", "Documents", "Pictures", "Desktop"];
+
+fn active_place_index(path: &Path) -> i32 {
+    let home = home_dir();
+    for (index, label) in PLACE_LABELS.iter().enumerate().skip(1) {
+        let place = home.join(label);
+        let place = fs::canonicalize(&place).unwrap_or(place);
+        if path.starts_with(place) {
+            return index as i32;
+        }
+    }
+    if path.starts_with(&home) {
+        0
+    } else {
+        -1
+    }
+}
+
 impl PortalFilter {
     fn from_raw((name, rules): (String, Vec<(u32, String)>)) -> Result<Self, String> {
         let rules = rules
@@ -660,6 +678,7 @@ fn activate_next_request(ui: &PortalPickerWindow, state: &Rc<RefCell<PickerState
             .to_string()
             .into(),
     );
+    ui.set_active_place_index(active_place_index(&request.initial_directory));
     ui.set_save_mode(request.mode == PickerMode::Save);
     ui.set_directory_mode(matches!(
         request.mode,
@@ -715,6 +734,7 @@ fn navigate_picker(
             state.selected_path = None;
             state.selected_paths.clear();
             ui.set_current_path(path.to_string_lossy().to_string().into());
+            ui.set_active_place_index(active_place_index(&path));
             ui.set_selected_name("".into());
             ui.set_can_accept(false);
             ui.set_status_message("".into());
@@ -1194,6 +1214,19 @@ mod tests {
             selected,
             Path::new("report.pdf")
         ));
+    }
+
+    #[test]
+    fn active_place_tracks_the_current_folder_and_its_subfolders() {
+        let home = home_dir();
+        assert_eq!(active_place_index(&home), 0);
+        assert_eq!(active_place_index(&home.join("Downloads")), 1);
+        assert_eq!(
+            active_place_index(&home.join("Downloads").join("nested")),
+            1
+        );
+        assert_eq!(active_place_index(&home.join("Documents")), 2);
+        assert_eq!(active_place_index(Path::new("/tmp")), -1);
     }
 
     #[test]
