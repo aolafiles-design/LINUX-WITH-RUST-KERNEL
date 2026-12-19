@@ -553,6 +553,14 @@ check_prerequisites() {
         && grep -Fq 'create-folder-requested' "${files_app}/ui/main.slint" \
         && grep -Fq 'create-file-requested' "${files_app}/ui/main.slint" \
         && grep -Fq 'entry-selected(int, bool, bool)' "${files_app}/ui/main.slint" \
+        && grep -Fq 'capture-key-pressed(event) => {' "${files_app}/ui/main.slint" \
+        && grep -Fq 'app-key-handler.focus();' "${files_app}/ui/main.slint" \
+        && grep -Fq 'root.action-requested("paste");' "${files_app}/ui/main.slint" \
+        && grep -Fq '!file-toolbar.search-focused' "${files_app}/ui/main.slint" \
+        && grep -Fq 'sync_entry_model' "${files_app}/src/main.rs" \
+        && grep -Fq 'model.set_row_data(index, entry);' "${files_app}/src/main.rs" \
+        && grep -Fq 'Command::new("gio")' "${files_app}/src/main.rs" \
+        && grep -Fq '.arg("open")' "${files_app}/src/main.rs" \
         && grep -Fq 'select-all-requested' "${files_app}/ui/main.slint" \
         && grep -Fq 'location-bar.editing-path = true;' "${files_app}/ui/main.slint" \
         && grep -Fq 'file-toolbar.focus-search = true;' "${files_app}/ui/main.slint" \

@@ -1,4 +1,4 @@
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -65,6 +65,7 @@ struct AppState {
     clipboard: Option<(Vec<PathBuf>, bool)>,
     pending_archives: Vec<PreparedArchive>,
     pending_extract_directory: Option<PathBuf>,
+    entry_model: Option<Rc<VecModel<UiFileEntry>>>,
 }
 
 fn home_dir() -> PathBuf {
@@ -499,6 +500,30 @@ fn visible_entries(entries: &[Entry], query: &str) -> Vec<Entry> {
         .collect()
 }
 
+fn sort_entries(mut entries: Vec<Entry>, sort_field: &str, sort_dir: &str) -> Vec<Entry> {
+    entries.sort_by(|left, right| {
+        let directory_order = right.is_directory.cmp(&left.is_directory);
+        if directory_order != std::cmp::Ordering::Equal {
+            return directory_order;
+        }
+
+        let ordering = match sort_field {
+            "size" => left.size_bytes.cmp(&right.size_bytes),
+            "date" => left.modified_timestamp.cmp(&right.modified_timestamp),
+            "type" => file_category(&left.path, left.is_directory)
+                .cmp(file_category(&right.path, right.is_directory))
+                .then_with(|| left.name.cmp(&right.name)),
+            _ => left.name.to_lowercase().cmp(&right.name.to_lowercase()),
+        };
+        if sort_dir == "desc" {
+            ordering.reverse()
+        } else {
+            ordering
+        }
+    });
+    entries
+}
+
 fn set_view(ui: &MainWindow, state: &mut AppState, status: &str) {
     let query = ui.get_search_query().to_string();
     let kind_filter = ui.get_kind_filter().to_string();
@@ -513,24 +538,15 @@ fn set_view(ui: &MainWindow, state: &mut AppState, status: &str) {
         ),
         _ => true,
     });
-    let sort_field = ui.get_sort_field().to_string();
-    visible.sort_by(|left, right| {
-        let ordering = match sort_field.as_str() {
-            "size" => left.size_bytes.cmp(&right.size_bytes),
-            "date" => left.modified_timestamp.cmp(&right.modified_timestamp),
-            "type" => file_category(&left.path, left.is_directory)
-                .cmp(file_category(&right.path, right.is_directory))
-                .then_with(|| left.name.cmp(&right.name)),
-            _ => left.name.to_lowercase().cmp(&right.name.to_lowercase()),
-        };
-        let ordering = right.is_directory.cmp(&left.is_directory).then(ordering);
-        if ui.get_sort_dir() == "desc" {
-            ordering.reverse()
-        } else {
-            ordering
-        }
-    });
-    state.visible_paths = visible.iter().map(|entry| entry.path.clone()).collect();
+    visible = sort_entries(
+        visible,
+        ui.get_sort_field().as_str(),
+        ui.get_sort_dir().as_str(),
+    );
+    let visible_paths = visible
+        .iter()
+        .map(|entry| entry.path.clone())
+        .collect::<Vec<_>>();
     ui.set_selected_count(state.selected_paths.len() as i32);
     ui.set_has_multi_selection(state.selected_paths.len() > 1);
     ui.set_selected_archive_count(
@@ -540,16 +556,22 @@ fn set_view(ui: &MainWindow, state: &mut AppState, status: &str) {
             .filter(|path| is_supported_archive(path))
             .count() as i32,
     );
-    ui.set_entries(ModelRc::new(VecModel::from(
-        visible
-            .into_iter()
-            .map(|entry| {
-                let mut ui_entry = ui_entry(&entry);
-                ui_entry.selected = state.selected_paths.contains(&entry.path);
-                ui_entry
-            })
-            .collect::<Vec<_>>(),
-    )));
+    let ui_entries = visible
+        .iter()
+        .map(|entry| {
+            let mut ui_entry = ui_entry(entry);
+            ui_entry.selected = state.selected_paths.contains(&entry.path);
+            ui_entry
+        })
+        .collect::<Vec<_>>();
+    if let Some(model) = state.entry_model.as_ref() {
+        sync_entry_model(model, &state.visible_paths, &visible_paths, ui_entries);
+    } else {
+        let model = Rc::new(VecModel::from(ui_entries));
+        ui.set_entries(ModelRc::new(model.clone()));
+        state.entry_model = Some(model);
+    }
+    state.visible_paths = visible_paths;
     if let Some(selected) = state.selected_path.as_ref() {
         if let Some(entry) = state.entries.iter().find(|entry| &entry.path == selected) {
             ui.set_selected_entry(ui_entry(entry));
@@ -623,6 +645,21 @@ fn refresh_directory(ui: &MainWindow, state: &mut AppState, status: &str) {
             state.entries.clear();
             set_view(ui, state, &error);
         }
+    }
+}
+
+fn sync_entry_model(
+    model: &VecModel<UiFileEntry>,
+    previous_paths: &[PathBuf],
+    visible_paths: &[PathBuf],
+    entries: Vec<UiFileEntry>,
+) {
+    if previous_paths == visible_paths {
+        for (index, entry) in entries.into_iter().enumerate() {
+            model.set_row_data(index, entry);
+        }
+    } else {
+        model.set_vec(entries);
     }
 }
 
@@ -2544,6 +2581,9 @@ mod tests {
         let entries = list_directory(&root).expect("directory listed");
         assert_eq!(entries[0].name, "zFolder");
         assert_eq!(visible_entries(&entries, "NEEDLE")[0].name, "Needle.md");
+        let descending = sort_entries(entries, "name", "desc");
+        assert!(descending[0].is_directory);
+        assert_eq!(descending[1].name, "Needle.md");
         fs::remove_dir_all(root).expect("test directory removed");
     }
 
@@ -2575,6 +2615,48 @@ mod tests {
             selection_after_click(&visible, &selected, anchor.as_deref(), 3, true, false)
                 .expect("selected item toggled off");
         assert_eq!(selected, vec![visible[1].clone(), visible[2].clone()]);
+    }
+
+    #[test]
+    fn entry_selection_updates_rows_without_resetting_the_file_model() {
+        let first = PathBuf::from("/tmp/first.txt");
+        let second = PathBuf::from("/tmp/second.txt");
+        let model = VecModel::from(vec![UiFileEntry {
+            name: "first.txt".into(),
+            path: encode_file_uri(&first).into(),
+            ..UiFileEntry::default()
+        }]);
+
+        sync_entry_model(
+            &model,
+            std::slice::from_ref(&first),
+            std::slice::from_ref(&first),
+            vec![UiFileEntry {
+                name: "first.txt".into(),
+                path: encode_file_uri(&first).into(),
+                selected: true,
+                ..UiFileEntry::default()
+            }],
+        );
+
+        assert_eq!(model.row_count(), 1);
+        assert!(model.row_data(0).expect("row remains").selected);
+
+        sync_entry_model(
+            &model,
+            std::slice::from_ref(&first),
+            std::slice::from_ref(&second),
+            vec![UiFileEntry {
+                name: "second.txt".into(),
+                path: encode_file_uri(&second).into(),
+                ..UiFileEntry::default()
+            }],
+        );
+
+        assert_eq!(
+            model.row_data(0).expect("replacement row exists").name,
+            "second.txt"
+        );
     }
 
     #[test]

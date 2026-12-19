@@ -75,6 +75,10 @@ export component MainWindow inherits Window {
     callback rename-confirmed(string);
     callback rename-cancelled();
 
+    public function focus-file-shortcuts() {
+        app-key-handler.focus();
+    }
+
     Image {
         width: 100%;
         height: 100%;
@@ -84,7 +88,7 @@ export component MainWindow inherits Window {
 
     forward-focus: app-key-handler;
     app-key-handler := FocusScope {
-        key-pressed(event) => {
+        capture-key-pressed(event) => {
             if root.archive-conflict-dialog-open {
                 EventResult.reject
             } else if (event.modifiers.control || event.modifiers.meta)
@@ -245,6 +249,9 @@ export component MainWindow inherits Window {
                             width: 100%;
                             height: 100%;
                             pointer-event(event) => {
+                                if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
+                                    root.focus-file-shortcuts();
+                                }
                                 if event.button == PointerEventButton.right && event.kind == PointerEventKind.down {
                                     background-context-menu.show({ x: self.mouse-x, y: self.mouse-y });
                                 }
@@ -284,7 +291,10 @@ export component MainWindow inherits Window {
                             entry: entry;
                             selected: entry.selected;
                             in-trash: root.is-trash;
-                            clicked(additive, range) => { root.entry-selected(index, additive, range); }
+                            clicked(additive, range) => {
+                                root.focus-file-shortcuts();
+                                root.entry-selected(index, additive, range);
+                            }
                             double-clicked => { root.entry-activated(index); }
                             context-action(action) => {
                                 if !entry.selected {
@@ -327,7 +337,10 @@ export component MainWindow inherits Window {
                                     entry: entry;
                                     selected: entry.selected;
                                     in-trash: root.is-trash;
-                                    clicked(additive, range) => { root.entry-selected(index, additive, range); }
+                                    clicked(additive, range) => {
+                                        root.focus-file-shortcuts();
+                                        root.entry-selected(index, additive, range);
+                                    }
                                     double-clicked => { root.entry-activated(index); }
                                     context-action(action) => {
                                         if !entry.selected {
