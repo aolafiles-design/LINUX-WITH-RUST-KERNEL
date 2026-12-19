@@ -1,0 +1,26 @@
+[package]
+name = "flowork-user-profile"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Flowork user identity gate built with Rust and Slint"
+
+[workspace]
+
+[dependencies]
+serde_json = "1.0"
+slint = { version = "=1.19.1", default-features = false, features = [
+    "compat-1-2",
+    "backend-winit",
+    "renderer-femtovg",
+    "std",
+] }
+
+[build-dependencies]
+slint-build = "=1.19.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

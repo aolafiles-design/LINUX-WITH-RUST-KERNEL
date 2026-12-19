@@ -187,8 +187,6 @@
   * **Universal Hybrid Bootloader:** Formatted with `xorriso` hybrid MBR `0x83` partition patching, making the ISO directly bootable on both modern UEFI systems and legacy BIOS machines.
   * **Instant Flashdisk Installer Creation:** Flash directly to any plugged USB drive via `dd if=... of=/dev/sdX bs=4M conv=fsync oflag=direct` without third-party flashing utilities.
 
-For the source-based kernel and ISO build workflow, see [BUILDING.md](BUILDING.md). The ISO builder captures a configured Flowork OS host; it is not a clean-host root filesystem builder.
-
 ---
 
 ## 🏛️ Architectural Overview: The 13 Sovereign Pillars

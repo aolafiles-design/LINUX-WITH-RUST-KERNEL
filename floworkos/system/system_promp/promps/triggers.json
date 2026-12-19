@@ -738,7 +738,7 @@
     {
       "id": "curved_optical_glass_muelle_dock",
       "file": "triggers/curved_optical_glass_muelle_dock.md",
-      "rule": "Triggered when styling, configuring, or engineering Flowork OS desktop interfaces, alerts, dialogs, sidebars, Flowork Files, or dock launch effects.",
+      "rule": "Triggered when styling, configuring, or engineering Flowork OS desktop interfaces, alerts, dialogs, sidebars, Nemo file manager, or dock launch effects.",
       "condition": "hasKeywords([\"curved_glass\", \"optical_glass\", \"muelle\", \"muelle_dock\", \"launch_effect\", \"dialog_glass\", \"thin_glass\", \"melengkung\", \"transparan tipis\", \"kaca tipis\"]) || promptContains([\"transparan dan melengkung\", \"transparan tipis\", \"efek aplikasi dibuka\", \"muelle dock\", \"curved glass\"])"
     },
     {

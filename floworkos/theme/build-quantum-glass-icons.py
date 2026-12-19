@@ -317,7 +317,7 @@ for key, badge_svg in BADGES.items():
 # 2. Bespoke Application Icons (Pure Optical Crystal Glass & Fluid Capsule Standards)
 APPS_SVGS = {}
 
-# Flowork Files: Pure Optical Crystal Glass Vault
+# File Manager / Nemo: Pure Optical Crystal Glass Vault
 APPS_SVGS["system-file-manager"] = make_folder_svg("""<polygon points="0,-26 22,-13 22,13 0,26 -22,13 -22,-13" fill="rgba(0, 255, 102, 0.2)" stroke="#00ff66" stroke-width="3.0"/><polygon points="0,-14 12,0 0,14 -12,0" fill="#ffffff"/><circle cx="0" cy="0" r="4" fill="#00ff66"/>""")
 
 # App Grid / Launchpad: Sovereign 9-Node Crystal Matrix
@@ -566,7 +566,7 @@ ACTIONS_SVGS = {
 
 # App Aliases
 APP_ALIASES = {
-    "system-file-manager": ["system-file-manager", "flowork-files", "file-manager"],
+    "system-file-manager": ["system-file-manager", "nemo", "org.gnome.Nautilus", "file-manager", "thunar"],
     "view-app-grid": ["view-app-grid", "flowork-launchpad", "xfce4-appfinder", "gnome-applications"],
     "preferences-system": ["preferences-system", "flowork-settings", "xfce4-settings", "preferences-desktop"],
     "accessories-screenshot": ["accessories-screenshot", "flowork-screenshot", "org.gnome.Screenshot"],

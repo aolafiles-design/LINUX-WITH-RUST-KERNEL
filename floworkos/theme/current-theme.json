@@ -1,7 +1,7 @@
 {
   "id": "matrix-razor",
   "name": "Matrix Razor (Flowork Accent)",
-  "description": "Flowork accent colors for native Slint surfaces and the Dock.",
+  "description": "Flowork accent colors for the Dock; GTK applications use the stock Adwaita-dark theme.",
   "accent_color": "#00ff66",
   "secondary_color": "#00f2fe",
   "accent_rgb": [
@@ -14,6 +14,7 @@
     242,
     254
   ],
+  "gtk_theme": "Adwaita-dark",
   "icon_theme": "Flowork-Quantum-Glass",
-  "timestamp": "2026-11-27T06:06:31.345159"
+  "timestamp": "2026-12-19T02:34:08.551633"
 }

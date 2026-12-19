@@ -491,6 +491,31 @@ check_prerequisites() {
         return 1
     fi
 
+    local profile_app="${FLOWORK_ROOT}/apps/flowork-user-profile"
+    local profile_binary="${FLOWORK_ROOT}/bin/flowork-user-profile"
+    if [ -x "$profile_binary" ] \
+        && file "$profile_binary" | grep -q "ELF 64-bit LSB" \
+        && [ -f "${profile_app}/Cargo.toml" ] \
+        && [ -f "${profile_app}/Cargo.lock" ] \
+        && [ -f "${profile_app}/build.sh" ] \
+        && [ -f "${profile_app}/build.rs" ] \
+        && [ -f "${profile_app}/src/main.rs" ] \
+        && [ -f "${profile_app}/ui/main.slint" ] \
+        && grep -Fq 'backend-winit' "${profile_app}/Cargo.toml" \
+        && grep -Fq 'renderer-femtovg' "${profile_app}/Cargo.toml" \
+        && ! grep -Eiq 'gtk|gdk|webkit|pygobject' "${profile_app}/Cargo.toml" "${profile_app}/Cargo.lock" \
+        && ! env -u LD_PRELOAD ldd "$profile_binary" 2>&1 | grep -Eiq 'libgtk|libgdk' \
+        && grep -Fq 'flowork-user-profile" --check-autostart' "${FLOWORK_ROOT}/session/flowork-session.sh"; then
+        if env -u LD_PRELOAD ldd "$profile_binary" 2>&1 | grep -q "not found"; then
+            echo "│ [✗] Flowork User Profile binary has missing shared libraries!"
+            return 1
+        fi
+        echo "│ [✓] GTK-free Rust/Slint User Profile and session gate : OK"
+    else
+        echo "│ [✗] Flowork User Profile Rust/Slint build or session integration missing!"
+        return 1
+    fi
+
     local removed_app
     for removed_app in \
         app-manager \

@@ -1,0 +1,129 @@
+export component UserProfileWindow inherits Window {
+    title: "Flowork OS — Sovereign User Identity";
+    preferred-width: 520px;
+    preferred-height: 390px;
+    min-width: 460px;
+    min-height: 360px;
+    background: #07111d;
+
+    in-out property <string> full-name: "";
+    in-out property <string> birth-date: "";
+    in-out property <string> error-message: "";
+    in property <bool> mandatory: false;
+    callback save-requested();
+
+    Rectangle {
+        x: 12px;
+        y: 12px;
+        width: parent.width - 24px;
+        height: parent.height - 24px;
+        border-radius: 20px;
+        border-width: 1px;
+        border-color: #00f2fe55;
+        background: #0c1928;
+
+        VerticalLayout {
+            padding: 26px;
+            spacing: 12px;
+
+            Text {
+                text: "SOVEREIGN USER IDENTITY";
+                color: #00ff66;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+            Text {
+                text: "Isi nama lengkap dan tanggal lahir agar Mr. Flow mengenali identitasmu secara otomatis.";
+                color: #b8d4e3;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+
+            Text {
+                text: "Nama Lengkap";
+                color: #e2f1f8;
+                font-size: 12px;
+                font-weight: 650;
+            }
+
+            Rectangle {
+                height: 40px;
+                border-radius: 8px;
+                border-width: 1px;
+                border-color: #00f2fe66;
+                background: #0a1624;
+
+                TextInput {
+                    x: 10px;
+                    width: parent.width - 20px;
+                    height: parent.height;
+                    text <=> root.full-name;
+                    color: #ffffff;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                }
+            }
+
+            Text {
+                text: "Tanggal Lahir Lengkap (DD-MM-YYYY)";
+                color: #e2f1f8;
+                font-size: 12px;
+                font-weight: 650;
+            }
+
+            Rectangle {
+                height: 40px;
+                border-radius: 8px;
+                border-width: 1px;
+                border-color: #00f2fe66;
+                background: #0a1624;
+
+                TextInput {
+                    x: 10px;
+                    width: parent.width - 20px;
+                    height: parent.height;
+                    text <=> root.birth-date;
+                    color: #ffffff;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                    accepted => { root.save-requested(); }
+                }
+            }
+
+            Text {
+                text: root.error-message != "" ? root.error-message :
+                    root.mandatory ? "Profil wajib dilengkapi sebelum melanjutkan." : "";
+                color: root.error-message != "" ? #ff6b6b : #92a9ba;
+                font-size: 11px;
+                wrap: word-wrap;
+            }
+
+            Rectangle { vertical-stretch: 1; background: transparent; }
+
+            HorizontalLayout {
+                Rectangle { horizontal-stretch: 1; background: transparent; }
+
+                Rectangle {
+                    width: 168px;
+                    height: 42px;
+                    border-radius: 10px;
+                    background: #00d978;
+
+                    Text {
+                        text: "Simpan Identitas";
+                        color: #04120d;
+                        font-size: 13px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        clicked => { root.save-requested(); }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -16,7 +16,7 @@
       "failover_target": "9router",
       "fallback_model": "gemini-3.8-flash-high",
       "max_retries": 3,
-      "model": "gemini-3.8-flash-high",
+      "model": "gemini-3.8-flash-tiered",
       "type": "google_oauth_pool"
     },
     "ollama": {

@@ -7,6 +7,6 @@
   "max_accounts": 50,
   "offline_resilience": false,
   "port": 9099,
-  "single_model_lock": "gemini-3.8-flash-high",
+  "single_model_lock": "gemini-3.8-flash-tiered",
   "token_refresh_margin_sec": 300
 }

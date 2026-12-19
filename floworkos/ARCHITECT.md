@@ -24,7 +24,7 @@
 ### The Five Invariant Doctrines
 1. **Zero-Trust Sovereign Independence**: Flowork OS relies on no proprietary external ecosystems, third-party corporate preambles, or unverified upstream telemetry.
 2. **Radical Non-Dualism**: *"Flowork is Linux. Linux applications are Flowork applications."* Every standard Linux binary, desktop protocol, and POSIX primitive is a native Flowork asset.
-3. **Legacy Desktop Removal (In Progress)**: Flowork is moving to its bespoke Slint desktop; Cinnamon and GNOME shell themes are retired, while GTK-backed applications and XFCE/LightDM infrastructure remain until tested replacements are ready.
+3. **Legacy Desktop Removal (In Progress)**: Flowork is moving to its bespoke Slint desktop; Cinnamon and GNOME shell themes are retired, and the user identity gate now uses Rust/Slint. Remaining GTK-backed applications and XFCE/LightDM infrastructure must be replaced before GTK can be removed.
 4. **Empirical Verification (Exit Code 0)**: Every system assertion, tool invocation, and build artifact must be backed by reproducible terminal evidence with Exit Code 0.
 5. **Sacred Code Locks (`@lock` & `@freez`)**: Invariant configuration files and security boundaries marked with protection tags remain strictly immutable.
 
@@ -38,7 +38,7 @@ Flowork OS operates as a unified vertical architecture spanning from bare-metal 
 graph TD
     subgraph Layer5["Layer 5: Sovereign UI & Desktop Shell"]
         UI_WM["Slint Shell + X11 transition (xfwm4; flowork-wm experimental)"]
-        UI_FILES["Flowork Files (Rust/Slint file manager)"]
+        UI_NEMO["Nemo File Manager (12 Pinned Sovereign Bookmarks)"]
         UI_HUD["Alacritty Glass HUD, Plank Dock, Launchpad & Companion Sidebar"]
     end
 
@@ -163,7 +163,7 @@ graph TD
 
 ## 4. The 12 Canonical Sovereign Pillars (Detailed Specifications)
 
-Flowork OS organizes all agent and desktop resources into **12 modular pillars** exposed through Flowork Files alongside `README.md` and `ARCHITECT.md` (**14 canonical docs** referenced by `00_preamble.md`):
+Flowork OS organizes all agent and desktop resources into **12 modular, bookmarked pillars** pinned in Nemo (`/etc/skel/.config/gtk-3.0/bookmarks`) alongside `README.md` and `ARCHITECT.md` (**14 canonical docs** referenced by `00_preamble.md`):
 
 ```text
 /opt/floworkos/
@@ -309,7 +309,7 @@ Flowork OS enforces a transparent overlay standard ([glass_hud_spec.md](file:///
                                     │
 ┌───────────────────────────────────▼────────────────────────────────────┐
 │                   FLOWORK SOVEREIGN DESKTOP SHELL                      │
-│ flowork-wm Compositor | Quantum Glass HUD | Plank | Flowork Files     │
+│   flowork-wm Compositor | Quantum Glass HUD | Plank | Nemo 12 Vault    │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 

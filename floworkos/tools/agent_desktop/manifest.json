@@ -60,7 +60,7 @@
       },
       "app": {
         "type": "string",
-        "description": "Optional application name to scope snapshot or launch (e.g. 'chrome', 'flowork-files', 'terminal')."
+        "description": "Optional application name to scope snapshot or launch (e.g. 'chrome', 'nemo', 'terminal')."
       },
       "window_id": {
         "type": "string",

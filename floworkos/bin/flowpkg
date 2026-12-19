@@ -510,7 +510,7 @@ def resolve_remix_target(target):
                     "desktop_file": comp["desktop"] if os.path.exists(comp.get("desktop", "")) else None,
                 }
 
-    # 3. System / XDG Desktop Entry fallback (code, google-chrome, Flowork Files, etc.)
+    # 3. System / XDG Desktop Entry fallback (code, google-chrome, nemo, etc.)
     desktop_candidates = []
     for base_dir in (APPS_DIR, os.path.expanduser("~/.local/share/applications"), SYSTEM_APPLICATIONS):
         for cand in candidates:
