@@ -1,15 +1,15 @@
 {
   "format_version": "1.1",
-  "generated_at": "2026-12-18T20:35:11Z",
+  "generated_at": "2026-12-19T00:02:47Z",
   "version": "1.0.0",
-  "manifest_id": "edbdbb129da695ffe770870a918d22e634c1ccea513248f15b221dda308c59aa",
-  "commit": "a6062442bfa767077c9c05c0e081d083dbf488e4",
+  "manifest_id": "e641ec4c22cadbb2df578866c5d6b2095034b58179ac2016d7611e5e512a272d",
+  "commit": "221b1f1719a515351a5d07205be3121161421b4c",
   "branch": "main",
   "repository": "https://github.com/flowork-os/AI-Operating-System-AI-OS-.git",
   "raw_base_url": "https://raw.githubusercontent.com/flowork-os/AI-Operating-System-AI-OS-/main",
   "total_files": 656,
   "total_symlinks": 3,
-  "total_bytes": 77058653,
+  "total_bytes": 77058877,
   "files": {
     "system/environment": {
       "sha256": "3d88795b8d42b87bbbf91f8d30dae43b6db9ecd4b1eb93a883062352c902ff5d",
@@ -120,8 +120,8 @@
       "target": "/opt/floworkos/system/system_promp/README.md"
     },
     "system/system_promp/triggers.json": {
-      "sha256": "d15fa2b85bee0432da908e0f6389156107badf41b0ddee5ceabaf69fb0754103",
-      "size": 65808,
+      "sha256": "873df25cda91cff9c90a51f53615dcb937a825c7578885921a26a8dcf3840491",
+      "size": 65797,
       "mode": "664",
       "target": "/opt/floworkos/system/system_promp/triggers.json"
     },
@@ -156,8 +156,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/00_preamble.md"
     },
     "system/system_promp/promps/triggers.json": {
-      "sha256": "297b383a25cd926ed25f158d02a4de9365ca7eb1cdd9c4bbdd14eeb349e1b993",
-      "size": 75370,
+      "sha256": "c87fabeab81b703415c7cf3c68fbc8723d6ceaf629ba0906b41f77c851e19d0c",
+      "size": 75359,
       "mode": "664",
       "target": "/opt/floworkos/system/system_promp/promps/triggers.json"
     },
@@ -1512,8 +1512,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/gemini_protobuf_struct_tool_response.md"
     },
     "system/system_promp/promps/triggers/connector_rotation_and_sse_timeouts.md": {
-      "sha256": "5b3d233d4d01c6a3c8c803aa66b48ecad2f91c1a131e09211fd95ea54fb4ca05",
-      "size": 1609,
+      "sha256": "ac6094865c5fabf6dc80bf7d644929033f675ce8e2968146316781689af71591",
+      "size": 1635,
       "mode": "644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/connector_rotation_and_sse_timeouts.md"
     },
@@ -1530,8 +1530,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/github_update_advisor.md"
     },
     "system/system_promp/promps/triggers/connector_dynamic_model_selector.md": {
-      "sha256": "c8d4bc5ab0e65573505cde5d48d0e59aaff1a1dfa82f24a95c78ae4be0ab3812",
-      "size": 1706,
+      "sha256": "cedbbc1005d867b3e610469e04fbe1b6caa699df20eac728e52b2d199e73a060",
+      "size": 1470,
       "mode": "644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/connector_dynamic_model_selector.md"
     },
@@ -3582,8 +3582,8 @@
       "target": "/opt/floworkos/iso-builder/sanitize-desktop-profile.py"
     },
     "iso-builder/build-live-iso.sh": {
-      "sha256": "47f755906c664312b3dd8283e593a57a3e939cac0269b7982f6e9bf3bb539137",
-      "size": 87090,
+      "sha256": "8f9ab83584ff8219cd395c2161732eebf79e9c669f5a1bbefada0d39d7a5ea3c",
+      "size": 87546,
       "mode": "775",
       "target": "/opt/floworkos/iso-builder/build-live-iso.sh"
     },
