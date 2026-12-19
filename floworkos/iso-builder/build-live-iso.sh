@@ -238,7 +238,7 @@ check_prerequisites() {
     local scene_ready=1
     if [ ! -f "$spatial_scene" ] \
         || ! grep -Fq 'folder-selected(string)' "$spatial_scene" \
-        || ! grep -Fq 'background: @radial-gradient(circle, #26366b 0%, #1c2856 48%, #111a3d 100%)' "$app_window" \
+        || ! grep -Fq 'background: @radial-gradient(circle, #172858 0%, #111b40 34%, #0c1020 70%, #0d0d0f 100%)' "$app_window" \
         || grep -Fq '@image-url("../wallpaper/flowork.jpeg")' "$app_window" \
         || ! grep -Fq 'open-folder-requested(string)' "$app_window" \
         || ! grep -Fq 'PathBuf::from("/opt/floworkos/apps")' "$slint_main" \

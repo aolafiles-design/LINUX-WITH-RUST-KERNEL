@@ -29,7 +29,7 @@ ALPHA_THRESHOLD = 8
 def create_sticker_glow(image: Image.Image, output_path: Path) -> None:
     alpha = image.getchannel("A")
     silhouette = alpha.point(lambda value: 255 if value >= 24 else 0)
-    expanded = silhouette.filter(ImageFilter.MaxFilter(5))
+    expanded = silhouette.filter(ImageFilter.MaxFilter(7))
 
     def tinted_layer(mask: Image.Image, color: tuple[int, int, int], strength: int) -> Image.Image:
         layer_alpha = mask.point(lambda value: value * strength // 255)
@@ -38,14 +38,14 @@ def create_sticker_glow(image: Image.Image, output_path: Path) -> None:
         return layer
 
     outline = ImageChops.subtract(expanded, silhouette)
-    glow_mask = outline.filter(ImageFilter.GaussianBlur(8))
-    shadow_mask = outline.filter(ImageFilter.GaussianBlur(4))
+    glow_mask = outline.filter(ImageFilter.GaussianBlur(12))
+    shadow_mask = outline.filter(ImageFilter.GaussianBlur(7))
     shadow_offset = Image.new("L", image.size)
     shadow_offset.paste(shadow_mask, (0, 3))
 
-    glow = tinted_layer(glow_mask, (123, 134, 220), 68)
-    shadow = tinted_layer(shadow_offset, (24, 29, 66), 72)
-    sticker_edge = tinted_layer(outline, (194, 202, 238), 92)
+    glow = tinted_layer(glow_mask, (103, 116, 194), 46)
+    shadow = tinted_layer(shadow_offset, (18, 24, 56), 42)
+    sticker_edge = tinted_layer(outline.filter(ImageFilter.GaussianBlur(2)), (159, 174, 225), 30)
     result = Image.new("RGBA", image.size)
     result.alpha_composite(shadow)
     result.alpha_composite(glow)
