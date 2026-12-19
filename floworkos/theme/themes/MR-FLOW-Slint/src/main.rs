@@ -1385,22 +1385,22 @@ fn router_api_request(path: &str, body: Option<&str>) -> Result<Value, String> {
     let output = command
         .arg(&url)
         .output()
-        .map_err(|error| format!("Could not contact the MrFlow Router: {error}"))?;
+        .map_err(|error| format!("Could not contact the Connector: {error}"))?;
     if !output.status.success() {
         let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
         return Err(if detail.is_empty() {
-            format!("MrFlow Router request failed ({})", output.status)
+            format!("Connector request failed ({})", output.status)
         } else {
-            format!("MrFlow Router request failed: {detail}")
+            format!("Connector request failed: {detail}")
         });
     }
     let response: Value = serde_json::from_slice(&output.stdout)
-        .map_err(|error| format!("MrFlow Router returned invalid JSON: {error}"))?;
+        .map_err(|error| format!("Connector returned invalid JSON: {error}"))?;
     if response.get("success") == Some(&Value::Bool(false)) {
         return Err(response
             .get("error")
             .and_then(Value::as_str)
-            .unwrap_or("MrFlow Router rejected the request.")
+            .unwrap_or("Connector rejected the request.")
             .to_string());
     }
     Ok(response)
@@ -1472,7 +1472,7 @@ fn handle_router_action(action: &str) -> Result<String, String> {
         "dashboard" => launch_router_action(
             "/opt/floworkos/connector/bin/mrflow-router",
             &[],
-            "Router Dashboard",
+            "Connector Dashboard",
         ),
         "cli" => launch_router_action("/usr/local/bin/mrflow-terminal", &[], "MrFlow CLI"),
         "sidebar" => launch_router_action(
@@ -1480,7 +1480,7 @@ fn handle_router_action(action: &str) -> Result<String, String> {
             &["toggle"],
             "MrFlow Sidebar",
         ),
-        _ => Err(format!("Unknown MrFlow Router action: {action}")),
+        _ => Err(format!("Unknown Connector action: {action}")),
     }
 }
 
@@ -2986,7 +2986,7 @@ fn main() -> Result<(), slint::PlatformError> {
             match result {
                 Ok(status) => controls.set_router_status(status.into()),
                 Err(error) => {
-                    eprintln!("[mr-flow-shell] MrFlow Router: {error}");
+                    eprintln!("[mr-flow-shell] Connector: {error}");
                     controls.set_router_status(format!("ERROR · {error}").into());
                 }
             }

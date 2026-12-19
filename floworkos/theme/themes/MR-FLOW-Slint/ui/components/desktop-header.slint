@@ -603,7 +603,7 @@ export component DesktopHeader inherits Window {
 
         HeaderIconButton {
             glyph: "router";
-            description: "MrFlow Router";
+            description: "Connector";
             tooltip-below: true;
             clicked => { root.quick-control-requested("router"); }
         }
@@ -664,7 +664,7 @@ export component QuickControlsPanel inherits Window {
     in-out property <float> contrast-level: 50;
     in-out property <bool> volume-muted: false;
     in-out property <bool> wifi-enabled: true;
-    in-out property <string> router-status: "Checking router...";
+    in-out property <string> router-status: "Checking Connector...";
     in property <[DesktopWindowEntry]> windows: [];
     in-out property <float> entrance-progress: 1;
     animate entrance-progress { duration: 260ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
@@ -885,7 +885,7 @@ export component QuickControlsPanel inherits Window {
             spacing: 7px;
 
             Text {
-                text: "MrFlow Router";
+                text: "Connector";
                 color: Theme.text-primary;
                 font-family: Theme.font-body;
                 font-size: 15px;
