@@ -440,16 +440,16 @@ check_prerequisites() {
         echo "│ [✗] Legacy GNOME/Cinnamon launchers remain in packaged application sources:"
         printf '%s\n' "$legacy_source_launchers" | sed 's/^/│     /'
         return 1
-    elif [ -n "$legacy_desktop_packages" ]; then
-        echo "│ [✗] Cinnamon/GNOME/GTK/XFCE/LightDM packages would be included in the live image:"
+    elif [ -n "$legacy_desktop_packages" ] || [ -n "$legacy_desktop_entries" ]; then
+        echo "│ [!] Transitional desktop packages/launchers remain and will be included in the live image:"
         printf '%s\n' "$legacy_desktop_packages" | sed 's/^/│     /'
-        return 1
-    elif [ -n "$legacy_desktop_entries" ]; then
-        echo "│ [✗] Cinnamon/GNOME application launchers would be included in the live image:"
-        printf '%s\n' "$legacy_desktop_entries" | sed 's/^/│     /'
-        return 1
+        if [ -n "$legacy_desktop_entries" ]; then
+            printf '%s\n' "$legacy_desktop_entries" | sed 's/^/│     /'
+        fi
+        echo "│ [!] Migration is pending; this is not a GTK-free image."
+    else
+        echo "│ [✓] Legacy desktop package and launcher inventory : None"
     fi
-    echo "│ [✓] Cinnamon, GNOME, GTK, XFCE, LightDM packages and legacy launchers excluded : OK"
 
     local removed_component
     for removed_component in \
