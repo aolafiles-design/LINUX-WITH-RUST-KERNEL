@@ -8,10 +8,11 @@ translucent Slint surfaces, a curved glass artwork frame, deeply rounded
 sidebar and file-list panes, pill-shaped toolbar controls, and a provided glass
 artwork background optimized to 1040x700 in
 `theme/themes/MR-FLOW-SLint/assets/scene-layers/Gemini_Generated_Image.png`. The
-grey matte around the glass frame is feather-masked to transparency, and the
-Slint content is placed over the artwork's measured frame bounds rather than
-drawing a second misaligned border. A subtle dark overlay keeps file labels
-readable while preserving the artwork. The glass
+grey matte around the glass frame is feather-masked to transparency, then the
+frame is cropped to fill the window instead of floating as a small image on a
+black canvas. Sidebar and file-list backplates are transparent so the artwork
+reads as one continuous glass surface; a dark whole-window tint keeps file
+labels readable without stacking separate boxes over the frame. The glass
 styling takes visual inspiration from
 [Glass Files — Interactive Folder by Daniss Godoy](https://www.figma.com/community/file/1711842850073823740/glass-files-interactive-folder),
 licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

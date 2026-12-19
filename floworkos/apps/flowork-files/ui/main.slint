@@ -182,18 +182,16 @@ export component MainWindow inherits Window {
     Rectangle {
         width: parent.width;
         height: parent.height;
-        background: #080b1628;
+        background: #080b1680;
     }
 
     Rectangle {
-        x: parent.width * 0.13846;
-        y: parent.height * 0.15857;
-        width: parent.width * 0.72404;
-        height: parent.height * 0.68714;
+        width: parent.width;
+        height: parent.height;
         background: transparent;
 
         VerticalLayout {
-            padding: 16px;
+            padding: 48px;
             spacing: 10px;
 
             HorizontalLayout {
@@ -263,10 +261,7 @@ export component MainWindow inherits Window {
 
                 Rectangle {
                     width: 170px;
-                    border-radius: 26px;
-                    background: #1a2038c7;
-                    border-width: 1px;
-                    border-color: #d9deff38;
+                    background: transparent;
 
                     Flickable {
                         width: parent.width;
@@ -406,16 +401,11 @@ export component MainWindow inherits Window {
 
                     Rectangle {
                         vertical-stretch: 1;
-                        border-radius: 26px;
-                        background: #111629c7;
-                        border-width: 1px;
-                        border-color: #d9deff38;
+                        background: transparent;
 
                         list-view := Flickable {
-                            x: 4px;
-                            y: 4px;
-                            width: parent.width - 8px;
-                            height: parent.height - 8px;
+                            width: parent.width;
+                            height: parent.height;
                             content-height: root.list-content-height * 1px;
 
                             VerticalLayout {
