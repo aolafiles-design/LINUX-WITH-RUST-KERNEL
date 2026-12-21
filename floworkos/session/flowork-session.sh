@@ -55,7 +55,9 @@ fi
 # Propagate the active display protocol to systemd user services. Importing
 # both display variables lets Slint select Wayland when a Wayland session exists
 # without changing the current X11 session's inherited DISPLAY.
-systemctl --user import-environment PATH DISPLAY WAYLAND_DISPLAY XDG_SESSION_TYPE XDG_RUNTIME_DIR XDG_CURRENT_DESKTOP FLOWORK_OS_ROOT LD_PRELOAD GTK_USE_PORTAL 2>/dev/null || true
+if ! systemctl --user import-environment PATH DISPLAY WAYLAND_DISPLAY XDG_SESSION_TYPE XDG_RUNTIME_DIR XDG_CURRENT_DESKTOP FLOWORK_OS_ROOT LD_PRELOAD GTK_USE_PORTAL 2>/dev/null; then
+  printf '[Flowork] Could not import session display variables into systemd user services; the Slint shell may not start.\n' >&2
+fi
 
 # Load Mr. Flow Sovereign Engine Configuration
 if [ -f "$FLOWORK_OS_ROOT/system/mrflow.env" ]; then

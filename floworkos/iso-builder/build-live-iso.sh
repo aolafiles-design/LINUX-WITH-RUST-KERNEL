@@ -443,12 +443,13 @@ check_prerequisites() {
         printf '%s\n' "$legacy_source_launchers" | sed 's/^/│     /'
         return 1
     elif [ -n "$legacy_desktop_packages" ] || [ -n "$legacy_desktop_entries" ]; then
-        echo "│ [!] Transitional desktop packages/launchers remain and will be included in the live image:"
+        echo "│ [✗] Transitional desktop packages/launchers remain and would be included in the live image:"
         printf '%s\n' "$legacy_desktop_packages" | sed 's/^/│     /'
         if [ -n "$legacy_desktop_entries" ]; then
             printf '%s\n' "$legacy_desktop_entries" | sed 's/^/│     /'
         fi
-        echo "│ [!] Migration is pending; this is not a GTK-free image."
+        echo "│ [✗] Refusing to build: migrate/remove these consumers before producing a GTK-free ISO."
+        return 1
     else
         echo "│ [✓] Legacy desktop package and launcher inventory : None"
     fi
