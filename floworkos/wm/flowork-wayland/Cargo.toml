@@ -1,0 +1,10 @@
+[package]
+name = "flowork-wayland-nested"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[dependencies]
+anvil = { git = "https://github.com/Smithay/smithay.git", rev = "ac5991ed2ac4280bf2af99003f21279dc7a9275f", default-features = false, features = ["winit", "egl"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }

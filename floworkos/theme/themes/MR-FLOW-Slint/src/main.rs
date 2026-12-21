@@ -6,9 +6,20 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 slint::include_modules!();
+
+static DESKTOP_WIDTH: AtomicU32 = AtomicU32::new(0);
+static DESKTOP_HEIGHT: AtomicU32 = AtomicU32::new(0);
+
+fn update_desktop_size(width: u32, height: u32) {
+    if width > 0 && height > 0 {
+        DESKTOP_WIDTH.store(width, Ordering::Relaxed);
+        DESKTOP_HEIGHT.store(height, Ordering::Relaxed);
+    }
+}
 
 fn parse_theme_color(value: &str) -> Result<slint::Color, String> {
     let hex = value
@@ -1219,39 +1230,13 @@ fn window_id_for_title(title: &str) -> Result<Option<String>, String> {
     Ok(window_id_by_title(&windows, std::process::id(), title).map(str::to_string))
 }
 
-fn desktop_size_from_listing(desktops: &str) -> Option<(u32, u32)> {
-    let parsed = desktops.lines().filter_map(|line| {
-        let fields = line.split_whitespace().collect::<Vec<_>>();
-        let geometry_index = fields.iter().position(|field| *field == "DG:")?;
-        let geometry = fields.get(geometry_index + 1)?;
-        let (width, height) = geometry.split_once('x')?;
-        let size = (width.parse().ok()?, height.parse().ok()?);
-        Some((fields.get(1).is_some_and(|field| *field == "*"), size))
-    });
-
-    let mut first = None;
-    for (is_active, size) in parsed {
-        if is_active {
-            return Some(size);
-        }
-        first.get_or_insert(size);
-    }
-    first
-}
-
 fn current_desktop_size() -> Result<(u32, u32), String> {
-    let output = Command::new("wmctrl")
-        .arg("-d")
-        .output()
-        .map_err(|error| format!("Could not inspect desktop dimensions: {error}"))?;
-    if !output.status.success() {
-        return Err(format!(
-            "wmctrl could not inspect desktop dimensions: {}",
-            output.status
-        ));
+    let width = DESKTOP_WIDTH.load(Ordering::Relaxed);
+    let height = DESKTOP_HEIGHT.load(Ordering::Relaxed);
+    if width == 0 || height == 0 {
+        return Err("Slint has not reported a valid desktop window size".to_string());
     }
-    desktop_size_from_listing(&String::from_utf8_lossy(&output.stdout))
-        .ok_or_else(|| "wmctrl did not report valid desktop dimensions".to_string())
+    Ok((width, height))
 }
 
 fn set_window_above(window_id: &str) -> Result<(), String> {
@@ -2750,6 +2735,8 @@ fn main() -> Result<(), slint::PlatformError> {
     apply_saved_accent!(app, saved_accent);
     app.window().set_maximized(true);
     app.window().show()?;
+    let app_size = app.window().size();
+    update_desktop_size(app_size.width, app_size.height);
 
     let header = DesktopHeader::new()?;
     apply_saved_accent!(header, saved_accent);
@@ -2987,13 +2974,9 @@ fn main() -> Result<(), slint::PlatformError> {
             menu_weak_panel.upgrade(),
         ) {
             let desktop_size = desktop.window().size();
-            let (desktop_width, desktop_height) = match current_desktop_size() {
-                Ok(size) => size,
-                Err(error) => {
-                    eprintln!("[mr-flow-shell] {error}");
-                    (desktop_size.width, desktop_size.height)
-                }
-            };
+            update_desktop_size(desktop_size.width, desktop_size.height);
+            let (desktop_width, desktop_height) =
+                (desktop_size.width, desktop_size.height);
             let panel_size = ui.window().size();
             if panel_size.width != desktop_width || panel_size.height != 56 {
                 ui.window()
@@ -4450,6 +4433,12 @@ mod tests {
     }
 
     #[test]
+    fn desktop_size_uses_the_slint_window_dimensions() {
+        update_desktop_size(1920, 1080);
+        assert_eq!(current_desktop_size().unwrap(), (1920, 1080));
+    }
+
+    #[test]
     fn icon_lookup_candidates_prefer_vector_icons() {
         let candidates = icon_file_candidates(Path::new("/icons/apps"), "sample-app");
         assert_eq!(
@@ -4555,16 +4544,6 @@ mod tests {
         assert!(is_external_window_id(windows, 4321, "0x00000010"));
         assert!(!is_external_window_id(windows, 4321, "0x00000020"));
         assert!(!is_external_window_id(windows, 9999, "0x00000030"));
-    }
-
-    #[test]
-    fn desktop_dimensions_prefer_active_workspace() {
-        let desktops = concat!(
-            "0  - DG: 1920x1080 VP: N/A WA: 0,0 1920x1080 Workspace 1\n",
-            "1  * DG: 2560x1080 VP: 0,0 WA: 0,56 2560x1024 Workspace 2\n",
-        );
-        assert_eq!(desktop_size_from_listing(desktops), Some((2560, 1080)));
-        assert_eq!(desktop_size_from_listing("no desktop information"), None);
     }
 
     #[test]

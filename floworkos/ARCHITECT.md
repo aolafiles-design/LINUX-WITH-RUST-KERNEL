@@ -272,13 +272,17 @@ Flowork OS utilizes high-speed local communication fabrics across kernel, daemon
 The Slint shell user service inherits the display environment imported by the
 session runner instead of forcing `DISPLAY=:0`; the runner imports both
 `DISPLAY` and `WAYLAND_DISPLAY` plus the session/runtime identifiers so Slint
-can select the active backend. This is Wayland-enabling plumbing only: the
-production login and window-management path still uses LightDM, X11, and
-XFCE/Xfwm4. Smithay compositor, input/output management, and a native login
-manager are not yet implemented or enabled. Keep the existing X11 session as
-the default until a Smithay-based nested session, hardware session recovery,
-application compatibility, and ISO boot have all been verified. The ISO
-preflight rejects regressions that hard-code the Slint shell to X11.
+can select the active backend. Desktop geometry now comes from the maximized
+Slint window rather than `wmctrl`. A nested integration prototype runs the
+upstream Smithay Anvil Winit compositor in a private runtime directory and can
+launch the Slint shell with `DISPLAY` unset; it is not Flowork's compositor,
+and X11/EWMH window/workspace controls are not migrated yet. Production login
+and window management still use LightDM, X11, and XFCE/Xfwm4. Smithay hardware
+output/input management and a native login manager are not implemented or
+enabled. Keep the existing X11 session as the default until Flowork's own
+Smithay compositor, hardware session recovery, application compatibility, and
+ISO boot have all been verified. The ISO preflight rejects regressions that
+hard-code the Slint shell to X11.
 
 ### Chrome Bookmark Backup
 
