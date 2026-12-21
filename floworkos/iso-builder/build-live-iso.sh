@@ -422,6 +422,14 @@ check_prerequisites() {
             | grep -Ei 'cinnamon|gnome|gtk|lightdm|slick-greeter|xfce4|file-roller|baobab|eog|evince|python3-gi|zenity|yelp|libadwaita' \
             | sort -u || true
     )"
+    local portal_config="${FLOWORK_ROOT}/system/xdg-desktop-portal/flowork-portals.conf"
+    if [ -r "$portal_config" ] \
+        && grep -Eq '^[[:space:]]*default[[:space:]]*=[[:space:]]*gtk([[:space:]]|$)|^[[:space:]]*org\.freedesktop\.impl\.portal\.FileChooser[[:space:]]*=.*(^|[;[:space:]])gtk([;[:space:]]|$)' "$portal_config"; then
+        if [ -n "$legacy_desktop_packages" ]; then
+            legacy_desktop_packages+=$'\n'
+        fi
+        legacy_desktop_packages+="Flowork portal GTK backend configuration"
+    fi
     local legacy_desktop_entries
     legacy_desktop_entries="$(
         find /usr/share/applications /usr/local/share/applications \
