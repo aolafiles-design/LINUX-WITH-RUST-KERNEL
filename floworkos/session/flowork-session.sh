@@ -52,8 +52,10 @@ if [ -f "/usr/lib/x86_64-linux-gnu/libflowork-glass.so" ]; then
   export LD_PRELOAD="/usr/lib/x86_64-linux-gnu/libflowork-glass.so${LD_PRELOAD:+:$LD_PRELOAD}"
 fi
 
-# Propagate environment to systemd user session so all services inherit PATH & display vars
-systemctl --user import-environment PATH DISPLAY XDG_CURRENT_DESKTOP FLOWORK_OS_ROOT LD_PRELOAD GTK_USE_PORTAL 2>/dev/null || true
+# Propagate the active display protocol to systemd user services. Importing
+# both display variables lets Slint select Wayland when a Wayland session exists
+# without changing the current X11 session's inherited DISPLAY.
+systemctl --user import-environment PATH DISPLAY WAYLAND_DISPLAY XDG_SESSION_TYPE XDG_RUNTIME_DIR XDG_CURRENT_DESKTOP FLOWORK_OS_ROOT LD_PRELOAD GTK_USE_PORTAL 2>/dev/null || true
 
 # Load Mr. Flow Sovereign Engine Configuration
 if [ -f "$FLOWORK_OS_ROOT/system/mrflow.env" ]; then

@@ -3,7 +3,6 @@ Description=MR. FLOW Slint Desktop Shell
 After=default.target flowork-compositor.service
 
 [Service]
-Environment=DISPLAY=:0
 Environment=XDG_CURRENT_DESKTOP=Flowork
 Environment=PATH=/opt/floworkos/bin:%h/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ExecStart=/opt/floworkos/theme/themes/MR-FLOW-Slint/mr-flow-shell
