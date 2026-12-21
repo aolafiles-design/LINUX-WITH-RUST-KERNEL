@@ -272,7 +272,7 @@
     {
       "id": "dock_responsive_centering",
       "file": "triggers/dock_responsive_centering.md",
-      "rule": "Triggered when configuring or styling bottom taskbar, plank dock, monitor resolution changes, display hotplug, or companion sidebar workspace struts.",
+      "rule": "Triggered when configuring or styling the native Slint panel, display geometry, display hotplug, or companion sidebar workspace struts.",
       "condition": "hasKeywords([\"plank\", \"dock\", \"taskbar\", \"center\", \"centering\", \"responsive\", \"strut\", \"monitor\", \"resolution\", \"display_sync\", \"items_alignment\"])"
     },
     {
@@ -608,7 +608,7 @@
     {
       "id": "dock_windowing_integrity",
       "file": "triggers/dock_windowing_integrity.md",
-      "rule": "Triggered when managing desktop docks, Plank autostart, window managers, APK hardware frames, or compositor visual effects.",
+      "rule": "Triggered when managing the Slint desktop panel, legacy dock autostart, window managers, APK hardware frames, or compositor visual effects.",
       "condition": "hasKeywords([\"dock\", \"muelle\", \"plank\", \"window\", \"apk_window\", \"genie\", \"compositor\", \"picom\", \"drag_drop\", \"context_menu\"]) || promptContains([\"dock\", \"muelle\", \"plank\", \"tumpang tindih\", \"drag\", \"klik kanan\", \"apk\", \"melolo\", \"genie\", \"blur\"])"
     },
     {

@@ -1,19 +1,12 @@
-# [FLOWORK SOVEREIGN RESPONSIVE DOCK CENTERING DIRECTIVE]
+# Slint Desktop Panel Layout
 
-## 1. Context & Activation Scope
-Active when configuring, troubleshooting, or styling the desktop task dock (Plank), bottom taskbar, monitor resolution changes, display hotplug events, or companion sidebar workspace struts.
+## Scope
+Use this guidance when adjusting the native MR-FLOW Slint header/panel, display geometry, or companion sidebar workspace struts.
 
-## 2. Mandatory Behavioral Invariants
-- **Dynamic Monitor Binding:** Dock MUST bind dynamically to the active X11 monitor plug name (`monitor` setting via `xrandr`), never hardcoded or left to arbitrary workarea defaults.
-- **Physical Center Invariant (Zero Offset):** Plank window spans the full physical display geometry and natively centers items when `alignment='center'` and `items-alignment='center'`. The `offset` setting MUST strictly remain `0%` so the dock stays locked at the true physical monitor center without asymmetrical drift.
-- **Responsive Icon Scaling:** Dynamically scale `icon-size`:
-  - 4K UHD (W >= 3840): `56px`
-  - Ultrawide/QHD/1080p (W >= 1920): `48px`
-  - Mid-tier (W >= 1600): `44px`
-  - Compact/Laptop (W <= 1366): `40px`
-- **Sovereign Daemon Sync:** Execute `/opt/floworkos/theme/flowork-dock-responsive.py --sync` upon boot, and run `--daemon` to reactively track display events.
+## Requirements
+- Make panel layout and monitor behavior changes in the Slint UI and its Rust shell integration; do not add Plank, `gsettings` dock settings, or a Plank synchronization daemon.
+- Keep monitor geometry dynamic and avoid hardcoded output names.
+- Preserve the panel's position when the companion sidebar resizes.
+- Verify layout changes with the Slint shell's existing tests or a session-level check where available.
 
-## 3. Strict Prohibitions
-- NEVER hardcode monitor output names (e.g. `None-1`, `eDP-1`) in persistent dotfiles.
-- NEVER allow right sidebar resize to push bottom dock off physical center.
-- NEVER push changes to remote git repositories without operator QC clearance.
+Plank and its responsive daemon have been removed. Do not restore them as a compatibility fix.

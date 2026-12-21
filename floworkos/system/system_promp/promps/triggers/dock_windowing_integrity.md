@@ -1,10 +1,10 @@
 # DOCK AND WINDOWING SYSTEM INTEGRITY
 
 ## 1. Context & Activation Scope
-Triggered when configuring, modifying, or diagnosing Flowork desktop shell components, Sovereign Muelle Dock, Plank autostart, window managers, APK hardware containers, or compositor visual effects.
+Triggered when configuring, modifying, or diagnosing the MR-FLOW Slint desktop panel, legacy dock autostart, window managers, APK hardware containers, or compositor visual effects.
 
 ## 2. Mandatory Behavioral Invariants
-- Never allow Plank or secondary dock utilities to launch alongside Flowork Muelle Dock; remove legacy dock startup calls from session runners.
+- The Slint desktop shell owns the panel UI. Never restore Plank or another GTK dock; remove legacy dock startup calls from session runners.
 - **Intellihide & Responsive Autohide:** The dock MUST implement intelligent autohide:
   - If viewable, non-minimized application windows exist on the active workspace (`has_open_app = True`), the dock slides down below the bottom screen edge (`window_height - 3px` offset), leaving a subtle 3px peek trigger zone.
   - When the pointer moves to the bottom edge (`root_y >= screen_h - 8` within dock horizontal bounds +/- 80px) or enters the dock window, it smoothly animates up via a critically damped spring (`omega=22.0`).

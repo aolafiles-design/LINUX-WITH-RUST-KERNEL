@@ -137,11 +137,11 @@ def test_sidebar_scripts_syntax():
             return False, f"Syntax error in {s}: {res.stderr}"
     return True, "Sidebar daemon Python syntax 100% valid"
 
-def test_plank_dock_responsive():
-    res = subprocess.run(["python3", "/opt/floworkos/theme/flowork-dock-responsive.py", "--sync"], capture_output=True, text=True, timeout=5)
-    if res.returncode != 0:
-        return False, f"Exit code {res.returncode}: {res.stderr}"
-    return True, "Dock responsive sync completed successfully with physical centering"
+def test_slint_desktop_shell_present():
+    shell = "/opt/floworkos/theme/themes/MR-FLOW-Slint/mr-flow-shell"
+    if not os.path.isfile(shell) or not os.access(shell, os.X_OK):
+        return False, f"Missing executable Slint desktop shell: {shell}"
+    return True, "Executable Slint desktop shell is present"
 
 def test_desktop_reboot_persistence():
     session_sh = "/opt/floworkos/session/flowork-session.sh"
@@ -331,7 +331,7 @@ def main():
         # Pillar 3
         ("QC-P3-01", "Desktop & HUD", "Sidebar Daemon IPC Socket", test_sidebar_socket),
         ("QC-P3-02", "Desktop & HUD", "Sidebar & Applet Syntax Integrity", test_sidebar_scripts_syntax),
-        ("QC-P3-03", "Desktop & HUD", "Plank Responsive Dock Centering", test_plank_dock_responsive),
+        ("QC-P3-03", "Desktop & HUD", "Slint Desktop Shell Available", test_slint_desktop_shell_present),
         ("QC-P3-04", "Desktop & HUD", "Desktop Reboot Triple-Lock Persistence", test_desktop_reboot_persistence),
         
         # Pillar 4

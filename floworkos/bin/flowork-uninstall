@@ -21,7 +21,6 @@ APPS_JSON = APPS_DIR / "apps.json"
 USR_LOCAL_BIN = Path("/usr/local/bin")
 SYS_DESKTOP_DIR = Path("/usr/share/applications")
 USER_DESKTOP_DIR = Path.home() / ".local/share/applications"
-PLANK_DIR = Path.home() / ".config/plank/dock1/launchers"
 
 # Core Flowork apps that should not be removed without --force
 PROTECTED_FLOWORK_APPS = {
@@ -45,7 +44,7 @@ PROTECTED_APT_EXACT = {
     "passwd", "perl-base", "procps", "python3", "python3-minimal",
     "python3-gi", "gir1.2-gtk-3.0", "sed", "sudo", "systemd", "systemd-sysv",
     "tar", "util-linux", "xfwm4", "xorg", "xserver-xorg", "xinit",
-    "network-manager", "pulseaudio", "pipewire", "plank", "lightdm",
+    "network-manager", "pulseaudio", "pipewire", "lightdm",
     "openssh-client", "openssh-server", "curl", "wget", "git", "ca-certificates",
 }
 
@@ -301,8 +300,6 @@ def remove_flowork_app(app_id: str, purge: bool = False, force: bool = False) ->
         SYS_DESKTOP_DIR / f"flowork-{app_id}.desktop",
         USER_DESKTOP_DIR / f"{app_id}.desktop",
         USER_DESKTOP_DIR / f"flowork-{app_id}.desktop",
-        PLANK_DIR / f"{app_id}.dockitem",
-        PLANK_DIR / f"flowork-{app_id}.dockitem",
     ]
 
     if purge:

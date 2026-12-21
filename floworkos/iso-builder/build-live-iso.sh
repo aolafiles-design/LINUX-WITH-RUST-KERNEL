@@ -1448,9 +1448,9 @@ for t in targets:
     if os.path.exists("/opt/floworkos/iso-builder/.gitignore"):
         shutil.copy2("/opt/floworkos/iso-builder/.gitignore", f"{t}/.gitignore")
 
-print("   → Synchronizing XFCE4, XFWM4, Plank, and Flowork configurations...")
+print("   → Synchronizing XFCE4, XFWM4, and Flowork configurations...")
 configs_to_sync = [
-    "xfce4", "plank", "alacritty", "flowork", "flowork-apk", "menus",
+    "xfce4", "alacritty", "flowork", "flowork-apk", "menus",
     "craft-anything", "gridcraft", "photocraft", "tracedraw", "neofetch", "autostart"
 ]
 for cfg in configs_to_sync:
@@ -1900,7 +1900,6 @@ var/tmp/*
 var/cache/apt/archives/*.deb
 var/log/*
 var/lib/lightdm/.config/google-chrome*
-var/lib/lightdm/.config/plank*
 opt/flowork-os-repo/*
 opt/flowork-os-repo
 # System Pillars (Folders preserved, contents 100% excluded)

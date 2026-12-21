@@ -16,10 +16,7 @@ apply_theme() {
     xfconf-query -c xfwm4 -p /general/button_layout -s "|HMC" --create -t string 2>/dev/null || true
   fi
 
-  # Set Plank's own theme without changing desktop-wide GTK/GNOME settings.
-  gsettings set net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/ theme "Flowork-Modern" 2>/dev/null || true
-
-  echo "✅ Flowork accents, Plank theme, and stock Xfwm settings applied successfully."
+  echo "✅ Flowork accents and stock Xfwm settings applied successfully."
 }
 
 case "$1" in

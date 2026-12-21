@@ -2,7 +2,7 @@
 # =============================================================================
 # Flowork Sovereign OS — Adaptive Hardware/Software Display Compositor Launcher
 # Eliminates 70%+ Xorg CPU saturation on simple-framebuffer / llvmpipe fallback
-# while keeping full ARGB compositing active for Plank dock, Alacritty, and UI.
+# while keeping full ARGB compositing active for Alacritty and Flowork UI.
 # =============================================================================
 set -euo pipefail
 

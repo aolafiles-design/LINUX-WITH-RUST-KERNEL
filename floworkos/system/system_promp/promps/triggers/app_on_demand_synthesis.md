@@ -10,4 +10,4 @@ Triggered when the user asks to create or build a bespoke desktop application or
 
 ## 3. Strict Prohibitions
 - NEVER hardcode personal `/home/<username>` paths; store apps in `/opt/floworkos/apps/<app_id>`.
-- NEVER add `.dockitem` entries to `~/.config/plank/dock1/launchers/` or alter Plank's `dock-items`; keep the 6 core dock anchors untouched.
+- NEVER add Plank `.dockitem` entries or alter Plank settings. Update the native Slint launcher only when the feature explicitly requires it.

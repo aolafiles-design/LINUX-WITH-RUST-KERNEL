@@ -217,8 +217,8 @@ white = "#ffffff"
 EOF_ALACRITTY
 fi
 
-# 7. Permanent Dock Eradication Guard
-killall -9 plank flowork-muelle-dock flowork-muelle-daemon 2>/dev/null || true
+# 7. Stop obsolete dock daemons; the Slint shell owns the panel.
+killall -9 flowork-muelle-dock flowork-muelle-daemon 2>/dev/null || true
 
 # 8. Clean Desktop & User Directories
 mkdir -p "$HOME/Desktop" "$HOME/Documents" "$HOME/Downloads" "$HOME/Music" "$HOME/Pictures" "$HOME/Pictures/Screenshots" "$HOME/Videos" "$HOME/Games" "$HOME/Applications" "$HOME/Audio" "$HOME/Skills"
@@ -371,7 +371,6 @@ fi
 for hidden_entry in \
     "nemo.desktop" \
     "com.microsoft.VSCode.desktop" \
-    "plank.desktop" \
     "picom.desktop" \
     "xfce4-file-manager.desktop"
 do
@@ -445,7 +444,7 @@ if [ -x "$FLOWORK_OS_ROOT/bin/flowork-apk" ] && ! pgrep -f "flowork-apk daemon" 
   (nohup "$FLOWORK_OS_ROOT/bin/flowork-apk" daemon </dev/null >/dev/null 2>&1 &) &
 fi
 
-# Dock lifecycle is exclusively managed via systemd flowork-dock.service
+# The MR-FLOW Slint shell owns dock UI lifecycle.
 
 
 # Conversational Voice Daemon
