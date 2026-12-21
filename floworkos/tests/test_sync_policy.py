@@ -21,6 +21,10 @@ class SyncPolicyTests(unittest.TestCase):
         self.assertTrue(flowork_sync_policy.is_safe_target("/opt/floworkos/apps/new-app/main.py"))
         self.assertTrue(flowork_sync_policy.is_safe_target("/opt/floworkos/connector-rs/src/providers.rs"))
 
+    def test_allows_public_system_manifest_to_be_mirrored(self):
+        self.assertFalse(flowork_sync_policy.is_excluded_repo_path("core/system/manifest.json"))
+        self.assertTrue(flowork_sync_policy.is_safe_target("/opt/floworkos/system/manifest.json"))
+
     def test_excludes_personal_data_credentials_and_runtime_data(self):
         excluded_paths = (
             "core/screenshots/session.png",

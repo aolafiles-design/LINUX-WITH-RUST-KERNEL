@@ -279,12 +279,16 @@ launch the Slint shell with `DISPLAY` unset; it is not Flowork's compositor,
 and X11/EWMH window/workspace controls are not migrated yet. Production login
 and window management still use LightDM, X11, and XFCE/Xfwm4. Smithay hardware
 output/input management and a native login manager are not implemented or
-enabled. The test compositor uses EGL/GLES and the Slint app uses FemtoVG or
-software rendering; neither currently uses wgpu, so this is not yet the target
-Smithay/wgpu architecture. Keep the existing X11 session as the default until
-Flowork's own Smithay compositor, hardware session recovery, application
-compatibility, and ISO boot have all been verified. The ISO preflight rejects
-regressions that hard-code the Slint shell to X11.
+enabled. The retained Picom/Xfwm compositor helper is X11-only: it no longer
+guesses `DISPLAY=:0` and the session runner skips it when
+`XDG_SESSION_TYPE=wayland`. Its unit is installed as a systemd user unit to
+match the runner's `systemctl --user` invocation. The test compositor uses
+EGL/GLES and the Slint app uses FemtoVG or software rendering; neither
+currently uses wgpu, so this is not yet the target Smithay/wgpu architecture.
+Keep the existing X11 session as the default until Flowork's own Smithay
+compositor, hardware session recovery, application compatibility, and ISO boot
+have all been verified. The ISO preflight rejects regressions that hard-code
+the Slint shell to X11.
 
 ### Chrome Bookmark Backup
 

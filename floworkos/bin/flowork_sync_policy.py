@@ -52,7 +52,6 @@ EXCLUDED_DIR_PATHS = {
 
 EXCLUDED_FILE_PATHS = {
     "core/config/user_profile.json",
-    "core/system/manifest.json",
     "system/lightdm/lightdm.conf",
 }
 

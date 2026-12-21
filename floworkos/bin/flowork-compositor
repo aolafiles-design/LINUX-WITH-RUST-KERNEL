@@ -6,8 +6,6 @@
 # =============================================================================
 set -euo pipefail
 
-export DISPLAY="${DISPLAY:-:0}"
-
 is_software_renderer() {
     # 1. Explicit safe-graphics kernel boot flag
     if grep -qw "nomodeset" /proc/cmdline 2>/dev/null; then
@@ -73,6 +71,14 @@ case "${1:-}" in
         exit 0
         ;;
     --service|"")
+        if [ "${XDG_SESSION_TYPE:-}" = "wayland" ]; then
+            echo "[Flowork Compositor] This X11 compositor helper is disabled in Wayland sessions." >&2
+            exit 1
+        fi
+        if [ -z "${DISPLAY:-}" ]; then
+            echo "[Flowork Compositor] DISPLAY is unset; refusing to guess an X11 display." >&2
+            exit 1
+        fi
         wait_for_x11 || {
             echo "[Flowork Compositor] X11 display not ready on ${DISPLAY}" >&2
             exit 1

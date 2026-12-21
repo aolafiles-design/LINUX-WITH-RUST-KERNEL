@@ -2,14 +2,14 @@
   "format_version": "1.1",
   "generated_at": "2026-12-19T00:02:47Z",
   "version": "1.0.0",
-  "manifest_id": "e641ec4c22cadbb2df578866c5d6b2095034b58179ac2016d7611e5e512a272d",
+  "manifest_id": "f33538a29725dced80baf95b239dfb15e77ce3488f3c324b5e679413008d7474",
   "commit": "221b1f1719a515351a5d07205be3121161421b4c",
   "branch": "main",
   "repository": "https://github.com/flowork-os/AI-Operating-System-AI-OS-.git",
   "raw_base_url": "https://raw.githubusercontent.com/flowork-os/AI-Operating-System-AI-OS-/main",
   "total_files": 656,
   "total_symlinks": 3,
-  "total_bytes": 77058877,
+  "total_bytes": 77098500,
   "files": {
     "system/environment": {
       "sha256": "3d88795b8d42b87bbbf91f8d30dae43b6db9ecd4b1eb93a883062352c902ff5d",
@@ -3306,10 +3306,10 @@
       "target": "/etc/systemd/system/flowork-artex-bridge.service"
     },
     "system/systemd/flowork-compositor.service": {
-      "sha256": "e19a3e7e16282c698617c129e26c834d62939f5828d2601bb6a249ead03e0ba4",
-      "size": 244,
+      "sha256": "3b789d896504ab45195a3af1100835d4aacf19599546ddcd8549a7418b54138b",
+      "size": 221,
       "mode": "644",
-      "target": "/etc/systemd/system/flowork-compositor.service"
+      "target": "/etc/systemd/user/flowork-compositor.service"
     },
     "system/systemd/flowfs-indexer.service": {
       "sha256": "32af8368dbc6a32e5153cc80a10d247913afb3197be99bd729359f05b368519a",
@@ -3582,8 +3582,8 @@
       "target": "/opt/floworkos/iso-builder/sanitize-desktop-profile.py"
     },
     "iso-builder/build-live-iso.sh": {
-      "sha256": "8f9ab83584ff8219cd395c2161732eebf79e9c669f5a1bbefada0d39d7a5ea3c",
-      "size": 87546,
+      "sha256": "2996e3e57e8cea8bc610cefaf6ab827debd63b939c49f13fe1986faf2ef21896",
+      "size": 127192,
       "mode": "775",
       "target": "/opt/floworkos/iso-builder/build-live-iso.sh"
     },

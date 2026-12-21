@@ -3,7 +3,6 @@ Description=Flowork OS Adaptive Quantum Glass Compositor
 After=default.target
 
 [Service]
-Environment=DISPLAY=:0
 ExecStart=/opt/floworkos/bin/flowork-compositor --service
 Restart=on-failure
 RestartSec=1

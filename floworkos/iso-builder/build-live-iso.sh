@@ -206,7 +206,12 @@ check_prerequisites() {
         return 1
     fi
 
-    if [ -x "${FLOWORK_ROOT}/bin/flowork-compositor" ] && grep -qF "flowork-compositor" /etc/systemd/user/flowork-compositor.service 2>/dev/null; then
+    if [ -x "${FLOWORK_ROOT}/bin/flowork-compositor" ] \
+        && [ -f "${FLOWORK_ROOT}/system/systemd/flowork-compositor.service" ] \
+        && ! grep -Fxq 'Environment=DISPLAY=:0' "${FLOWORK_ROOT}/system/systemd/flowork-compositor.service" \
+        && grep -Fq '"/etc/systemd/user/flowork-compositor.service"' "${FLOWORK_ROOT}/system/manifest.json" \
+        && grep -Fq 'XDG_SESSION_TYPE:-' "${FLOWORK_ROOT}/bin/flowork-compositor" \
+        && grep -Fq 'Skipping the legacy X11 compositor helper' "${FLOWORK_ROOT}/session/flowork-session.sh"; then
         echo "│ [✓] Adaptive Display Compositor & Service Unit : OK"
     else
         echo "│ [✗] Adaptive flowork-compositor launcher or systemd service missing!"
