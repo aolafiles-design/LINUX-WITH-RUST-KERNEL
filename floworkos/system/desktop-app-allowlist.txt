@@ -11,6 +11,7 @@ flowork-connector.desktop
 flowork-installer.desktop
 flowork-power-menu.desktop
 flowork-archive.desktop
+flowork-chrome-backup.desktop
 flowork-player.desktop
 flowork-system-monitor.desktop
 flowork-screenshot.desktop

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Flowork Chrome Bookmark Backup
+Comment=Back up bookmarks from all Chrome profiles
+Exec=/opt/floworkos/bin/flowork-chrome-backup
+Icon=web-browser
+Terminal=false
+Categories=Utility;

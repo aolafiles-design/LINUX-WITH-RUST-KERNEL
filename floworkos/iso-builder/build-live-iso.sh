@@ -705,6 +705,39 @@ check_prerequisites() {
         return 1
     fi
 
+    local chrome_backup_app="${FLOWORK_ROOT}/apps/flowork-chrome-backup"
+    local chrome_backup_binary="${FLOWORK_ROOT}/bin/flowork-chrome-backup"
+    if [ -x "$chrome_backup_binary" ] \
+        && file "$chrome_backup_binary" | grep -q "ELF 64-bit LSB" \
+        && [ -f "${chrome_backup_app}/Cargo.toml" ] \
+        && [ -f "${chrome_backup_app}/Cargo.lock" ] \
+        && [ -f "${chrome_backup_app}/build.sh" ] \
+        && [ -f "${chrome_backup_app}/build.rs" ] \
+        && [ -f "${chrome_backup_app}/src/main.rs" ] \
+        && [ -f "${chrome_backup_app}/ui/main.slint" ] \
+        && [ -f "${chrome_backup_app}/README.md" ] \
+        && [ -f "${FLOWORK_ROOT}/apps/flowork-chrome-backup.desktop" ] \
+        && grep -Fxq 'flowork-chrome-backup.desktop' "${FLOWORK_ROOT}/system/desktop-app-allowlist.txt" \
+        && grep -Fq 'backend-winit' "${chrome_backup_app}/Cargo.toml" \
+        && grep -Fq 'renderer-femtovg' "${chrome_backup_app}/Cargo.toml" \
+        && grep -Fq 'Bookmarks' "${chrome_backup_app}/src/main.rs" \
+        && grep -Fq 'safe_bookmark_url' "${chrome_backup_app}/src/main.rs" \
+        && ! grep -Eiq 'gtk|gdk|webkit|pygobject|cairo' "${chrome_backup_app}/Cargo.toml" "${chrome_backup_app}/Cargo.lock" \
+        && grep -Fxq 'opt/floworkos/apps/flowork-chrome-backup/target/*' "${BUILDER_DIR}/build-live-iso.sh" \
+        && grep -Fxq 'opt/floworkos/apps/flowork-chrome-backup/target' "${BUILDER_DIR}/build-live-iso.sh"; then
+        if env -u LD_PRELOAD ldd "$chrome_backup_binary" 2>&1 | grep -Eiq 'libgtk|libgdk|webkit'; then
+            echo "│ [✗] Flowork Chrome Bookmark Backup binary links to GTK or WebKit!"
+            return 1
+        elif env -u LD_PRELOAD ldd "$chrome_backup_binary" 2>&1 | grep -q "not found"; then
+            echo "│ [✗] Flowork Chrome Bookmark Backup binary has missing shared libraries!"
+            return 1
+        fi
+        echo "│ [✓] Chrome Bookmark Backup exports bookmarks only and is integrated into the desktop : OK"
+    else
+        echo "│ [✗] Chrome Bookmark Backup source, binary, safety checks, or desktop integration missing!"
+        return 1
+    fi
+
     local monitor_app="${FLOWORK_ROOT}/apps/flowork-system-monitor"
     local monitor_binary="${FLOWORK_ROOT}/bin/flowork-system-monitor"
     if [ -x "$monitor_binary" ] \
@@ -1997,6 +2030,8 @@ opt/floworkos/apps/flowork-start-menu/target/*
 opt/floworkos/apps/flowork-start-menu/target
 opt/floworkos/apps/flowork-archive/target/*
 opt/floworkos/apps/flowork-archive/target
+opt/floworkos/apps/flowork-chrome-backup/target/*
+opt/floworkos/apps/flowork-chrome-backup/target
 opt/floworkos/apps/flowork-system-monitor/target/*
 opt/floworkos/apps/flowork-system-monitor/target
 opt/floworkos/apps/flowork-click-fx/target/*
