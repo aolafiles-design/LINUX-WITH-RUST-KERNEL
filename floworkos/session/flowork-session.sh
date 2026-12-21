@@ -6,6 +6,15 @@
 # Co-authored-by: Flowork OS <agent@floworkos.com>
 # =============================================================================
 
+if [ -n "${WAYLAND_DISPLAY:-}" ] || [ "${XDG_SESSION_TYPE:-}" = "wayland" ]; then
+  printf '[Flowork] The legacy session runner still launches X11/Xfwm4 and cannot be used in a Wayland session.\n' >&2
+  exit 1
+fi
+if [ -z "${DISPLAY:-}" ]; then
+  printf '[Flowork] DISPLAY is unset; refusing to guess an X11 display for the legacy session.\n' >&2
+  exit 1
+fi
+
 if [ -z "$FLOWORK_OS_ROOT" ]; then
   if [ -d "/opt/floworkos" ]; then
     FLOWORK_OS_ROOT="/opt/floworkos"
@@ -65,7 +74,7 @@ if [ -f "$FLOWORK_OS_ROOT/system/mrflow.env" ]; then
   source "$FLOWORK_OS_ROOT/system/mrflow.env"
 fi
 
-TARGET_DISPLAY="${DISPLAY:-:0}"
+TARGET_DISPLAY="$DISPLAY"
 echo "=========================================================="
 echo "⚡ FLOWORK SOVEREIGN LINUX DESKTOP INITIALIZING"
 echo "🖥️  Target Display: $TARGET_DISPLAY"

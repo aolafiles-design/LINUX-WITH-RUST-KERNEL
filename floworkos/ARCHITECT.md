@@ -285,6 +285,9 @@ guesses `DISPLAY=:0` and the session runner skips it when
 match the runner's `systemctl --user` invocation. The test compositor uses
 EGL/GLES and the Slint app uses FemtoVG or software rendering; neither
 currently uses wgpu, so this is not yet the target Smithay/wgpu architecture.
+The legacy LightDM session runner now refuses Wayland and unset-display
+launches rather than starting Xfwm4 against a guessed `:0`; this is a guard,
+not a Wayland production session.
 Keep the existing X11 session as the default until Flowork's own Smithay
 compositor, hardware session recovery, application compatibility, and ISO boot
 have all been verified. The ISO preflight rejects regressions that hard-code

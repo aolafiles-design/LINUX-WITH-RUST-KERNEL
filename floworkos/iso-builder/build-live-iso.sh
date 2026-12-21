@@ -224,6 +224,8 @@ check_prerequisites() {
         && file "$slint_shell" | grep -q "ELF 64-bit LSB" \
         && [ -f "$slint_shell_service" ] \
         && ! grep -Fxq 'Environment=DISPLAY=:0' "$slint_shell_service" \
+        && ! grep -Fq 'DISPLAY:-:0' "${FLOWORK_ROOT}/session/flowork-session.sh" \
+        && grep -Fq 'legacy session runner still launches X11/Xfwm4' "${FLOWORK_ROOT}/session/flowork-session.sh" \
         && grep -Fq 'import-environment PATH DISPLAY WAYLAND_DISPLAY XDG_SESSION_TYPE XDG_RUNTIME_DIR' "${FLOWORK_ROOT}/session/flowork-session.sh" \
         && grep -Fxq 'ExecStart=/opt/floworkos/theme/themes/MR-FLOW-Slint/mr-flow-shell' "$slint_shell_service" \
         && grep -Fxq 'WantedBy=default.target' "$slint_shell_service"; then
